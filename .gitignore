@@ -5,6 +5,7 @@ node_modules/
 dist/
 __pycache__/
 *.py[cod]
+*.tsbuildinfo
 .env
 
 # Private runtime data, models, and indexes

@@ -50,12 +50,12 @@ Copy `.env.example` to `.env`. Set `MYPRIVATEAI_LLM_PROVIDER` to `ollama` (defau
 
 ## Local development (scaffold)
 
-Requirements: Python 3.11+, Node.js 20+, and npm. Ollama and model downloads are needed only when using local inference; they are not installed or downloaded automatically.
+Requirements: Python 3.11+ (the current setup uses Python 3.12), Node.js 20+, and npm. Ollama and model downloads are needed only when using local inference; they are not installed or downloaded automatically.
 
 ```bash
 # Terminal 1: API
 cd backend
-python3 -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
@@ -69,6 +69,17 @@ npm run dev
 The API binds to loopback. The UI uses system fonts and calls only local `/api` routes.
 
 Copy `.env.example` to `.env` to adjust the local data directory, upload limit, or model configuration. Uploaded PDFs are currently stored locally and listed in the library; parsing and indexing are not implemented yet.
+
+## Docker Compose
+
+Docker Compose runs the FastAPI backend and React/Vite frontend in separate containers. It publishes both ports on `127.0.0.1` only and stores uploaded files plus SQLite data in the persistent `myprivateai_data` volume.
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+Open `http://localhost:5173`. Stop the services with `docker compose down`; the named data volume remains. To remove the stored PDFs and database as well, run `docker compose down -v`. For local Ollama running on the Mac host, Compose uses `http://host.docker.internal:11434` by default; set `MYPRIVATEAI_DOCKER_LLM_BASE_URL` in `.env` to override it. Docker images build the app but do not install Ollama or download model weights.
 
 ## Status
 

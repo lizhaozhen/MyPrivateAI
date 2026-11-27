@@ -1,0 +1,34 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      MYPRIVATEAI_DATA_DIR: /data
+      MYPRIVATEAI_MAX_UPLOAD_MB: ${MYPRIVATEAI_MAX_UPLOAD_MB:-50}
+      MYPRIVATEAI_LLM_PROVIDER: ${MYPRIVATEAI_LLM_PROVIDER:-ollama}
+      MYPRIVATEAI_LLM_MODEL: ${MYPRIVATEAI_LLM_MODEL:-}
+      MYPRIVATEAI_LLM_BASE_URL: ${MYPRIVATEAI_DOCKER_LLM_BASE_URL:-http://host.docker.internal:11434}
+      MYPRIVATEAI_LLM_API_KEY: ${MYPRIVATEAI_LLM_API_KEY:-}
+      MYPRIVATEAI_EMBEDDING_PROVIDER: ${MYPRIVATEAI_EMBEDDING_PROVIDER:-ollama}
+      MYPRIVATEAI_EMBEDDING_MODEL: ${MYPRIVATEAI_EMBEDDING_MODEL:-}
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - myprivateai_data:/data
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    environment:
+      VITE_API_PROXY_TARGET: http://backend:8000
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:5173:5173"
+    restart: unless-stopped
+
+volumes:
+  myprivateai_data:

@@ -12,7 +12,7 @@ Small increments, each with a visible result. This plan prioritizes the first en
 4. Scaffold FastAPI and React/Vite apps with a local health screen and documented startup commands.
 5. Verify the backend can report app/model readiness without disclosing user data.
 
-**Started:** Initial repository scaffold, loopback-only development API configuration, local runtime settings, and a system-font UI shell are in place. No dependencies or models have been downloaded. The current host has Python 3.9 and no Ollama executable; Phase 1's planned Python baseline is 3.11+.
+**Started:** Initial repository scaffold, loopback-only development API configuration, local runtime settings, and a system-font UI shell are in place. Python 3.12.16 is installed and `backend/.venv` uses it. Python dependencies and model weights have not been downloaded; Ollama is not installed. Phase 1's Python baseline is 3.11+.
 
 **Phase 1A progress:** PDF upload, size/type validation, SQLite metadata, listing, removal, and the matching UI are implemented. Uploads are marked `uploaded`; parser/chunking and vector cleanup do not exist yet.
 
