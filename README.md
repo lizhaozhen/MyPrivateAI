@@ -48,7 +48,7 @@ Run the application locally, upload a PDF, ask a question about it, and receive 
 
 Copy `.env.example` to `.env`. Set `MYPRIVATEAI_LLM_PROVIDER` to `ollama` (default), `openai`, `anthropic`, `gemini`, or `openai_compatible`; set the model name and, for cloud services, an API key. Keep `.env` private and never commit it. Provider integration is being added in stages; see the spec for the planned behavior.
 
-## Local development (scaffold)
+## Local development
 
 Requirements: Python 3.11+ (the current setup uses Python 3.12), Node.js 20+, and npm. Ollama and model downloads are needed only when using local inference; they are not installed or downloaded automatically.
 
@@ -68,7 +68,19 @@ npm run dev
 
 The API binds to loopback. The UI uses system fonts and calls only local `/api` routes.
 
-Copy `.env.example` to `.env` to adjust the local data directory, upload limit, or model configuration. Uploaded PDFs are currently stored locally and listed in the library; parsing and indexing are not implemented yet.
+Copy `.env.example` to `.env` to adjust the local data directory, upload limit, or model configuration. Uploaded PDFs are stored locally, parsed page by page, and split into local SQLite chunks. Embedding and semantic search are the next steps.
+
+Backend logs are JSON lines written to standard output. Request records include the route template, method, status code, and duration; document events include byte/page/chunk counts. Logs exclude request bodies, filenames, and document content. In Docker, view them with `docker compose logs -f backend`. Logging uses Python's standard `logging` handlers so additional sinks such as Elastic can be added centrally later.
+
+### Local PDF tests
+
+The synthetic two-page sample at `backend/tests/fixtures/example.pdf` is used to check extracted text, page references, chunk boundaries, and upload persistence.
+
+```bash
+cd backend
+pip install -r requirements-dev.txt
+pytest -q
+```
 
 ## Docker Compose
 
@@ -83,4 +95,4 @@ Open `http://localhost:5173`. Stop the services with `docker compose down`; the 
 
 ## Status
 
-Phase 0 scaffold started: local API health route and React/Vite landing screen are in place. PDF upload and RAG are the next implementation steps.
+Phase 1A/1B are in progress: upload, local page-aware PDF parsing, and SQLite chunk storage are implemented. Local embeddings and vector search are next.

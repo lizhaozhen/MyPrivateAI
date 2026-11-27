@@ -33,14 +33,14 @@ export function SetupCard({ health, error, busy, onUpload }: SetupProps) {
   const title = error ? 'Connect the local API' : 'Add a PDF to your library'
   const description = error
     ? 'Start the local backend to continue. No document data has been sent.'
-    : 'PDFs are stored on this device. Parsing and search are coming in the next step.'
+    : 'PDF text is extracted locally. Semantic search is coming in the next step.'
   const status = health?.status === 'ok' ? 'API CONNECTED' : 'STARTING'
   return (
     <section className="setup-card" aria-live="polite">
       <div className="card-icon">✳</div>
       <div className="setup-copy"><h2>{title}</h2><p>{description}</p></div>
       <label className={`upload-button ${busy || error ? 'disabled' : ''}`}>
-        {busy ? 'SAVING…' : 'CHOOSE PDF'}
+        {busy ? 'PROCESSING…' : 'CHOOSE PDF'}
         <input type="file" accept="application/pdf,.pdf" onChange={onUpload} disabled={busy || error} />
       </label>
       <span className={`status-pill ${health?.status === 'ok' ? 'ready' : ''}`}>

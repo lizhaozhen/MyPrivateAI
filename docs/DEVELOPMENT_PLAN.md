@@ -12,9 +12,9 @@ Small increments, each with a visible result. This plan prioritizes the first en
 4. Scaffold FastAPI and React/Vite apps with a local health screen and documented startup commands.
 5. Verify the backend can report app/model readiness without disclosing user data.
 
-**Started:** Initial repository scaffold, loopback-only development API configuration, local runtime settings, and a system-font UI shell are in place. Python 3.12.16 is installed and `backend/.venv` uses it. Python dependencies and model weights have not been downloaded; Ollama is not installed. Phase 1's Python baseline is 3.11+.
+**Started:** Initial repository scaffold, loopback-only development API configuration, local runtime settings, and a system-font UI shell are in place. Python 3.12.16 is installed and `backend/.venv` uses it. Backend and test dependencies are installed; no model weights are downloaded and Ollama is not installed. Phase 1's Python baseline is 3.11+.
 
-**Phase 1A progress:** PDF upload, size/type validation, SQLite metadata, listing, removal, and the matching UI are implemented. Uploads are marked `uploaded`; parser/chunking and vector cleanup do not exist yet.
+**Phase 1A progress:** PDF upload, size/type validation, SQLite metadata, listing, removal, and the matching UI are implemented. Uploads are parsed locally before they are marked `parsed`.
 
 **Checkpoint:** Both apps start locally; setup instructions are sufficient to reproduce the environment.
 
@@ -35,6 +35,8 @@ Small increments, each with a visible result. This plan prioritizes the first en
 - Define deterministic chunk boundaries and overlap; retain document ID, page, and chunk metadata.
 - Handle empty, encrypted, malformed, and image-only PDFs with explicit outcomes.
 - Keep ingestion status/error metadata so failed imports are understandable and retryable.
+
+**Implemented:** PyMuPDF extracts text with one-based page numbers. Page-local chunks use a 900-character size and 120-character overlap, preserve source page/offset metadata, and are stored in SQLite. Empty, unreadable, encrypted, and image-only PDFs return clear errors; OCR remains unsupported. A synthetic two-page fixture and API tests are in `backend/tests/`.
 
 **Checkpoint:** A sample PDF produces inspectable page-aware chunks without sending content off-device.
 
@@ -108,4 +110,4 @@ Small increments, each with a visible result. This plan prioritizes the first en
 
 ## Immediate next step
 
-Review the Phase 1 choices in `SPEC.md`, especially the parser/model defaults, local data directory, and upload limits. Then begin Phase 0 setup and the first Phase 1A task.
+Implement Phase 1C: generate embeddings locally for the stored chunks, persist vectors in ChromaDB, and verify a search result retains its document and page references.

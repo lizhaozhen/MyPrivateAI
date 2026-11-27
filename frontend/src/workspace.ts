@@ -50,7 +50,7 @@ export function useWorkspace() {
       form.append('file', file)
       const response = await fetch('/api/documents', { method: 'POST', body: form })
       if (!response.ok) throw new Error((await response.json()).detail ?? 'Upload failed.')
-      setMessage('PDF stored locally. Text extraction and indexing are the next step.')
+      setMessage('PDF parsed locally and text chunks stored. Embedding and search are next.')
       refreshDocuments()
     } catch (cause) {
       setMessage(cause instanceof Error ? cause.message : 'Upload failed.')
