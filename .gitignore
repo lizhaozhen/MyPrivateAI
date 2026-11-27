@@ -1,0 +1,19 @@
+# Local environment and dependencies
+.venv/
+venv/
+node_modules/
+dist/
+__pycache__/
+*.py[cod]
+.env
+
+# Private runtime data, models, and indexes
+data/
+.myprivateai/
+chroma/
+*.sqlite3
+
+# Editor / OS files
+.DS_Store
+.idea/
+.vscode/

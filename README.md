@@ -1,14 +1,16 @@
 # MyPrivateAI
 
-A local-first personal AI assistant for searching personal documents, understanding financial records, and reusing personal information—with privacy enforced by the architecture.
+A local-first personal AI assistant for searching personal documents, understanding financial records, and reusing personal information, with configurable local or hosted chat models.
 
 MyPrivateAI is also a hands-on learning project for local LLMs, retrieval-augmented generation (RAG), LangChain, LangGraph, hybrid vector/SQL search, and Chrome extensions. The project will be built incrementally; the first milestone is a working local PDF question-answering app.
 
 ## Privacy principles
 
-- Personal documents, prompts, retrieved text, embeddings, and profile data stay on the user's computer.
-- Inference, embedding, parsing, indexing, and retrieval run locally. No third-party AI API is used by default.
-- The application should remain usable offline after dependencies and local models are installed.
+- Original documents, indexes, transaction data, and profile data are stored locally by default.
+- The chat model is configurable: local Ollama is the default, and cloud providers can be selected explicitly.
+- In local mode, prompts and retrieved passages stay on this device. In cloud mode, the question and passages used to answer it are sent to the selected provider; the app must make that choice visible and never silently fall back to a cloud service.
+- Embeddings remain local by default. No cloud embedding provider is called unless separately configured.
+- The application should remain usable offline in local mode after dependencies and local models have been installed.
 - Sensitive actions, including personal-data autofill, require user review. The extension must never submit forms.
 - Logs and errors must not expose private content. Local API access must be restricted and validated.
 
@@ -32,15 +34,42 @@ Chrome extension ──────────┘       ├── Documents / R
                                     └── Profile
                                          │
                ┌─────────────────────────┼──────────────────────┐
-          Ollama/local models      ChromaDB + SQLite       Local files
+        Configurable chat       Local embeddings       Local files
+        Ollama or hosted API     ChromaDB + SQLite
 ```
 
 The backend will keep document processing, retrieval, model orchestration, finance, profile, and agent logic in separate modules. Start with a small manual RAG pipeline to make each step understandable, then introduce LangChain where it adds clear value and LangGraph for explicit multi-step workflows.
 
 ## Phase 1 target
 
-Run the application locally, upload a PDF, ask a question about it, and receive an answer grounded in the PDF with citations. The complete workflow must work without sending document contents or questions to external AI services.
+Run the application locally, upload a PDF, ask a question about it, and receive an answer grounded in the PDF with citations. With the default local model, no document content or question is sent to an external AI service. Hosted models are an explicit, disclosed option.
+
+## Model configuration
+
+Copy `.env.example` to `.env`. Set `MYPRIVATEAI_LLM_PROVIDER` to `ollama` (default), `openai`, `anthropic`, `gemini`, or `openai_compatible`; set the model name and, for cloud services, an API key. Keep `.env` private and never commit it. Provider integration is being added in stages; see the spec for the planned behavior.
+
+## Local development (scaffold)
+
+Requirements: Python 3.11+, Node.js 20+, and npm. Ollama and model downloads are needed only when using local inference; they are not installed or downloaded automatically.
+
+```bash
+# Terminal 1: API
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+
+# Terminal 2: web UI
+cd frontend
+npm install
+npm run dev
+```
+
+The API binds to loopback. The UI uses system fonts and calls only local `/api` routes.
+
+Copy `.env.example` to `.env` to adjust the local data directory, upload limit, or model configuration. Uploaded PDFs are currently stored locally and listed in the library; parsing and indexing are not implemented yet.
 
 ## Status
 
-Planning and specification. Implementation has not started.
+Phase 0 scaffold started: local API health route and React/Vite landing screen are in place. PDF upload and RAG are the next implementation steps.

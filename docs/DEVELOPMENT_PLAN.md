@@ -7,10 +7,14 @@ Small increments, each with a visible result. This plan prioritizes the first en
 **Outcome:** A reproducible local development environment and agreed Phase 1 boundaries.
 
 1. Confirm the proposed repository layout and API surface in `SPEC.md`.
-2. Choose the PDF parser, local embedding model, Ollama chat model, and supported operating environment.
+2. Choose the PDF parser, local embedding model, chat provider/model, and supported operating environment.
 3. Define runtime data paths, configuration variables, and `.gitignore` rules for private data/model artifacts.
 4. Scaffold FastAPI and React/Vite apps with a local health screen and documented startup commands.
 5. Verify the backend can report app/model readiness without disclosing user data.
+
+**Started:** Initial repository scaffold, loopback-only development API configuration, local runtime settings, and a system-font UI shell are in place. No dependencies or models have been downloaded. The current host has Python 3.9 and no Ollama executable; Phase 1's planned Python baseline is 3.11+.
+
+**Phase 1A progress:** PDF upload, size/type validation, SQLite metadata, listing, removal, and the matching UI are implemented. Uploads are marked `uploaded`; parser/chunking and vector cleanup do not exist yet.
 
 **Checkpoint:** Both apps start locally; setup instructions are sufficient to reproduce the environment.
 
@@ -36,7 +40,7 @@ Small increments, each with a visible result. This plan prioritizes the first en
 
 ### 1C. Local embedding and vector indexing
 
-- Configure the local embedding model through environment/config settings.
+- Configure the local embedding model through environment/config settings, independently from the chat provider.
 - Persist vectors and metadata in a local ChromaDB collection.
 - Implement similarity search with a small retrieval service boundary.
 - Make re-indexing and document deletion idempotent; avoid orphaned vectors.
@@ -46,7 +50,8 @@ Small increments, each with a visible result. This plan prioritizes the first en
 ### 1D. Grounded answer generation
 
 - Implement prompt construction that includes only retrieved local passages and clear grounding instructions.
-- Call the configured Ollama chat model locally; return a useful readiness error when unavailable.
+- Add a provider adapter boundary for Ollama and configured hosted providers; return useful readiness errors when unavailable.
+- Keep local Ollama as the default; require explicit hosted-provider configuration and clearly label outbound question/context transfer in the UI.
 - Return citations linked to document/page and supporting text; handle no-evidence results.
 - Add `/api/rag/query` request/response schemas and API error mapping.
 
@@ -57,9 +62,9 @@ Small increments, each with a visible result. This plan prioritizes the first en
 - Build the Q&A interface with answer, citations, loading state, and recoverable errors.
 - Verify upload → index → ask → inspect citations → delete end to end.
 - Review normal runtime code/config for accidental external service calls and private-data logging.
-- Document model installation separately from offline use and note current PDF/OCR limitations.
+- Document local model installation separately from hosted provider setup and note current PDF/OCR limitations.
 
-**Phase 1 acceptance:** The complete flow runs locally; answers cite the source PDF/page where available; missing evidence is reported honestly; no document or query is sent to a third-party AI service.
+**Phase 1 acceptance:** The complete flow works with local inference; answers cite the source PDF/page where available; missing evidence is reported honestly. Hosted inference is optional, visibly disclosed, and sends only the question and retrieved excerpts to the selected provider. No silent cloud fallback.
 
 ## Phase 2 — Financial records and hybrid retrieval
 
