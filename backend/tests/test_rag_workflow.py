@@ -55,6 +55,7 @@ def test_upload_index_search_and_answer_with_citation(rag_client, monkeypatch):
     indexed = rag_client.post(f"/api/documents/{document['id']}/index")
     assert indexed.status_code == 200
     assert indexed.json()["indexed_chunks"] > 0
+    assert rag_client.get("/api/documents").json()[0]["status"] == "indexed"
 
     answer = rag_client.post(
         "/api/rag/query", json={"question": "What is the annual premium?", "limit": 3}
@@ -72,3 +73,38 @@ def test_upload_index_search_and_answer_with_citation(rag_client, monkeypatch):
     assert calls[0][1]["Authorization"] == "Bearer test-key"
     assert calls[0][2]["model"] == "text-embedding-3-small"
     assert calls[-1][2]["model"] == "gpt-6-luna"
+
+
+def test_failed_index_is_logged_and_can_be_retried(rag_client, monkeypatch, caplog):
+    failing = {"enabled": True}
+    caplog.set_level("WARNING", logger="myprivateai.provider")
+    monkeypatch.setattr(openai_api, "LLM_API_KEY", "test-key")
+
+    def fake_post(url, headers, json, timeout):
+        request = httpx.Request("POST", url)
+        if url.endswith("/embeddings") and failing["enabled"]:
+            return httpx.Response(
+                429, json={"error": {"code": "insufficient_quota"}}, request=request
+            )
+        if url.endswith("/embeddings"):
+            data = [{"index": i, "embedding": [1.0, 0.0]} for i, _ in enumerate(json["input"])]
+            return httpx.Response(200, json={"data": data}, request=request)
+        return httpx.Response(200, json={"output_text": "Indexed."}, request=request)
+
+    monkeypatch.setattr(openai_api.httpx, "post", fake_post)
+    uploaded = rag_client.post(
+        "/api/documents", files={"file": ("example.pdf", SAMPLE_PDF.read_bytes(), "application/pdf")}
+    )
+    document_id = uploaded.json()["id"]
+
+    failed = rag_client.post(f"/api/documents/{document_id}/index")
+    assert failed.status_code == 429
+    error = next(record for record in caplog.records if record.name == "myprivateai.provider")
+    assert error.error_code == "insufficient_quota"
+    assert error.endpoint == "embeddings"
+    assert rag_client.get("/api/documents").json()[0]["status"] == "index_failed"
+
+    failing["enabled"] = False
+    retried = rag_client.post(f"/api/documents/{document_id}/index")
+    assert retried.status_code == 200
+    assert rag_client.get("/api/documents").json()[0]["status"] == "indexed"

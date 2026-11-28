@@ -1,5 +1,7 @@
 """Small OpenAI REST client using the configured API key and model names."""
 
+import logging
+import re
 from typing import Any, Dict, List
 
 import httpx
@@ -9,6 +11,20 @@ from app.core.config import (
     EMBEDDING_BASE_URL, EMBEDDING_MODEL, EMBEDDING_PROVIDER,
     LLM_API_KEY, LLM_BASE_URL, LLM_MODEL,
 )
+
+logger = logging.getLogger("myprivateai.provider")
+
+
+def _provider_error_code(response: httpx.Response) -> str:
+    try:
+        payload = response.json()
+        error = payload.get("error", {}) if isinstance(payload, dict) else {}
+        code = error.get("code") or error.get("type") if isinstance(error, dict) else None
+    except (TypeError, ValueError):
+        code = None
+    if not isinstance(code, str):
+        return "unknown"
+    return re.sub(r"[^A-Za-z0-9_.-]", "_", code[:80]) or "unknown"
 
 
 def _request(path: str, payload: Dict[str, Any], base_url: str) -> Dict[str, Any]:
@@ -24,9 +40,29 @@ def _request(path: str, payload: Dict[str, Any], base_url: str) -> Dict[str, Any
         response.raise_for_status()
         result = response.json()
     except httpx.HTTPStatusError as error:
+        logger.warning(
+            "provider_request_failed",
+            extra={
+                "event": "provider.error",
+                "provider": "openai",
+                "endpoint": path,
+                "status_code": error.response.status_code,
+                "error_type": type(error).__name__,
+                "error_code": _provider_error_code(error.response),
+            },
+        )
         status = 429 if error.response.status_code == 429 else 502
         raise HTTPException(status_code=status, detail="OpenAI request failed; check API access and model configuration.") from error
     except (httpx.HTTPError, ValueError) as error:
+        logger.error(
+            "provider_connection_failed",
+            extra={
+                "event": "provider.connection_error",
+                "provider": "openai",
+                "endpoint": path,
+                "error_type": type(error).__name__,
+            },
+        )
         raise HTTPException(status_code=502, detail="Could not connect to OpenAI or parse its response.") from error
     if not isinstance(result, dict):
         raise HTTPException(status_code=502, detail="OpenAI returned an invalid response.")

@@ -3,21 +3,21 @@ import type { Answer, Document, Health } from './workspace'
 
 export function Header() {
   return (
-    <header className="topbar">
-      <a className="brand" href="#" aria-label="MyPrivateAI home">
-        <span className="brand-mark">M</span><span>MyPrivateAI</span>
+    <header className="flex h-[82px] items-center justify-between border-b border-divider">
+      <a className="flex items-center gap-[11px] font-bold tracking-[-0.03em] text-ink no-underline" href="#" aria-label="MyPrivateAI home">
+        <span className="grid size-[29px] place-items-center rounded-[9px_9px_9px_3px] bg-brand font-serif text-[17px] text-white">M</span><span>MyPrivateAI</span>
       </a>
-      <span className="privacy"><span className="dot" /> OPENAI HOSTED MODEL</span>
+      <span className="flex items-center gap-[9px] font-mono text-[10px] tracking-[.08em] text-[#70786f]"><span className="inline-block size-[7px] rounded-full bg-[#8d9a88]" /> OPENAI HOSTED MODEL</span>
     </header>
   )
 }
 
 export function Introduction() {
   return (
-    <section className="hero">
-      <p className="eyebrow">YOUR PRIVATE KNOWLEDGE SPACE</p>
-      <h1>Everything you know,<br /><em>within reach.</em></h1>
-      <p className="intro">PDFs are stored locally. Text chunks, questions, and matching passages are sent to OpenAI for embeddings and answers.</p>
+    <section className="pb-12 pt-[75px]">
+      <p className="mb-[19px] font-mono text-[10px] tracking-[.08em] text-brand">YOUR PRIVATE KNOWLEDGE SPACE</p>
+      <h1 className="m-0 text-[clamp(42px,6vw,66px)] font-medium leading-[1.08] tracking-[-.055em]">Everything you know,<br /><em className="font-serif font-medium text-brand">within reach.</em></h1>
+      <p className="mt-[19px] max-w-[470px] text-[15px] leading-[1.7] text-muted">PDFs are stored locally. Text chunks, questions, and matching passages are sent to OpenAI for embeddings and answers.</p>
     </section>
   )
 }
@@ -36,39 +36,67 @@ export function SetupCard({ health, error, busy, onUpload }: SetupProps) {
     : 'PDF text is extracted locally, then sent to OpenAI to create search embeddings.'
   const status = health?.status === 'ok' ? 'API CONNECTED' : 'STARTING'
   return (
-    <section className="setup-card" aria-live="polite">
-      <div className="card-icon">✳</div>
-      <div className="setup-copy"><h2>{title}</h2><p>{description}</p></div>
-      <label className={`upload-button ${busy || error ? 'disabled' : ''}`}>
+    <section className="flex items-center gap-[17px] rounded-xl border border-[#dfe5dc] bg-white p-5 shadow-[0_5px_20px_#26362108] max-[700px]:flex-wrap max-[700px]:items-start" aria-live="polite">
+      <div className="grid size-[42px] shrink-0 place-items-center rounded-[11px] bg-[#eff4ed] text-[22px] text-brand">✳</div>
+      <div className="flex-1"><h2 className="mb-[5px] mt-0 text-[15px] font-semibold tracking-[-.02em]">{title}</h2><p className="m-0 text-[13px] text-muted">{description}</p></div>
+      <label className={`inline-flex min-h-[37px] items-center justify-center whitespace-nowrap rounded-lg border border-[#dce6d9] bg-[#f7faf5] px-[13px] font-mono text-[9px] font-medium tracking-[.06em] text-[#496a50] ${busy || error ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:bg-[#edf4ed]'}`}>
         {busy ? 'PROCESSING…' : 'CHOOSE PDF'}
-        <input type="file" accept="application/pdf,.pdf" onChange={onUpload} disabled={busy || error} />
+        <input className="hidden" type="file" accept="application/pdf,.pdf" onChange={onUpload} disabled={busy || error} />
       </label>
-      <span className={`status-pill ${health?.status === 'ok' ? 'ready' : ''}`}>
-        <span className="dot" /> {status}
+      <span className={`flex items-center gap-[7px] whitespace-nowrap rounded-full bg-[#f5f6f2] px-2.5 py-2 font-mono text-[9px] tracking-[.08em] text-[#898d85] ${health?.status === 'ok' ? 'bg-[#edf4ed] text-[#52765a]' : ''}`}>
+        <span className="inline-block size-[7px] rounded-full bg-[#8d9a88]" /> {status}
       </span>
     </section>
   )
 }
 
-type LibraryProps = { documents: Document[]; onDelete: (id: string) => void }
+type LibraryProps = {
+  documents: Document[]
+  busy: boolean
+  onIndex: (id: string) => void
+  onDelete: (id: string) => void
+}
 
-export function Library({ documents, onDelete }: LibraryProps) {
+export function Library({ documents, busy, onIndex, onDelete }: LibraryProps) {
   if (!documents.length) return null
   return (
-    <section className="library" aria-label="Local PDF library">
-      <div className="library-heading"><h2>Your library</h2><span>{documents.length} PDFs</span></div>
+    <section className="mt-[30px] rounded-xl border border-divider bg-white px-[22px] pb-2 pt-[21px]" aria-label="Local PDF library">
+      <div className="mb-2.5 flex items-baseline justify-between"><h2 className="m-0 text-sm">Your library</h2><span className="text-[11px] text-muted">{documents.length} PDFs</span></div>
       {documents.map((document) => (
-        <article className="document-row" key={document.id}>
-          <span className="file-icon">PDF</span>
-          <span className="document-name"><strong>{document.filename}</strong>
-            <small>{(document.size_bytes / 1024 / 1024).toFixed(1)} MB · {document.status}</small>
+        <article className="flex items-center gap-3 border-t border-[#eef0eb] py-[13px]" key={document.id}>
+          <span className="grid size-[35px] place-items-center rounded-lg bg-[#f8f0ed] font-mono text-[9px] font-medium text-[#9b6458]">PDF</span>
+          <span className="flex min-w-0 flex-1 flex-col gap-[3px]"><strong className="overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold">{document.filename}</strong>
+            <small className="text-[11px] text-muted">{(document.size_bytes / 1024 / 1024).toFixed(1)} MB · <DocumentStatus status={document.status} /></small>
           </span>
-          <button className="remove-button" onClick={() => onDelete(document.id)}
+          <IndexButton document={document} busy={busy} onIndex={onIndex} />
+          <button className="cursor-pointer border-0 bg-transparent p-[7px] font-mono text-[9px] text-[#92988e] hover:text-[#9b5148] disabled:cursor-not-allowed disabled:opacity-50" disabled={busy} onClick={() => onDelete(document.id)}
             aria-label={`Remove ${document.filename}`}>REMOVE</button>
         </article>
       ))}
     </section>
   )
+}
+
+function DocumentStatus({ status }: { status: Document['status'] }) {
+  const labels = {
+    parsed: 'READY TO INDEX', indexing: 'INDEXING…',
+    indexed: 'INDEXED', index_failed: 'INDEX FAILED',
+  }
+  const color = status === 'indexed' ? 'text-[#52765a]' : status === 'indexing'
+    ? 'text-[#936c2f]' : status === 'index_failed' ? 'font-bold text-[#a1463d]' : 'text-muted'
+  return <span className={color}>{labels[status]}</span>
+}
+
+function IndexButton({ document, busy, onIndex }: {
+  document: Document
+  busy: boolean
+  onIndex: (id: string) => void
+}) {
+  const label = document.status === 'indexed' ? 'REINDEX'
+    : document.status === 'parsed' ? 'INDEX' : 'RETRY INDEX'
+  return <button className="flex-none cursor-pointer rounded-[7px] border border-[#dce6d9] bg-[#f7faf5] px-[9px] py-[7px] font-mono text-[9px] text-[#496a50] disabled:cursor-not-allowed disabled:opacity-50"
+    disabled={busy}
+    onClick={() => onIndex(document.id)}>{label}</button>
 }
 
 type QuestionProps = {
@@ -82,13 +110,13 @@ export function QuestionPanel({ documents, busy, answer, onAsk }: QuestionProps)
   const [question, setQuestion] = useState('')
   if (!documents.length) return null
   return (
-    <section className="question-panel">
-      <h2>Ask your documents</h2>
-      <p>OpenAI receives your question and matching document passages to generate an answer.</p>
-      <form onSubmit={(event) => { event.preventDefault(); onAsk(question) }}>
-        <input value={question} onChange={(event) => setQuestion(event.target.value)}
+    <section className="mt-5 rounded-xl border border-divider bg-white p-[22px]">
+      <h2 className="mb-1.5 mt-0 text-[15px]">Ask your documents</h2>
+      <p className="mb-[15px] mt-0 text-xs leading-[1.5] text-muted">OpenAI receives your question and matching document passages to generate an answer.</p>
+      <form className="flex gap-[9px]" onSubmit={(event) => { event.preventDefault(); onAsk(question) }}>
+        <input className="min-w-0 flex-1 rounded-lg border border-divider px-3 py-[11px] font-sans text-[13px]" value={question} onChange={(event) => setQuestion(event.target.value)}
           placeholder="What does this document say?" aria-label="Question" />
-        <button disabled={busy || !question.trim()}>{busy ? 'THINKING…' : 'ASK'}</button>
+        <button className="cursor-pointer rounded-lg border-0 bg-brand px-[18px] font-mono text-[10px] tracking-[.08em] text-white disabled:cursor-not-allowed disabled:opacity-50" disabled={busy || !question.trim()}>{busy ? 'THINKING…' : 'ASK'}</button>
       </form>
       {answer && <AnswerCard answer={answer} />}
     </section>
@@ -97,12 +125,12 @@ export function QuestionPanel({ documents, busy, answer, onAsk }: QuestionProps)
 
 function AnswerCard({ answer }: { answer: Answer }) {
   return (
-    <article className="answer-card">
-      <h3>Answer</h3><p>{answer.answer}</p>
+    <article className="mt-[18px] border-t border-divider pt-4">
+      <h3 className="mb-2 mt-0 text-sm">Answer</h3><p className="whitespace-pre-wrap text-[13px] leading-[1.65] text-[#4f554d]">{answer.answer}</p>
       {answer.citations.map((citation, index) => (
-        <details key={`${citation.document_id}-${citation.page_number}-${index}`}>
-          <summary>[{index + 1}] {citation.filename} · page {citation.page_number}</summary>
-          <p>{citation.excerpt}</p>
+        <details className="my-2.5 rounded-lg bg-paper px-3 py-2.5" key={`${citation.document_id}-${citation.page_number}-${index}`}>
+          <summary className="cursor-pointer text-xs text-brand">[{index + 1}] {citation.filename} · page {citation.page_number}</summary>
+          <p className="whitespace-pre-wrap text-[13px] leading-[1.65] text-[#4f554d]">{citation.excerpt}</p>
         </details>
       ))}
     </article>
@@ -111,18 +139,18 @@ function AnswerCard({ answer }: { answer: Answer }) {
 
 export function Steps() {
   return (
-    <section className="steps" aria-label="Getting started">
-      <article className="step-card active"><span className="step-number">01</span>
-        <span className="step-icon">▤</span><h3>Bring in a document</h3>
-        <p>Upload and index a PDF in your library.</p><span className="step-state">AVAILABLE</span>
+    <section className="mt-[30px] grid grid-cols-1 gap-[15px] min-[701px]:grid-cols-3" aria-label="Getting started">
+      <article className="relative min-h-[196px] rounded-xl border border-divider bg-white p-[22px]"><span className="absolute right-[21px] top-[22px] font-mono text-[10px] text-[#a7ada3]">01</span>
+        <span className="grid size-9 place-items-center rounded-[10px] bg-[#f1f4ee] text-[19px] text-[#687d68]">▤</span><h3 className="mb-1.5 mt-5 text-[15px] tracking-[-.02em]">Bring in a document</h3>
+        <p className="text-xs leading-[1.5] text-muted">Upload and index a PDF in your library.</p><span className="absolute bottom-5 font-mono text-[9px] text-brand">AVAILABLE</span>
       </article>
-      <article className="step-card"><span className="step-number">02</span>
-        <span className="step-icon">⌕</span><h3>Ask a question</h3>
-        <p>Find answers grounded in your files.</p><span className="step-state muted">AVAILABLE</span>
+      <article className="relative min-h-[196px] rounded-xl border border-divider bg-white p-[22px]"><span className="absolute right-[21px] top-[22px] font-mono text-[10px] text-[#a7ada3]">02</span>
+        <span className="grid size-9 place-items-center rounded-[10px] bg-[#f1f4ee] text-[19px] text-[#687d68]">⌕</span><h3 className="mb-1.5 mt-5 text-[15px] tracking-[-.02em]">Ask a question</h3>
+        <p className="text-xs leading-[1.5] text-muted">Find answers grounded in your files.</p><span className="absolute bottom-5 font-mono text-[9px] text-[#a4a99f]">AVAILABLE</span>
       </article>
-      <article className="step-card"><span className="step-number">03</span>
-        <span className="step-icon">↗</span><h3>Follow the sources</h3>
-        <p>Inspect the cited page and passage.</p><span className="step-state muted">AVAILABLE</span>
+      <article className="relative min-h-[196px] rounded-xl border border-divider bg-white p-[22px]"><span className="absolute right-[21px] top-[22px] font-mono text-[10px] text-[#a7ada3]">03</span>
+        <span className="grid size-9 place-items-center rounded-[10px] bg-[#f1f4ee] text-[19px] text-[#687d68]">↗</span><h3 className="mb-1.5 mt-5 text-[15px] tracking-[-.02em]">Follow the sources</h3>
+        <p className="text-xs leading-[1.5] text-muted">Inspect the cited page and passage.</p><span className="absolute bottom-5 font-mono text-[9px] text-[#a4a99f]">AVAILABLE</span>
       </article>
     </section>
   )
@@ -133,8 +161,9 @@ export function Footer({ health }: { health: Health | null }) {
     ? `${health.model_scope.toUpperCase()} · ${health.model_provider.toUpperCase()}`
     : 'MODEL NOT CONFIGURED'
   return (
-    <footer><span>LOCAL-FIRST BY DEFAULT</span><span className="footer-divider" />
-      <span>FILES STORED LOCALLY</span><span className="model-state">{model}</span>
+    <footer className="mt-[55px] flex flex-wrap items-center gap-3 border-t border-divider py-[18px] pb-7 font-mono text-[9px] leading-[1.8] tracking-[.08em] text-[#939990]">
+      <span>LOCAL-FIRST BY DEFAULT</span><span className="size-[3px] rounded-full bg-[#b3b8af]" />
+      <span>FILES STORED LOCALLY</span><span className="ml-auto text-[#828a80] max-[700px]:w-full max-[700px]:ml-0">{model}</span>
     </footer>
   )
 }

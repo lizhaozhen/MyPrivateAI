@@ -56,8 +56,33 @@ def _fetch_chunks(connection: sqlite3.Connection, document_id: str) -> List[sqli
 
 def index_document(document_id: str) -> Dict[str, int]:
     chunks = _load_chunks(document_id)
-    if not chunks:
-        raise HTTPException(status_code=422, detail="Document has no text chunks to index.")
+    _set_document_status(document_id, "indexing")
+    try:
+        if not chunks:
+            raise HTTPException(status_code=422, detail="Document has no text chunks to index.")
+        _upsert_chunks(document_id, chunks)
+    except Exception:
+        _set_document_status(document_id, "index_failed")
+        raise
+    _set_document_status(document_id, "indexed")
+    logger.info("document_indexed", extra={"event": "document.indexed", "chunk_count": len(chunks)})
+    return {"indexed_chunks": len(chunks)}
+
+
+def _set_document_status(document_id: str, status: str) -> None:
+    with closing(sqlite3.connect(str(DATABASE_PATH))) as connection:
+        connection.execute("UPDATE documents SET status = ? WHERE id = ?", (status, document_id))
+        connection.commit()
+
+
+def get_indexed_document_ids() -> set[str]:
+    if not VECTOR_DIR.exists():
+        return set()
+    metadata = _collection().get(include=["metadatas"]).get("metadatas") or []
+    return {item["document_id"] for item in metadata if item and "document_id" in item}
+
+
+def _upsert_chunks(document_id: str, chunks: List[sqlite3.Row]) -> None:
     texts = [row["text"] for row in chunks]
     vectors = create_embeddings(texts)
     collection = _collection()
@@ -74,8 +99,6 @@ def index_document(document_id: str) -> Dict[str, int]:
         for row in chunks
     ]
     collection.upsert(ids=ids, embeddings=vectors, metadatas=metadata, documents=texts)
-    logger.info("document_indexed", extra={"event": "document.indexed", "chunk_count": len(ids)})
-    return {"indexed_chunks": len(ids)}
 
 
 def delete_document_vectors(document_id: str) -> None:

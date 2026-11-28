@@ -13,7 +13,8 @@ class JsonFormatter(logging.Formatter):
 
     fields = (
         "event", "method", "path", "status_code", "duration_ms",
-        "size_bytes", "page_count", "chunk_count",
+        "size_bytes", "page_count", "chunk_count", "error_type",
+        "error_location", "provider", "endpoint", "error_code",
     )
 
     def format(self, record: logging.LogRecord) -> str:

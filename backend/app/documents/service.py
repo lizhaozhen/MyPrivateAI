@@ -13,7 +13,7 @@ from fastapi import HTTPException, UploadFile
 from app.core.config import DATA_DIR, DATABASE_PATH, MAX_UPLOAD_MB
 from app.ingestion.chunking import TextChunk, chunk_pages
 from app.ingestion.parser import extract_pages
-from app.retrieval.vector_store import delete_document_vectors
+from app.retrieval.vector_store import delete_document_vectors, get_indexed_document_ids
 
 DOCUMENTS_DIR = DATA_DIR / "documents"
 MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024
@@ -138,6 +138,16 @@ async def add_pdf(upload: UploadFile) -> Dict[str, object]:
     except ValueError as error:
         target.unlink(missing_ok=True)
         raise HTTPException(status_code=422, detail=str(error)) from error
+    except sqlite3.Error as error:
+        target.unlink(missing_ok=True)
+        raise HTTPException(
+            status_code=500, detail="Could not save parsed PDF data to local SQLite."
+        ) from error
+    except OSError as error:
+        target.unlink(missing_ok=True)
+        raise HTTPException(
+            status_code=500, detail="Could not save the uploaded PDF locally."
+        ) from error
     except Exception:
         target.unlink(missing_ok=True)
         raise
@@ -150,7 +160,17 @@ def list_documents() -> List[Dict[str, object]]:
         rows = connection.execute(
             "SELECT id, filename, size_bytes, status, created_at FROM documents ORDER BY created_at DESC"
         ).fetchall()
-    return [_row_to_dict(row) for row in rows]
+    indexed_ids = get_indexed_document_ids()
+    legacy_ids = [row["id"] for row in rows if row["status"] == "parsed" and row["id"] in indexed_ids]
+    with _database() as connection:
+        connection.executemany(
+            "UPDATE documents SET status = 'indexed' WHERE id = ? AND status = 'parsed'",
+            [(document_id,) for document_id in legacy_ids],
+        )
+    return [
+        {**_row_to_dict(row), "status": "indexed" if row["id"] in legacy_ids else row["status"]}
+        for row in rows
+    ]
 
 
 def remove_document(document_id: str) -> None:

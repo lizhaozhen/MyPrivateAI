@@ -1,4 +1,5 @@
 import logging
+import traceback
 from time import perf_counter
 
 from fastapi import FastAPI
@@ -34,6 +35,7 @@ def _log_request(request: Request, status_code: int, duration_ms: float) -> None
     route = request.scope.get("route")
     path = getattr(route, "path", "unmatched")
     details = {
+        "event": "http.error" if status_code >= 400 else "http.request",
         "method": request.method,
         "path": path,
         "status_code": status_code,
@@ -52,8 +54,25 @@ async def request_logging_middleware(request: Request, call_next) -> Response:
     started = perf_counter()
     try:
         response = await call_next(request)
-    except Exception:
-        _log_request(request, 500, (perf_counter() - started) * 1000)
+    except Exception as error:
+        route = request.scope.get("route")
+        frames = traceback.extract_tb(error.__traceback__)
+        location = frames[-1] if frames else None
+        logger.error(
+            "unhandled_request_error",
+            extra={
+                "event": "http.unhandled_error",
+                "method": request.method,
+                "path": getattr(route, "path", "unmatched"),
+                "status_code": 500,
+                "duration_ms": round((perf_counter() - started) * 1000, 2),
+                "error_type": type(error).__name__,
+                "error_location": (
+                    f"{location.filename.rsplit('/', 1)[-1]}:{location.lineno}:{location.name}"
+                    if location else "unknown"
+                ),
+            },
+        )
         raise
     _log_request(request, response.status_code, (perf_counter() - started) * 1000)
     return response

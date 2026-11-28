@@ -11,7 +11,7 @@ export type Document = {
   id: string
   filename: string
   size_bytes: number
-  status: string
+  status: 'parsed' | 'indexing' | 'indexed' | 'index_failed'
   created_at: string
 }
 
@@ -25,6 +25,12 @@ export type Citation = {
 
 export type Answer = { answer: string; citations: Citation[] }
 
+async function requestIndex(documentId: string) {
+  const response = await fetch(`/api/documents/${documentId}/index`, { method: 'POST' })
+  if (!response.ok) throw new Error(await errorMessage(response))
+  return response.json() as Promise<{ indexed_chunks: number }>
+}
+
 async function getJSON<T>(url: string): Promise<T> {
   const response = await fetch(url)
   if (!response.ok) throw new Error('Local API request failed.')
@@ -37,7 +43,13 @@ export function useWorkspace() {
   const [documents, setDocuments] = useState<Document[]>([])
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [messageIsError, setMessageIsError] = useState(false)
   const [answer, setAnswer] = useState<Answer | null>(null)
+
+  function setDocumentStatus(id: string, status: Document['status']) {
+    setDocuments((current) => current.map((document) =>
+      document.id === id ? { ...document, status } : document))
+  }
 
   function refreshDocuments() {
     getJSON<Document[]>('/api/documents')
@@ -55,20 +67,41 @@ export function useWorkspace() {
     event.target.value = ''
     if (!file) return
     setBusy(true)
-    setMessage('')
+    setMessage('Uploading and preparing the PDF locally…')
+    setMessageIsError(false)
     try {
       const form = new FormData()
       form.append('file', file)
       const response = await fetch('/api/documents', { method: 'POST', body: form })
-      if (!response.ok) throw new Error(await errorMessage(response))
+      if (!response.ok) throw new Error(`Upload or PDF processing failed: ${await errorMessage(response)}`)
       const document = await response.json() as Document
-      const indexed = await fetch(`/api/documents/${document.id}/index`, { method: 'POST' })
-      if (!indexed.ok) throw new Error(`PDF saved, but indexing failed: ${await errorMessage(indexed)}`)
-      setMessage('PDF uploaded and indexed. Its text is sent to OpenAI for embeddings.')
-      refreshDocuments()
+      setDocuments((current) => [document, ...current.filter((item) => item.id !== document.id)])
+      setDocumentStatus(document.id, 'indexing')
+      setMessage('PDF parsed and saved locally. Creating its search index…')
+      const result = await requestIndex(document.id)
+      setMessage(`Index ready: ${result.indexed_chunks} text chunks.`)
     } catch (cause) {
+      setMessageIsError(true)
       setMessage(cause instanceof Error ? cause.message : 'Upload failed.')
     } finally {
+      refreshDocuments()
+      setBusy(false)
+    }
+  }
+
+  async function indexDocument(id: string) {
+    setBusy(true)
+    setMessage('Creating the search index…')
+    setMessageIsError(false)
+    setDocumentStatus(id, 'indexing')
+    try {
+      const result = await requestIndex(id)
+      setMessage(`Index ready: ${result.indexed_chunks} text chunks.`)
+    } catch (cause) {
+      setMessageIsError(true)
+      setMessage(cause instanceof Error ? `Indexing failed: ${cause.message}` : 'Indexing failed.')
+    } finally {
+      refreshDocuments()
       setBusy(false)
     }
   }
@@ -76,6 +109,7 @@ export function useWorkspace() {
   async function askQuestion(question: string) {
     setBusy(true)
     setMessage('')
+    setMessageIsError(false)
     setAnswer(null)
     try {
       const response = await fetch('/api/rag/query', {
@@ -101,7 +135,8 @@ export function useWorkspace() {
     }
   }
 
-  return { health, error, documents, busy, message, answer, uploadDocument, deleteDocument, askQuestion }
+  return { health, error, documents, busy, message, messageIsError, answer,
+    uploadDocument, indexDocument, deleteDocument, askQuestion }
 }
 
 async function errorMessage(response: Response) {
