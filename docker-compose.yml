@@ -7,17 +7,26 @@ services:
       MYPRIVATEAI_DATA_DIR: /data
       MYPRIVATEAI_MAX_UPLOAD_MB: ${MYPRIVATEAI_MAX_UPLOAD_MB:-50}
       MYPRIVATEAI_LOG_LEVEL: ${MYPRIVATEAI_LOG_LEVEL:-INFO}
-      MYPRIVATEAI_LLM_PROVIDER: ${MYPRIVATEAI_LLM_PROVIDER:-ollama}
-      MYPRIVATEAI_LLM_MODEL: ${MYPRIVATEAI_LLM_MODEL:-}
-      MYPRIVATEAI_LLM_BASE_URL: ${MYPRIVATEAI_DOCKER_LLM_BASE_URL:-http://host.docker.internal:11434}
+      MYPRIVATEAI_LLM_PROVIDER: ${MYPRIVATEAI_LLM_PROVIDER:-openai}
+      MYPRIVATEAI_LLM_MODEL: ${MYPRIVATEAI_LLM_MODEL:-gpt-6-luna}
+      MYPRIVATEAI_LLM_BASE_URL: ${MYPRIVATEAI_LLM_BASE_URL:-https://api.openai.com/v1}
       MYPRIVATEAI_LLM_API_KEY: ${MYPRIVATEAI_LLM_API_KEY:-}
-      MYPRIVATEAI_EMBEDDING_PROVIDER: ${MYPRIVATEAI_EMBEDDING_PROVIDER:-ollama}
-      MYPRIVATEAI_EMBEDDING_MODEL: ${MYPRIVATEAI_EMBEDDING_MODEL:-}
+      MYPRIVATEAI_EMBEDDING_PROVIDER: ${MYPRIVATEAI_EMBEDDING_PROVIDER:-openai}
+      MYPRIVATEAI_EMBEDDING_MODEL: ${MYPRIVATEAI_EMBEDDING_MODEL:-text-embedding-3-small}
+      MYPRIVATEAI_EMBEDDING_BASE_URL: ${MYPRIVATEAI_EMBEDDING_BASE_URL:-https://api.openai.com/v1}
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
       - myprivateai_data:/data
     restart: unless-stopped
+    develop:
+      watch:
+        - action: rebuild
+          path: backend/app
+        - action: rebuild
+          path: backend/requirements.txt
+        - action: rebuild
+          path: backend/Dockerfile
 
   frontend:
     build:
@@ -30,6 +39,20 @@ services:
     ports:
       - "127.0.0.1:5173:5173"
     restart: unless-stopped
+    develop:
+      watch:
+        - action: sync
+          path: frontend/src
+          target: /app/src
+        - action: sync
+          path: frontend/index.html
+          target: /app/index.html
+        - action: rebuild
+          path: frontend/package.json
+        - action: rebuild
+          path: frontend/package-lock.json
+        - action: rebuild
+          path: frontend/Dockerfile
 
 volumes:
   myprivateai_data:

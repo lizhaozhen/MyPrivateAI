@@ -1,0 +1,8 @@
+default_permissions = "myprivateai-workspace"
+
+[permissions.myprivateai-workspace]
+extends = ":workspace"
+
+[permissions.myprivateai-workspace.filesystem.":workspace_roots"]
+".env" = "deny"
+"**/.env" = "deny"

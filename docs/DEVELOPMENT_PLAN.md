@@ -1,5 +1,7 @@
 # MyPrivateAI — Development Plan
 
+[English](DEVELOPMENT_PLAN.md) | [简体中文](DEVELOPMENT_PLAN.zh-CN.md)
+
 Small increments, each with a visible result. This plan prioritizes the first end-to-end local PDF RAG workflow; later features build on the same modular backend.
 
 ## Phase 0 — Project decisions and setup
@@ -12,7 +14,7 @@ Small increments, each with a visible result. This plan prioritizes the first en
 4. Scaffold FastAPI and React/Vite apps with a local health screen and documented startup commands.
 5. Verify the backend can report app/model readiness without disclosing user data.
 
-**Started:** Initial repository scaffold, loopback-only development API configuration, local runtime settings, and a system-font UI shell are in place. Python 3.12.16 is installed and `backend/.venv` uses it. Backend and test dependencies are installed; no model weights are downloaded and Ollama is not installed. Phase 1's Python baseline is 3.11+.
+**Started:** Initial repository scaffold, loopback-only development API configuration, local runtime settings, and a system-font UI shell are in place. Python 3.12.16 is installed and `backend/.venv` uses it. Backend and test dependencies are installed. Phase 1's Python baseline is 3.11+.
 
 **Phase 1A progress:** PDF upload, size/type validation, SQLite metadata, listing, removal, and the matching UI are implemented. Uploads are parsed locally before they are marked `parsed`.
 
@@ -47,13 +49,15 @@ Small increments, each with a visible result. This plan prioritizes the first en
 - Implement similarity search with a small retrieval service boundary.
 - Make re-indexing and document deletion idempotent; avoid orphaned vectors.
 
-**Checkpoint:** A query retrieves relevant chunks and their original page/document metadata.
+**Implemented:** `POST /api/documents/{document_id}/index` sends SQLite chunks to the OpenAI Embeddings API and stores vectors plus page/document metadata in persistent Chroma. `POST /api/search` returns ranked text, metadata, and distance. `POST /api/rag/query` retrieves passages, sends the question and passages to OpenAI Responses, and returns an answer with citations. Removing a document also deletes its Chroma records. Chat and embedding models are configured independently. The UI supports upload, indexing, and questions; it discloses hosted processing. See [RAG basics](RAG_BASICS.en.md).
+
+**Checkpoint:** A query retrieves relevant chunks and their original page/document metadata. Indexing is explicit, so PDF upload remains available if the OpenAI key is not configured.
 
 ### 1D. Grounded answer generation
 
 - Implement prompt construction that includes only retrieved local passages and clear grounding instructions.
-- Add a provider adapter boundary for Ollama and configured hosted providers; return useful readiness errors when unavailable.
-- Keep local Ollama as the default; require explicit hosted-provider configuration and clearly label outbound question/context transfer in the UI.
+- Use the OpenAI Responses API for grounded answer generation; return actionable errors when credentials or model access are unavailable.
+- Clearly label outbound question/context transfer in the UI.
 - Return citations linked to document/page and supporting text; handle no-evidence results.
 - Add `/api/rag/query` request/response schemas and API error mapping.
 
@@ -64,9 +68,9 @@ Small increments, each with a visible result. This plan prioritizes the first en
 - Build the Q&A interface with answer, citations, loading state, and recoverable errors.
 - Verify upload → index → ask → inspect citations → delete end to end.
 - Review normal runtime code/config for accidental external service calls and private-data logging.
-- Document local model installation separately from hosted provider setup and note current PDF/OCR limitations.
+- Document OpenAI key/model setup and current PDF/OCR limitations.
 
-**Phase 1 acceptance:** The complete flow works with local inference; answers cite the source PDF/page where available; missing evidence is reported honestly. Hosted inference is optional, visibly disclosed, and sends only the question and retrieved excerpts to the selected provider. No silent cloud fallback.
+**Phase 1 acceptance:** The flow works with OpenAI; answers cite the source PDF/page where available; missing evidence is reported honestly. The UI discloses hosted processing. No silent provider fallback.
 
 ## Phase 2 — Financial records and hybrid retrieval
 
@@ -110,4 +114,4 @@ Small increments, each with a visible result. This plan prioritizes the first en
 
 ## Immediate next step
 
-Implement Phase 1C: generate embeddings locally for the stored chunks, persist vectors in ChromaDB, and verify a search result retains its document and page references.
+Configure an OpenAI API key locally, then run the live PDF upload → indexing → retrieval → answer → citation workflow against the configured OpenAI models. The automated API-boundary test currently uses mocked OpenAI responses.

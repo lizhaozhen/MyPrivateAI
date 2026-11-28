@@ -1,5 +1,7 @@
 # MyPrivateAI — Product and Technical Spec
 
+[English](SPEC.md) | [简体中文](SPEC.zh-CN.md)
+
 **Status:** Draft baseline  
 **Purpose:** Define the product boundaries and the first implementation target. This spec is intended to evolve as each phase is approved and built.
 
@@ -10,10 +12,9 @@ Build a personal assistant that stores a user's documents, financial records, an
 ## 2. Product principles
 
 - Local-first by design: source documents, indexes, embeddings, profile values, and transaction data are stored locally.
-- Chat inference can use a local model or a user-selected hosted provider; Ollama is the default.
-- When hosted inference is selected, the user's question and retrieved excerpts used for the answer leave the device. This must be disclosed, explicitly enabled, and never used as a silent fallback.
-- Embeddings remain local by default and are configured independently from the chat model.
-- Offline operation is supported in local mode once dependencies and models have been installed.
+- OpenAI is the current chat and embedding provider; model names are independently configurable.
+- Indexing sends extracted document chunks to OpenAI for embeddings. Queries send the question and retrieved excerpts to OpenAI for answer generation, and the UI discloses this.
+- No other provider is used as a silent fallback. Local inference is a future capability if explicitly restored.
 - Use SQL for exact financial calculations; use retrieval for unstructured document content.
 - Answers about documents should show sources and page references when available.
 - Sensitive operations require explicit user review; the browser extension never submits forms.
@@ -31,9 +32,9 @@ The initial user is the owner of this local installation. The first use case is:
 - Local web UI and local FastAPI backend.
 - Upload, list, and remove PDF documents.
 - Parse PDF text locally; preserve document identity and page metadata.
-- Chunk text, create local embeddings, and store/search vectors locally.
-- Answer questions using the configured chat provider and retrieved passages; Ollama is the local default.
-- Clearly indicate whether the configured provider is local or hosted before a query is sent.
+- Chunk text, send chunks to OpenAI for embeddings, and store/search vectors locally.
+- Answer questions using OpenAI and retrieved passages; the model is configurable.
+- Clearly indicate that the configured provider is hosted before a query is sent.
 - Return source document and page references; disclose when evidence is insufficient.
 - Health/configuration visibility and useful errors that do not leak document text.
 
@@ -67,9 +68,9 @@ The initial user is the owner of this local installation. The first use case is:
 3. As a user, I can ask a natural-language question and receive an answer from my configured model provider.
 4. As a user, I can inspect citations that identify the source PDF and page(s) for claims.
 5. If no relevant evidence is found, the system says it cannot answer from the indexed sources instead of inventing a citation.
-6. In local mode, document contents and questions are not sent to external AI services. Hosted mode is separately configured, disclosed, and never used as a fallback.
-7. The UI identifies whether the selected chat model is local or hosted before sending a question; hosted use requires opt-in.
-8. The UI reports unavailable local dependencies (for example, Ollama not running or model missing) with actionable, privacy-safe errors.
+6. OpenAI processing is disclosed: extracted chunks leave the device during indexing, and questions plus retrieved excerpts leave the device during answer generation.
+7. The UI identifies OpenAI as a hosted provider before sending a question.
+8. The UI reports unavailable API access or model configuration with actionable, privacy-safe errors.
 
 ## 6. Proposed architecture
 
@@ -85,8 +86,7 @@ FastAPI (Pydantic request/response schemas)
              ├── local filesystem: original PDFs
              ├── ChromaDB: vectors and chunk metadata
              ├── SQLite: document registry and operational metadata
-             ├── Ollama: local chat and embedding models
-             └── Optional hosted chat providers, only when explicitly configured
+             └── OpenAI API: embeddings and answer generation
 ```
 
 The React client and future extension use the same versioned local API. Keep service boundaries small and avoid framework abstractions that obscure the ingestion/retrieval flow. LangChain is a later comparison/abstraction layer; LangGraph belongs in the agent phase, not the Phase 1 request path.
@@ -152,13 +152,12 @@ The query response should contain an answer and an array of citations with docum
 
 - Python and a project-local environment; FastAPI, Pydantic, and a local ASGI server.
 - PDF text extraction library, chosen after checking page-level citation support and installation constraints.
-- Local embedding model and vector storage library (ChromaDB in the proposed stack).
-- Ollama runtime plus separately installed local chat and embedding models when using local inference.
-- API credentials for a selected hosted chat provider.
+- OpenAI Embeddings API and vector storage library (ChromaDB in the current stack).
+- OpenAI API credentials for embeddings and answer generation.
 - Node.js, React, TypeScript, and Vite for the UI.
 - SQLite, available through Python's standard library.
 
-Pin compatible package versions and document model names, disk requirements, install steps, and offline behavior during the Phase 1 setup task. Installing or downloading dependencies/models should be a deliberate setup action.
+Pin compatible package versions and document model names, API configuration, data transfer, and offline behavior during the Phase 1 setup task.
 
 ## 10. Open decisions to settle before implementation
 
@@ -174,10 +173,10 @@ Pin compatible package versions and document model names, disk requirements, ins
 These defaults start implementation and can be revised at a phase checkpoint:
 
 - **PDF parsing:** PyMuPDF, extracting text page by page. Initial release supports text PDFs; OCR for scanned documents is deferred.
-- **Chat provider:** configurable through local settings; default `ollama`. Planned adapters: Ollama, OpenAI, Anthropic, Gemini, and generic OpenAI-compatible APIs.
-- **Embedding provider:** configured independently; default local Ollama. Hosted embeddings are not enabled by default.
+- **Chat provider:** OpenAI is the current implementation; default model `gpt-6-luna`.
+- **Embedding provider:** OpenAI, configured separately from chat; default model `text-embedding-3-small`.
 - **Models and credentials:** configurable and stored only in local environment settings; never hard-coded or returned by the API.
-- **Network behavior:** selecting a hosted chat provider is an explicit opt-in. The UI labels it as hosted and explains that prompts and retrieved excerpts are sent to it. No fallback to hosted inference is allowed.
+- **Network behavior:** OpenAI is the selected provider. The UI labels it as hosted and explains that chunks, questions, and retrieved excerpts are sent to it. No fallback to a different provider is allowed.
 - **Upload size:** 50 MiB maximum per PDF initially, configurable.
 - **Runtime storage:** a configurable app data directory outside the source tree (default `~/.myprivateai`); source repository data is not used for personal documents or indexes.
 - **Indexing:** synchronous for the first version, with an explicit in-progress UI state. Background jobs can follow if real usage needs them.

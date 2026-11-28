@@ -12,7 +12,7 @@ RUN pip install --no-cache-dir -r requirements.txt \
     && mkdir /data \
     && chown appuser:appuser /data
 
-COPY backend/app ./app
+COPY --chown=appuser:appuser backend/app ./app
 
 USER appuser
 EXPOSE 8000

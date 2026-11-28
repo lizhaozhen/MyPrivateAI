@@ -15,6 +15,16 @@ export type Document = {
   created_at: string
 }
 
+export type Citation = {
+  document_id: string
+  filename: string
+  page_number: number
+  excerpt: string
+  distance: number
+}
+
+export type Answer = { answer: string; citations: Citation[] }
+
 async function getJSON<T>(url: string): Promise<T> {
   const response = await fetch(url)
   if (!response.ok) throw new Error('Local API request failed.')
@@ -27,6 +37,7 @@ export function useWorkspace() {
   const [documents, setDocuments] = useState<Document[]>([])
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [answer, setAnswer] = useState<Answer | null>(null)
 
   function refreshDocuments() {
     getJSON<Document[]>('/api/documents')
@@ -49,11 +60,32 @@ export function useWorkspace() {
       const form = new FormData()
       form.append('file', file)
       const response = await fetch('/api/documents', { method: 'POST', body: form })
-      if (!response.ok) throw new Error((await response.json()).detail ?? 'Upload failed.')
-      setMessage('PDF parsed locally and text chunks stored. Embedding and search are next.')
+      if (!response.ok) throw new Error(await errorMessage(response))
+      const document = await response.json() as Document
+      const indexed = await fetch(`/api/documents/${document.id}/index`, { method: 'POST' })
+      if (!indexed.ok) throw new Error(`PDF saved, but indexing failed: ${await errorMessage(indexed)}`)
+      setMessage('PDF uploaded and indexed. Its text is sent to OpenAI for embeddings.')
       refreshDocuments()
     } catch (cause) {
       setMessage(cause instanceof Error ? cause.message : 'Upload failed.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function askQuestion(question: string) {
+    setBusy(true)
+    setMessage('')
+    setAnswer(null)
+    try {
+      const response = await fetch('/api/rag/query', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question }),
+      })
+      if (!response.ok) throw new Error(await errorMessage(response))
+      setAnswer(await response.json() as Answer)
+    } catch (cause) {
+      setMessage(cause instanceof Error ? cause.message : 'Question failed.')
     } finally {
       setBusy(false)
     }
@@ -69,5 +101,10 @@ export function useWorkspace() {
     }
   }
 
-  return { health, error, documents, busy, message, uploadDocument, deleteDocument }
+  return { health, error, documents, busy, message, answer, uploadDocument, deleteDocument, askQuestion }
+}
+
+async function errorMessage(response: Response) {
+  const payload = await response.json().catch(() => ({})) as { detail?: string }
+  return payload.detail ?? `Request failed (${response.status}).`
 }

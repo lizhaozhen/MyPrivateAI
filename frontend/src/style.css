@@ -38,6 +38,18 @@ h1 em { font-family: Georgia, serif; font-weight: 500; color: var(--green); }
 .upload-button input { display: none; }
 .notice { margin: 12px 0 0; padding: 11px 14px; color: #53654e; background: #edf4ed; border-radius: 8px; font-size: 12px; line-height: 1.5; }
 .library { margin-top: 30px; padding: 21px 22px 8px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.question-panel { margin-top: 20px; padding: 22px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.question-panel h2 { margin: 0 0 6px; font-size: 15px; }
+.question-panel > p { margin: 0 0 15px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.question-panel form { display: flex; gap: 9px; }
+.question-panel input { flex: 1; min-width: 0; padding: 11px 12px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 13px; }
+.question-panel button { padding: 0 18px; border: 0; border-radius: 8px; background: var(--green); color: white; font: 10px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; cursor: pointer; }
+.question-panel button:disabled { opacity: .5; cursor: not-allowed; }
+.answer-card { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.answer-card h3 { margin: 0 0 8px; font-size: 14px; }
+.answer-card p { white-space: pre-wrap; color: #4f554d; font-size: 13px; line-height: 1.65; }
+.answer-card details { margin: 10px 0; padding: 10px 12px; border-radius: 8px; background: #f7f8f4; }
+.answer-card summary { cursor: pointer; color: var(--green); font-size: 12px; }
 .library-heading { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
 .library-heading h2 { margin: 0; font-size: 14px; }
 .library-heading span, .document-name small { color: var(--muted); font-size: 11px; }

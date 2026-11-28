@@ -8,6 +8,7 @@ from starlette.responses import Response
 
 from app.api.routes.health import router as health_router
 from app.api.routes.documents import router as documents_router
+from app.api.routes.retrieval import router as retrieval_router
 from app.core.logging_config import configure_logging
 
 configure_logging()
@@ -26,6 +27,7 @@ app.add_middleware(
 
 app.include_router(health_router, prefix="/api")
 app.include_router(documents_router, prefix="/api")
+app.include_router(retrieval_router, prefix="/api")
 
 
 def _log_request(request: Request, status_code: int, duration_ms: float) -> None:

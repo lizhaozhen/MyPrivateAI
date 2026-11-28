@@ -1,0 +1,74 @@
+from pathlib import Path
+
+import pytest
+import httpx
+from fastapi.testclient import TestClient
+
+from app.providers import openai_api
+from app.documents import service
+from app.main import app
+from app.retrieval import vector_store
+
+SAMPLE_PDF = Path(__file__).parent / "fixtures" / "example.pdf"
+
+
+@pytest.fixture
+def rag_client(tmp_path, monkeypatch):
+    monkeypatch.setattr(service, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(service, "DOCUMENTS_DIR", tmp_path / "documents")
+    monkeypatch.setattr(service, "DATABASE_PATH", tmp_path / "myprivateai.sqlite3")
+    monkeypatch.setattr(vector_store, "DATABASE_PATH", tmp_path / "myprivateai.sqlite3")
+    monkeypatch.setattr(vector_store, "VECTOR_DIR", tmp_path / "vectors")
+    with TestClient(app) as client:
+        yield client
+
+
+def _mock_openai(monkeypatch):
+    calls = []
+
+    def fake_post(url, headers, json, timeout):
+        calls.append((url, headers, json))
+        if url.endswith("/embeddings"):
+            data = [
+                {"index": index, "embedding": [1.0, 0.0, 0.0]}
+                for index, _ in enumerate(json["input"])
+            ]
+            body = {"data": data}
+        else:
+            body = {"output_text": "The annual premium is 420 dollars [1]."}
+        request = httpx.Request("POST", url)
+        return httpx.Response(200, json=body, request=request)
+
+    monkeypatch.setattr(openai_api, "LLM_API_KEY", "test-key")
+    monkeypatch.setattr(openai_api.httpx, "post", fake_post)
+    return calls
+
+
+def test_upload_index_search_and_answer_with_citation(rag_client, monkeypatch):
+    calls = _mock_openai(monkeypatch)
+    uploaded = rag_client.post(
+        "/api/documents", files={"file": ("example.pdf", SAMPLE_PDF.read_bytes(), "application/pdf")}
+    )
+    assert uploaded.status_code == 201
+    document = uploaded.json()
+
+    indexed = rag_client.post(f"/api/documents/{document['id']}/index")
+    assert indexed.status_code == 200
+    assert indexed.json()["indexed_chunks"] > 0
+
+    answer = rag_client.post(
+        "/api/rag/query", json={"question": "What is the annual premium?", "limit": 3}
+    )
+    assert answer.status_code == 200
+    result = answer.json()
+    assert "420 dollars" in result["answer"]
+    assert result["citations"][0]["filename"] == "example.pdf"
+    assert result["citations"][0]["page_number"] == 1
+    prompt = calls[-1][2]["input"]
+    assert "What is the annual premium?" in prompt
+    assert "annual premium is 420 dollars" in prompt
+    assert calls[0][0].endswith("/embeddings")
+    assert calls[-1][0].endswith("/responses")
+    assert calls[0][1]["Authorization"] == "Bearer test-key"
+    assert calls[0][2]["model"] == "text-embedding-3-small"
+    assert calls[-1][2]["model"] == "gpt-6-luna"

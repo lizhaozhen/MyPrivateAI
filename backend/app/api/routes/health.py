@@ -7,14 +7,14 @@ router = APIRouter()
 
 @router.get("/health")
 def health() -> dict:
-    """Report app readiness without exposing user data or contacting Ollama."""
+    """Report configuration readiness without exposing user data."""
     return {
         "status": "ok",
         "model_provider": LLM_PROVIDER,
-        "model_scope": "local" if LLM_PROVIDER == "ollama" else "hosted",
+        "model_scope": "hosted",
         "model_configuration_complete": bool(
             LLM_PROVIDER in SUPPORTED_LLM_PROVIDERS
             and LLM_MODEL
-            and (LLM_PROVIDER == "ollama" or LLM_API_KEY)
+            and bool(LLM_API_KEY)
         ),
     }

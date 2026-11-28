@@ -8,6 +8,8 @@ __pycache__/
 *.py[cod]
 *.tsbuildinfo
 .env
+.env.*
+!.env.example
 
 # Private runtime data, models, and indexes
 data/

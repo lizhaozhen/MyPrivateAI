@@ -10,12 +10,12 @@ from typing import Dict, Iterator, List
 
 from fastapi import HTTPException, UploadFile
 
-from app.core.config import DATA_DIR, MAX_UPLOAD_MB
+from app.core.config import DATA_DIR, DATABASE_PATH, MAX_UPLOAD_MB
 from app.ingestion.chunking import TextChunk, chunk_pages
 from app.ingestion.parser import extract_pages
+from app.retrieval.vector_store import delete_document_vectors
 
 DOCUMENTS_DIR = DATA_DIR / "documents"
-DATABASE_PATH = DATA_DIR / "myprivateai.sqlite3"
 MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024
 logger = logging.getLogger("myprivateai.documents")
 
@@ -161,5 +161,6 @@ def remove_document(document_id: str) -> None:
         if row is None:
             raise HTTPException(status_code=404, detail="Document not found.")
         connection.execute("DELETE FROM documents WHERE id = ?", (document_id,))
+    delete_document_vectors(document_id)
     (DOCUMENTS_DIR / (document_id + ".pdf")).unlink(missing_ok=True)
     logger.info("document_deleted", extra={"event": "document.deleted"})

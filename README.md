@@ -1,5 +1,7 @@
 # MyPrivateAI
 
+[English](README.md) | [简体中文](README.zh-CN.md)
+
 A local-first personal AI assistant for searching personal documents, understanding financial records, and reusing personal information, with configurable local or hosted chat models.
 
 MyPrivateAI is also a hands-on learning project for local LLMs, retrieval-augmented generation (RAG), LangChain, LangGraph, hybrid vector/SQL search, and Chrome extensions. The project will be built incrementally; the first milestone is a working local PDF question-answering app.
@@ -7,10 +9,9 @@ MyPrivateAI is also a hands-on learning project for local LLMs, retrieval-augmen
 ## Privacy principles
 
 - Original documents, indexes, transaction data, and profile data are stored locally by default.
-- The chat model is configurable: local Ollama is the default, and cloud providers can be selected explicitly.
-- In local mode, prompts and retrieved passages stay on this device. In cloud mode, the question and passages used to answer it are sent to the selected provider; the app must make that choice visible and never silently fall back to a cloud service.
-- Embeddings remain local by default. No cloud embedding provider is called unless separately configured.
-- The application should remain usable offline in local mode after dependencies and local models have been installed.
+- OpenAI is the current chat and embedding provider. The provider and model names are configurable.
+- PDF files, indexes, and SQLite data are stored locally. Indexing sends extracted chunks to OpenAI for embeddings; asking a question sends the question and retrieved passages to OpenAI for answer generation.
+- The UI discloses this hosted processing. There is no silent fallback to another provider.
 - Sensitive actions, including personal-data autofill, require user review. The extension must never submit forms.
 - Logs and errors must not expose private content. Local API access must be restricted and validated.
 
@@ -34,23 +35,23 @@ Chrome extension ──────────┘       ├── Documents / R
                                     └── Profile
                                          │
                ┌─────────────────────────┼──────────────────────┐
-        Configurable chat       Local embeddings       Local files
-        Ollama or hosted API     ChromaDB + SQLite
+        OpenAI chat + embeddings Local files
+        ChromaDB + SQLite       OpenAI API
 ```
 
 The backend will keep document processing, retrieval, model orchestration, finance, profile, and agent logic in separate modules. Start with a small manual RAG pipeline to make each step understandable, then introduce LangChain where it adds clear value and LangGraph for explicit multi-step workflows.
 
 ## Phase 1 target
 
-Run the application locally, upload a PDF, ask a question about it, and receive an answer grounded in the PDF with citations. With the default local model, no document content or question is sent to an external AI service. Hosted models are an explicit, disclosed option.
+Run the application locally, upload a PDF, ask a question about it, and receive an answer grounded in the PDF with citations. OpenAI currently provides embeddings and answer generation; the UI discloses which document passages leave the device.
 
 ## Model configuration
 
-Copy `.env.example` to `.env`. Set `MYPRIVATEAI_LLM_PROVIDER` to `ollama` (default), `openai`, `anthropic`, `gemini`, or `openai_compatible`; set the model name and, for cloud services, an API key. Keep `.env` private and never commit it. Provider integration is being added in stages; see the spec for the planned behavior.
+Copy `.env.example` to `.env` and set `MYPRIVATEAI_LLM_API_KEY`. The current default chat model is `gpt-6-luna`; the embedding model is independently configurable and defaults to `text-embedding-3-small`. Keep `.env` private and never commit it. Other provider adapters can be added later.
 
 ## Local development
 
-Requirements: Python 3.11+ (the current setup uses Python 3.12), Node.js 20+, and npm. Ollama and model downloads are needed only when using local inference; they are not installed or downloaded automatically.
+Requirements: Python 3.11+ (the current setup uses Python 3.12), Node.js 20+, npm, and an OpenAI API key with API access enabled.
 
 ```bash
 # Terminal 1: API
@@ -68,7 +69,7 @@ npm run dev
 
 The API binds to loopback. The UI uses system fonts and calls only local `/api` routes.
 
-Copy `.env.example` to `.env` to adjust the local data directory, upload limit, or model configuration. Uploaded PDFs are stored locally, parsed page by page, and split into local SQLite chunks. Embedding and semantic search are the next steps.
+Copy `.env.example` to `.env` and set the API key. PDFs are parsed locally and chunks are stored in SQLite; indexing sends chunks to OpenAI Embeddings and saves vectors in local Chroma. `POST /api/documents/{document_id}/index` builds the index, while `POST /api/search` searches it. `POST /api/rag/query` retrieves passages, sends the question and passages to OpenAI, then returns the answer and citations. See [RAG basics](docs/RAG_BASICS.en.md) for details.
 
 Backend logs are JSON lines written to standard output. Request records include the route template, method, status code, and duration; document events include byte/page/chunk counts. Logs exclude request bodies, filenames, and document content. In Docker, view them with `docker compose logs -f backend`. Logging uses Python's standard `logging` handlers so additional sinks such as Elastic can be added centrally later.
 
@@ -91,8 +92,12 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Open `http://localhost:5173`. Stop the services with `docker compose down`; the named data volume remains. To remove the stored PDFs and database as well, run `docker compose down -v`. For local Ollama running on the Mac host, Compose uses `http://host.docker.internal:11434` by default; set `MYPRIVATEAI_DOCKER_LLM_BASE_URL` in `.env` to override it. Docker images build the app but do not install Ollama or download model weights.
+Open `http://localhost:5173`. Stop the services with `docker compose down`; the named data volume remains. To remove the stored PDFs, SQLite database, and Chroma index as well, run `docker compose down -v`. Compose passes the API key from `.env` to the backend; model downloads are not needed.
+
+For automatic development updates, start the stack with `docker compose up --build -d`, then run `docker compose watch` in a terminal and leave it running. Backend Python changes rebuild the backend image; frontend source changes use Vite hot reload; dependency or Dockerfile changes rebuild the affected image. Docker Compose Watch requires Compose 2.22.0 or later.
+
+The current Compose file has two services: `backend` and `frontend`. Chroma runs as an embedded persistent Python client inside the backend container, and SQLite is a database file accessed directly by the backend; both live on the `/data` named volume. Neither needs its own service in this setup. The backend contacts OpenAI over HTTPS for embeddings and answer generation. See [RAG basics](docs/RAG_BASICS.en.md) for the index data flow.
 
 ## Status
 
-Phase 1A/1B are in progress: upload, local page-aware PDF parsing, and SQLite chunk storage are implemented. Local embeddings and vector search are next.
+Phase 1A–1D are implemented: upload, local page-aware PDF parsing, SQLite chunk storage, OpenAI embeddings, persistent Chroma search, and grounded answer/citation API. The web UI now supports upload, indexing, and document questions.
