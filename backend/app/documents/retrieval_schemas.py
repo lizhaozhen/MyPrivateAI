@@ -39,3 +39,29 @@ class Citation(BaseModel):
 class QueryResponse(BaseModel):
     answer: str
     citations: List[Citation]
+
+
+class AutofillField(BaseModel):
+    id: str = Field(min_length=1, max_length=80)
+    label: str = Field(min_length=1, max_length=240)
+    field_type: str = Field(max_length=40)
+    placeholder: str = Field(default="", max_length=240)
+    autocomplete: str = Field(default="", max_length=120)
+    required: bool = False
+    options: List[str] = Field(default_factory=list, max_length=60)
+
+
+class AutofillRequest(BaseModel):
+    fields: List[AutofillField] = Field(min_length=1, max_length=40)
+
+
+class AutofillSuggestion(BaseModel):
+    field_id: str
+    value: str = Field(max_length=2000)
+    source_refs: List[int] = Field(default_factory=list)
+
+
+class AutofillResponse(BaseModel):
+    suggestions: List[AutofillSuggestion]
+    citations: List[Citation]
+    message: str = ""

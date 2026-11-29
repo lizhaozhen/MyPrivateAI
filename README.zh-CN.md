@@ -24,6 +24,8 @@ MyPrivateAI 是一个本地优先的个人 AI 助手，用于搜索个人文档�
 
 产品范围和技术方案见 [SPEC](docs/SPEC.zh-CN.md)；开发顺序见[开发计划](docs/DEVELOPMENT_PLAN.zh-CN.md)。
 
+浏览器辅助的第一个小功能是本地 Chrome 侧边栏，用于查看并填写求职申请字段。安装方法见[中文版说明](docs/CHROME_EXTENSION.zh-CN.md)或 [English guide](docs/CHROME_EXTENSION.md)。
+
 ## 计划架构
 
 ```text

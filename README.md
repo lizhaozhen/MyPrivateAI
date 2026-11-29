@@ -24,6 +24,8 @@ MyPrivateAI is also a hands-on learning project for local LLMs, retrieval-augmen
 
 See [the product and technical spec](docs/SPEC.md) and [the development plan](docs/DEVELOPMENT_PLAN.md) for scope, architecture, and acceptance criteria.
 
+The first browser-assistance slice is a local Chrome side-panel extension for reviewing and filling job application fields. See the [English setup guide](docs/CHROME_EXTENSION.md) or [中文说明](docs/CHROME_EXTENSION.zh-CN.md).
+
 ## Planned architecture
 
 ```text

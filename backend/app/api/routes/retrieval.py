@@ -1,8 +1,10 @@
 from fastapi import APIRouter
 
 from app.documents.retrieval_schemas import (
-    IndexResponse, QueryRequest, QueryResponse, SearchRequest, SearchResponse,
+    AutofillRequest, AutofillResponse, IndexResponse, QueryRequest, QueryResponse,
+    SearchRequest, SearchResponse,
 )
+from app.autofill import suggest_values
 from app.rag.service import answer_question
 from app.retrieval.vector_store import index_document, search_chunks
 
@@ -22,3 +24,8 @@ def search_documents(request: SearchRequest) -> SearchResponse:
 @router.post("/rag/query", response_model=QueryResponse)
 def query_documents(request: QueryRequest) -> QueryResponse:
     return answer_question(request.question, request.limit)
+
+
+@router.post("/autofill/suggest", response_model=AutofillResponse)
+def suggest_autofill_values(request: AutofillRequest) -> AutofillResponse:
+    return suggest_values(request.fields)

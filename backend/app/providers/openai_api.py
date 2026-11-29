@@ -86,15 +86,27 @@ def create_embeddings(texts: List[str]) -> List[List[float]]:
 
 
 def generate_answer(prompt: str) -> str:
-    result = _request(
-        "responses",
-        {"model": LLM_MODEL, "input": prompt, "max_output_tokens": 700},
-        LLM_BASE_URL,
-    )
+    result = _generate(prompt, {}, 700)
     text = result.get("output_text") or _read_output_items(result.get("output", []))
     if not isinstance(text, str) or not text.strip():
         raise HTTPException(status_code=502, detail="OpenAI returned an empty answer.")
     return text.strip()
+
+
+def generate_json(prompt: str) -> str:
+    result = _generate(
+        prompt, {"text": {"format": {"type": "json_object"}}}, 2400
+    )
+    text = result.get("output_text") or _read_output_items(result.get("output", []))
+    if not isinstance(text, str) or not text.strip():
+        raise HTTPException(status_code=502, detail="OpenAI returned an empty JSON response.")
+    return text.strip()
+
+
+def _generate(prompt: str, options: Dict[str, Any], token_limit: int) -> Dict[str, Any]:
+    payload = {"model": LLM_MODEL, "input": prompt, "max_output_tokens": token_limit}
+    payload.update(options)
+    return _request("responses", payload, LLM_BASE_URL)
 
 
 def _read_output_items(items: Any) -> str:

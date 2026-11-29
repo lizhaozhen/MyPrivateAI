@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MyPrivateAI Autofill</title>
+    <link rel="stylesheet" href="panel.css" />
+  </head>
+  <body>
+    <main>
+      <header><p class="eyebrow">MYPRIVATEAI</p><h1>Job application</h1></header>
+      <p class="privacy">Reads blank fields on this page after you grant this site access. Field labels go to your configured embedding provider; matched profile excerpts go to your configured chat model.</p>
+      <button id="scan">Autofill</button>
+      <p id="status" role="status"></p>
+      <section id="results"></section>
+      <button id="apply" class="secondary" hidden>Fill selected fields</button>
+      <p class="note">Review every value before applying. This extension never submits the form.</p>
+    </main>
+    <script src="panel.js"></script>
+  </body>
+</html>

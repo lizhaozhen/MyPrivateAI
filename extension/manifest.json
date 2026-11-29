@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "MyPrivateAI Job Autofill",
+  "version": "0.1.0",
+  "description": "Suggests job application form values from your indexed local profile documents.",
+  "permissions": ["activeTab", "scripting", "sidePanel", "storage"],
+  "host_permissions": ["http://127.0.0.1:8000/*"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Open MyPrivateAI" },
+  "side_panel": { "default_path": "panel.html" }
+}
