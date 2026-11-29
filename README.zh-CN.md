@@ -9,8 +9,8 @@ MyPrivateAI 是一个本地优先的个人 AI 助手，用于搜索个人文档�
 ## 隐私原则
 
 - 原始文档、索引、交易记录和个人资料默认保存在本地。
-- 当前聊天和 Embedding 都使用 OpenAI，提供方和模型名可配置。
-- PDF 文件、索引和 SQLite 数据保存在本地。索引时会把提取出的切片发送给 OpenAI 生成向量；提问时会把问题和检索片段发送给 OpenAI 生成回答。
+- 聊天和 Embedding 可以分别配置提供方。Ollama 可在本机运行这两类模型，OpenAI 仍可作为云端选项。
+- PDF、索引和 SQLite 数据保存在本地。使用 OpenAI 时，提取的切片以及 RAG 问题和片段会发送给 OpenAI；聊天和 Embedding 都配置为 Ollama 时，则在这台 Mac 本机运行。
 - UI 会说明使用托管模型以及哪些文档片段会离开本机；不会静默回退到其他提供方。
 - 自动填写个人信息等敏感操作必须由用户确认；扩展永远不会提交网页表单。
 - 日志和错误信息不得泄露私有内容；本地 API 必须限制和验证访问。
@@ -48,7 +48,7 @@ Chrome 扩展 ───────────────┤
 
 ## 模型配置
 
-复制 `.env.example` 为 `.env`，设置 `MYPRIVATEAI_LLM_API_KEY`。当前默认聊天模型为 `gpt-6-luna`；Embedding 独立配置，默认是 `text-embedding-3-small`。`.env` 包含私密配置，不要提交到 Git。以后可再增加其他模型适配器。
+默认仍是 OpenAI。要用 Ollama 在本机运行聊天和 Embedding，请按[本地模型设置说明](docs/LOCAL_MODELS.zh-CN.md)操作，其中包括适合这台 8 GB Apple Silicon Mac 的模型和后端启动命令。`.env` 包含私密配置，不要提交到 Git。
 
 ## 本地开发
 

@@ -9,8 +9,8 @@ MyPrivateAI is also a hands-on learning project for local LLMs, retrieval-augmen
 ## Privacy principles
 
 - Original documents, indexes, transaction data, and profile data are stored locally by default.
-- OpenAI is the current chat and embedding provider. The provider and model names are configurable.
-- PDF files, indexes, and SQLite data are stored locally. Indexing sends extracted chunks to OpenAI for embeddings; asking a question sends the question and retrieved passages to OpenAI for answer generation.
+- Chat and embedding providers are configurable independently. Ollama can run both locally; OpenAI remains available as a hosted option.
+- PDF files, indexes, and SQLite data are stored locally. With OpenAI, extracted chunks and RAG questions/passages are sent to OpenAI. With Ollama configured for both providers, chat and embeddings run on this Mac.
 - The UI discloses this hosted processing. There is no silent fallback to another provider.
 - Sensitive actions, including personal-data autofill, require user review. The extension must never submit forms.
 - Logs and errors must not expose private content. Local API access must be restricted and validated.
@@ -49,7 +49,7 @@ Run the application locally, upload a PDF, ask a question about it, and receive 
 
 ## Model configuration
 
-Copy `.env.example` to `.env` and set `MYPRIVATEAI_LLM_API_KEY`. The current default chat model is `gpt-6-luna`; the embedding model is independently configurable and defaults to `text-embedding-3-small`. Keep `.env` private and never commit it. Other provider adapters can be added later.
+OpenAI remains the default. For local chat and embeddings with Ollama, follow the [local model setup guide](docs/LOCAL_MODELS.md). It includes model downloads suitable for this 8 GB Apple Silicon Mac and the exact backend command. Keep `.env` private and never commit it.
 
 ## Local development
 

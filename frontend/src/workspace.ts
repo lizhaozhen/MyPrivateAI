@@ -4,6 +4,8 @@ export type Health = {
   status: string
   model_provider: string
   model_scope: string
+  embedding_provider: string
+  embedding_scope: string
   model_configuration_complete: boolean
 }
 

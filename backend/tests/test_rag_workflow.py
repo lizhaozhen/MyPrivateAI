@@ -73,6 +73,7 @@ def test_upload_index_search_and_answer_with_citation(rag_client, monkeypatch):
     assert calls[0][1]["Authorization"] == "Bearer test-key"
     assert calls[0][2]["model"] == "text-embedding-3-small"
     assert calls[-1][2]["model"] == "gpt-6-luna"
+    assert calls[-1][2]["store"] is False
 
 
 def test_failed_index_is_logged_and_can_be_retried(rag_client, monkeypatch, caplog):
@@ -108,3 +109,17 @@ def test_failed_index_is_logged_and_can_be_retried(rag_client, monkeypatch, capl
     retried = rag_client.post(f"/api/documents/{document_id}/index")
     assert retried.status_code == 200
     assert rag_client.get("/api/documents").json()[0]["status"] == "indexed"
+
+
+def test_old_index_status_resets_when_active_collection_has_no_vectors(rag_client, monkeypatch):
+    uploaded = rag_client.post(
+        "/api/documents", files={"file": ("example.pdf", SAMPLE_PDF.read_bytes(), "application/pdf")}
+    )
+    document_id = uploaded.json()["id"]
+    with service._database() as connection:
+        connection.execute("UPDATE documents SET status = 'indexed' WHERE id = ?", (document_id,))
+    monkeypatch.setattr(service, "get_indexed_document_ids", lambda: set())
+
+    result = rag_client.get("/api/documents").json()[0]
+
+    assert result["status"] == "parsed"

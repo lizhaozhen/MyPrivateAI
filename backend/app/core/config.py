@@ -19,10 +19,13 @@ DATABASE_PATH = DATA_DIR / "myprivateai.sqlite3"
 MAX_UPLOAD_MB = int(os.getenv("MYPRIVATEAI_MAX_UPLOAD_MB", "50"))
 LLM_PROVIDER = os.getenv("MYPRIVATEAI_LLM_PROVIDER", "openai").strip().lower()
 LLM_MODEL = os.getenv("MYPRIVATEAI_LLM_MODEL", "gpt-6-luna").strip()
-LLM_BASE_URL = os.getenv("MYPRIVATEAI_LLM_BASE_URL", "https://api.openai.com/v1").strip()
+LLM_BASE_URL = os.getenv(
+    "MYPRIVATEAI_LLM_BASE_URL", "https://api.openai.com/v1"
+).strip()
 LLM_API_KEY = os.getenv("MYPRIVATEAI_LLM_API_KEY", "").strip()
-SUPPORTED_LLM_PROVIDERS = {"openai"}
+SUPPORTED_LLM_PROVIDERS = {"openai", "ollama"}
 EMBEDDING_PROVIDER = os.getenv("MYPRIVATEAI_EMBEDDING_PROVIDER", "openai").strip().lower()
 EMBEDDING_MODEL = os.getenv("MYPRIVATEAI_EMBEDDING_MODEL", "text-embedding-3-small").strip()
 EMBEDDING_BASE_URL = os.getenv("MYPRIVATEAI_EMBEDDING_BASE_URL", LLM_BASE_URL).strip()
+SUPPORTED_EMBEDDING_PROVIDERS = {"openai", "ollama"}
 VECTOR_DIR = DATA_DIR / "vectors"

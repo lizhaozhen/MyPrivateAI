@@ -10,11 +10,13 @@ from typing import Any, Dict, List
 from fastapi import HTTPException
 
 from app.core.config import (
-    DATABASE_PATH, EMBEDDING_MODEL, VECTOR_DIR,
+    DATABASE_PATH, EMBEDDING_MODEL, EMBEDDING_PROVIDER, VECTOR_DIR,
 )
 from app.providers.openai_api import create_embeddings
 
-COLLECTION_NAME = "doc_chunks_openai_" + hashlib.sha256(EMBEDDING_MODEL.encode()).hexdigest()[:12]
+COLLECTION_NAME = f"doc_chunks_{EMBEDDING_PROVIDER}_" + hashlib.sha256(
+    EMBEDDING_MODEL.encode()
+).hexdigest()[:12]
 logger = logging.getLogger("myprivateai.retrieval")
 
 

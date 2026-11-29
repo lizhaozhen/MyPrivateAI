@@ -9,8 +9,10 @@ from fastapi import HTTPException
 
 from app.core.config import (
     EMBEDDING_BASE_URL, EMBEDDING_MODEL, EMBEDDING_PROVIDER,
-    LLM_API_KEY, LLM_BASE_URL, LLM_MODEL,
+    LLM_API_KEY, LLM_BASE_URL, LLM_MODEL, LLM_PROVIDER,
 )
+from app.providers.ollama_api import create_embeddings as create_local_embeddings
+from app.providers.ollama_api import generate_text as generate_local_text
 
 logger = logging.getLogger("myprivateai.provider")
 
@@ -70,8 +72,10 @@ def _request(path: str, payload: Dict[str, Any], base_url: str) -> Dict[str, Any
 
 
 def create_embeddings(texts: List[str]) -> List[List[float]]:
+    if EMBEDDING_PROVIDER == "ollama":
+        return create_local_embeddings(texts, EMBEDDING_BASE_URL, EMBEDDING_MODEL)
     if EMBEDDING_PROVIDER != "openai":
-        raise HTTPException(status_code=501, detail="Only OpenAI embeddings are currently supported.")
+        raise HTTPException(status_code=501, detail="Unsupported embedding provider.")
     result = _request(
         "embeddings", {"model": EMBEDDING_MODEL, "input": texts}, EMBEDDING_BASE_URL
     )
@@ -104,7 +108,19 @@ def generate_json(prompt: str) -> str:
 
 
 def _generate(prompt: str, options: Dict[str, Any], token_limit: int) -> Dict[str, Any]:
-    payload = {"model": LLM_MODEL, "input": prompt, "max_output_tokens": token_limit}
+    if LLM_PROVIDER == "ollama":
+        json_mode = bool(options.get("text"))
+        return {"output_text": generate_local_text(
+            prompt, LLM_BASE_URL, LLM_MODEL, token_limit, json_mode
+        )}
+    if LLM_PROVIDER != "openai":
+        raise HTTPException(status_code=501, detail="Unsupported chat model provider.")
+    payload = {
+        "model": LLM_MODEL,
+        "input": prompt,
+        "max_output_tokens": token_limit,
+        "store": False,
+    }
     payload.update(options)
     return _request("responses", payload, LLM_BASE_URL)
 

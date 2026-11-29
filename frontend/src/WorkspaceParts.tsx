@@ -1,23 +1,29 @@
 import { useState, type ChangeEvent } from 'react'
 import type { Answer, Document, Health } from './workspace'
 
-export function Header() {
+export function Header({ health }: { health: Health | null }) {
+  const model = health?.model_provider.toUpperCase() ?? 'MODEL'
+  const scope = health?.model_scope.toUpperCase() ?? 'CONFIGURING'
   return (
     <header className="flex h-[82px] items-center justify-between border-b border-divider">
       <a className="flex items-center gap-[11px] font-bold tracking-[-0.03em] text-ink no-underline" href="#" aria-label="MyPrivateAI home">
         <span className="grid size-[29px] place-items-center rounded-[9px_9px_9px_3px] bg-brand font-serif text-[17px] text-white">M</span><span>MyPrivateAI</span>
       </a>
-      <span className="flex items-center gap-[9px] font-mono text-[10px] tracking-[.08em] text-[#70786f]"><span className="inline-block size-[7px] rounded-full bg-[#8d9a88]" /> OPENAI HOSTED MODEL</span>
+      <span className="flex items-center gap-[9px] font-mono text-[10px] tracking-[.08em] text-[#70786f]"><span className="inline-block size-[7px] rounded-full bg-[#8d9a88]" /> {model} {scope} MODEL</span>
     </header>
   )
 }
 
-export function Introduction() {
+export function Introduction({ health }: { health: Health | null }) {
+  const local = health?.model_scope === 'local' && health.embedding_scope === 'local'
+  const description = local
+    ? 'PDFs, text chunks, questions, and answers stay on this device with local models.'
+    : 'PDFs are stored locally. Text chunks, questions, and matching passages are sent to hosted models.'
   return (
     <section className="pb-12 pt-[75px]">
       <p className="mb-[19px] font-mono text-[10px] tracking-[.08em] text-brand">YOUR PRIVATE KNOWLEDGE SPACE</p>
       <h1 className="m-0 text-[clamp(42px,6vw,66px)] font-medium leading-[1.08] tracking-[-.055em]">Everything you know,<br /><em className="font-serif font-medium text-brand">within reach.</em></h1>
-      <p className="mt-[19px] max-w-[470px] text-[15px] leading-[1.7] text-muted">PDFs are stored locally. Text chunks, questions, and matching passages are sent to OpenAI for embeddings and answers.</p>
+      <p className="mt-[19px] max-w-[470px] text-[15px] leading-[1.7] text-muted">{description}</p>
     </section>
   )
 }
@@ -33,7 +39,9 @@ export function SetupCard({ health, error, busy, onUpload }: SetupProps) {
   const title = error ? 'Connect the local API' : 'Add a PDF to your library'
   const description = error
     ? 'Start the local backend to continue. No document data has been sent.'
-    : 'PDF text is extracted locally, then sent to OpenAI to create search embeddings.'
+    : health?.embedding_scope === 'local'
+      ? 'PDF text is extracted locally, then embedded by your local model.'
+      : 'PDF text is extracted locally, then sent to a hosted model for search embeddings.'
   const status = health?.status === 'ok' ? 'API CONNECTED' : 'STARTING'
   return (
     <section className="flex items-center gap-[17px] rounded-xl border border-[#dfe5dc] bg-white p-5 shadow-[0_5px_20px_#26362108] max-[700px]:flex-wrap max-[700px]:items-start" aria-live="polite">
@@ -103,16 +111,17 @@ type QuestionProps = {
   documents: Document[]
   busy: boolean
   answer: Answer | null
+  health: Health | null
   onAsk: (question: string) => void
 }
 
-export function QuestionPanel({ documents, busy, answer, onAsk }: QuestionProps) {
+export function QuestionPanel({ documents, busy, answer, health, onAsk }: QuestionProps) {
   const [question, setQuestion] = useState('')
   if (!documents.length) return null
   return (
     <section className="mt-5 rounded-xl border border-divider bg-white p-[22px]">
       <h2 className="mb-1.5 mt-0 text-[15px]">Ask your documents</h2>
-      <p className="mb-[15px] mt-0 text-xs leading-[1.5] text-muted">OpenAI receives your question and matching document passages to generate an answer.</p>
+      <p className="mb-[15px] mt-0 text-xs leading-[1.5] text-muted">{health?.model_scope === 'local' ? 'Your local model receives your question and matching document passages.' : 'A hosted model receives your question and matching document passages.'}</p>
       <form className="flex gap-[9px]" onSubmit={(event) => { event.preventDefault(); onAsk(question) }}>
         <input className="min-w-0 flex-1 rounded-lg border border-divider px-3 py-[11px] font-sans text-[13px]" value={question} onChange={(event) => setQuestion(event.target.value)}
           placeholder="What does this document say?" aria-label="Question" />

@@ -162,13 +162,23 @@ def list_documents() -> List[Dict[str, object]]:
         ).fetchall()
     indexed_ids = get_indexed_document_ids()
     legacy_ids = [row["id"] for row in rows if row["status"] == "parsed" and row["id"] in indexed_ids]
+    stale_ids = [row["id"] for row in rows if row["status"] == "indexed" and row["id"] not in indexed_ids]
     with _database() as connection:
         connection.executemany(
             "UPDATE documents SET status = 'indexed' WHERE id = ? AND status = 'parsed'",
             [(document_id,) for document_id in legacy_ids],
         )
+        connection.executemany(
+            "UPDATE documents SET status = 'parsed' WHERE id = ? AND status = 'indexed'",
+            [(document_id,) for document_id in stale_ids],
+        )
     return [
-        {**_row_to_dict(row), "status": "indexed" if row["id"] in legacy_ids else row["status"]}
+        {
+            **_row_to_dict(row),
+            "status": "indexed" if row["id"] in legacy_ids else (
+                "parsed" if row["id"] in stale_ids else row["status"]
+            ),
+        }
         for row in rows
     ]
 
