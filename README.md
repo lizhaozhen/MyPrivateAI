@@ -96,6 +96,10 @@ docker compose up --build
 
 Open `http://localhost:5173`. Stop the services with `docker compose down`; the named data volume remains. To remove the stored PDFs, SQLite database, and Chroma index as well, run `docker compose down -v`. Compose passes the API key from `.env` to the backend; model downloads are not needed.
 
+## CI/CD
+
+GitHub Actions runs backend tests, the frontend production build, and Docker image builds on every push and pull request. It does not publish images or deploy to a server yet; those steps depend on the deployment target.
+
 For automatic development updates, start the stack with `docker compose up --build -d`, then run `docker compose watch` in a terminal and leave it running. Backend Python changes rebuild the backend image; frontend source changes use Vite hot reload; dependency or Dockerfile changes rebuild the affected image. Docker Compose Watch requires Compose 2.22.0 or later.
 
 The current Compose file has two services: `backend` and `frontend`. Chroma runs as an embedded persistent Python client inside the backend container, and SQLite is a database file accessed directly by the backend; both live on the `/data` named volume. Neither needs its own service in this setup. The backend contacts OpenAI over HTTPS for embeddings and answer generation. See [RAG basics](docs/RAG_BASICS.en.md) for the index data flow.

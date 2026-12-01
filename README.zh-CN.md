@@ -85,6 +85,10 @@ docker compose up --build
 
 浏览 `http://localhost:5173`。停止服务运行 `docker compose down`；只删除数据卷时运行 `docker compose down -v`。Compose 会将 `.env` 中的 OpenAI API Key 传给后端，不需要下载模型。
 
+## CI/CD
+
+GitHub Actions 会在每次 push 和 pull request 时运行后端测试、前端生产构建和 Docker 镜像构建。目前不会发布镜像或部署到服务器；这些步骤要等部署目标确定后再配置。
+
 开发时如需自动更新，先运行 `docker compose up --build -d`，再在终端运行 `docker compose watch` 并保持它运行。后端 Python 代码变更会重建后端镜像；前端源文件变更会由 Vite 热更新；依赖或 Dockerfile 变更会重建对应镜像。Docker Compose Watch 要求 Compose 2.22.0 或更高版本。
 
 当前 Compose 包含 `backend` 和 `frontend` 两个服务。Chroma 作为持久化 Python 客户端运行在后端容器中，SQLite 是后端直接读取的数据库文件；二者都保存在 `/data` 命名卷，不需要独立服务。后端通过 HTTPS 调用 OpenAI 生成 Embedding 和回答。
