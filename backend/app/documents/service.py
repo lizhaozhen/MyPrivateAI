@@ -10,13 +10,13 @@ from typing import Dict, Iterator, List
 
 from fastapi import HTTPException, UploadFile
 
-from app.core.config import DATA_DIR, DATABASE_PATH, MAX_UPLOAD_MB
+from app.core.config import DATA_DIR, DATABASE_PATH
 from app.ingestion.chunking import TextChunk, chunk_pages
-from app.ingestion.parser import extract_pages
+from app.ingestion.parser import ParsedPage, extract_pages
+from app.ingestion.upload import save_pdf_upload
 from app.retrieval.vector_store import delete_document_vectors, get_indexed_document_ids
 
 DOCUMENTS_DIR = DATA_DIR / "documents"
-MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024
 logger = logging.getLogger("myprivateai.documents")
 
 
@@ -31,7 +31,8 @@ def _connect() -> sqlite3.Connection:
             filename TEXT NOT NULL,
             size_bytes INTEGER NOT NULL,
             status TEXT NOT NULL,
-            created_at TEXT NOT NULL
+            created_at TEXT NOT NULL,
+            document_type TEXT
         )"""
     )
     connection.execute(
@@ -46,7 +47,18 @@ def _connect() -> sqlite3.Connection:
             UNIQUE(document_id, chunk_index)
         )"""
     )
+    _ensure_document_type_column(connection)
     return connection
+
+
+def _ensure_document_type_column(connection: sqlite3.Connection) -> None:
+    query = "SELECT 1 FROM pragma_table_info('documents') WHERE name = 'document_type'"
+    if connection.execute(query).fetchone() is not None:
+        return
+    with connection:
+        connection.execute("BEGIN IMMEDIATE")
+        if connection.execute(query).fetchone() is None:
+            connection.execute("ALTER TABLE documents ADD COLUMN document_type TEXT")
 
 
 @contextmanager
@@ -65,6 +77,7 @@ def _row_to_dict(row: sqlite3.Row) -> Dict[str, object]:
         "filename": row["filename"],
         "size_bytes": row["size_bytes"],
         "status": row["status"],
+        "document_type": row["document_type"],
         "created_at": row["created_at"],
     }
 
@@ -73,27 +86,12 @@ def _safe_filename(value: str) -> str:
     return value.replace("\\", "/").rsplit("/", 1)[-1].strip()
 
 
-async def _save_upload(upload: UploadFile, target: Path) -> int:
-    size_bytes = 0
-    prefix = bytearray()
-    with target.open("wb") as output:
-        while chunk := await upload.read(1024 * 1024):
-            size_bytes += len(chunk)
-            if size_bytes > MAX_UPLOAD_BYTES:
-                raise HTTPException(status_code=413, detail="PDF exceeds the configured upload limit.")
-            prefix.extend(chunk[: max(0, 1024 - len(prefix))])
-            output.write(chunk)
-    if b"%PDF-" not in prefix:
-        raise HTTPException(status_code=415, detail="The uploaded file is not a valid PDF.")
-    return size_bytes
-
-
 def _store_document(
     document_id: str, filename: str, size_bytes: int, created_at: str, chunks: List[TextChunk]
 ) -> None:
     with _database() as connection:
         connection.execute(
-            "INSERT INTO documents VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO documents (id, filename, size_bytes, status, created_at) VALUES (?, ?, ?, ?, ?)",
             (document_id, filename, size_bytes, "parsed", created_at),
         )
         connection.executemany(
@@ -106,6 +104,11 @@ def _store_document(
 
 
 async def add_pdf(upload: UploadFile) -> Dict[str, object]:
+    document, _ = await store_pdf_with_pages(upload)
+    return document
+
+
+async def store_pdf_with_pages(upload: UploadFile) -> tuple[Dict[str, object], list[ParsedPage]]:
     filename = _safe_filename(upload.filename or "")
     if not filename or Path(filename).suffix.lower() != ".pdf":
         raise HTTPException(status_code=415, detail="Only PDF files are supported.")
@@ -114,7 +117,7 @@ async def add_pdf(upload: UploadFile) -> Dict[str, object]:
     DOCUMENTS_DIR.mkdir(parents=True, exist_ok=True)
     target = DOCUMENTS_DIR / (document_id + ".pdf")
     try:
-        size_bytes = await _save_upload(upload, target)
+        size_bytes = await save_pdf_upload(upload, target)
         pages = extract_pages(target)
         chunks = chunk_pages(pages)
         created_at = datetime.now(timezone.utc).isoformat()
@@ -134,7 +137,7 @@ async def add_pdf(upload: UploadFile) -> Dict[str, object]:
             "size_bytes": size_bytes,
             "status": "parsed",
             "created_at": created_at,
-        }
+        }, pages
     except ValueError as error:
         target.unlink(missing_ok=True)
         raise HTTPException(status_code=422, detail=str(error)) from error
@@ -158,7 +161,7 @@ async def add_pdf(upload: UploadFile) -> Dict[str, object]:
 def list_documents() -> List[Dict[str, object]]:
     with _database() as connection:
         rows = connection.execute(
-            "SELECT id, filename, size_bytes, status, created_at FROM documents ORDER BY created_at DESC"
+            "SELECT * FROM documents ORDER BY created_at DESC"
         ).fetchall()
     indexed_ids = get_indexed_document_ids()
     legacy_ids = [row["id"] for row in rows if row["status"] == "parsed" and row["id"] in indexed_ids]

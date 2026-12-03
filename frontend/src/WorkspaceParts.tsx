@@ -1,4 +1,5 @@
 import { useState, type ChangeEvent } from 'react'
+import { documentTypeLabels } from './documentAnalysis'
 import type { Answer, Document, Health } from './workspace'
 
 export function Header({ health }: { health: Health | null }) {
@@ -39,9 +40,9 @@ export function SetupCard({ health, error, busy, onUpload }: SetupProps) {
   const title = error ? 'Connect the local API' : 'Add a PDF to your library'
   const description = error
     ? 'Start the local backend to continue. No document data has been sent.'
-    : health?.embedding_scope === 'local'
-      ? 'PDF text is extracted locally, then embedded by your local model.'
-      : 'PDF text is extracted locally, then sent to a hosted model for search embeddings.'
+    : health?.model_scope === 'local'
+      ? 'PDF text is sent to your configured local model for analysis.'
+      : 'PDF text is sent to your configured hosted AI model for analysis.'
   const status = health?.status === 'ok' ? 'API CONNECTED' : 'STARTING'
   return (
     <section className="flex items-center gap-[17px] rounded-xl border border-[#dfe5dc] bg-white p-5 shadow-[0_5px_20px_#26362108] max-[700px]:flex-wrap max-[700px]:items-start" aria-live="polite">
@@ -62,10 +63,11 @@ type LibraryProps = {
   documents: Document[]
   busy: boolean
   onIndex: (id: string) => void
+  onAnalyze: (id: string) => void
   onDelete: (id: string) => void
 }
 
-export function Library({ documents, busy, onIndex, onDelete }: LibraryProps) {
+export function Library({ documents, busy, onIndex, onAnalyze, onDelete }: LibraryProps) {
   if (!documents.length) return null
   return (
     <section className="mt-[30px] rounded-xl border border-divider bg-white px-[22px] pb-2 pt-[21px]" aria-label="Local PDF library">
@@ -74,8 +76,13 @@ export function Library({ documents, busy, onIndex, onDelete }: LibraryProps) {
         <article className="flex items-center gap-3 border-t border-[#eef0eb] py-[13px]" key={document.id}>
           <span className="grid size-[35px] place-items-center rounded-lg bg-[#f8f0ed] font-mono text-[9px] font-medium text-[#9b6458]">PDF</span>
           <span className="flex min-w-0 flex-1 flex-col gap-[3px]"><strong className="overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold">{document.filename}</strong>
-            <small className="text-[11px] text-muted">{(document.size_bytes / 1024 / 1024).toFixed(1)} MB · <DocumentStatus status={document.status} /></small>
+            <small className="text-[11px] text-muted">
+              <span className="font-medium text-brand">{document.document_type ? documentTypeLabels[document.document_type] : 'Unclassified'}</span>
+              {' · '}{(document.size_bytes / 1024 / 1024).toFixed(1)} MB · <DocumentStatus status={document.status} /></small>
           </span>
+          <button type="button" disabled={busy} onClick={() => onAnalyze(document.id)}
+            className="rounded-md border border-divider px-2 py-1 text-xs text-brand disabled:opacity-50"
+            aria-label={`Analyse ${document.filename}`}>Analyse</button>
           <IndexButton document={document} busy={busy} onIndex={onIndex} />
           <button className="cursor-pointer border-0 bg-transparent p-[7px] font-mono text-[9px] text-[#92988e] hover:text-[#9b5148] disabled:cursor-not-allowed disabled:opacity-50" disabled={busy} onClick={() => onDelete(document.id)}
             aria-label={`Remove ${document.filename}`}>REMOVE</button>

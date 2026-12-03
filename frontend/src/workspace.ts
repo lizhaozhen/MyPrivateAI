@@ -1,4 +1,5 @@
-import { useEffect, useState, type ChangeEvent } from 'react'
+import { useEffect, useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react'
+import type { DocumentAnalysis } from './documentAnalysis'
 
 export type Health = {
   status: string
@@ -9,12 +10,16 @@ export type Health = {
   model_configuration_complete: boolean
 }
 
+export type DocumentType = 'resume' | 'identity_document' | 'credit_card_statement'
+  | 'bank_statement' | 'bill' | 'invoice' | 'receipt' | 'insurance_document' | 'other' | 'unknown'
+
 export type Document = {
   id: string
   filename: string
   size_bytes: number
   status: 'parsed' | 'indexing' | 'indexed' | 'index_failed'
   created_at: string
+  document_type: DocumentType | null
 }
 
 export type Citation = {
@@ -47,98 +52,123 @@ export function useWorkspace() {
   const [message, setMessage] = useState('')
   const [messageIsError, setMessageIsError] = useState(false)
   const [answer, setAnswer] = useState<Answer | null>(null)
-
-  function setDocumentStatus(id: string, status: Document['status']) {
-    setDocuments((current) => current.map((document) =>
-      document.id === id ? { ...document, status } : document))
-  }
-
-  function refreshDocuments() {
-    getJSON<Document[]>('/api/documents')
-      .then(setDocuments)
-      .catch(() => setMessage('Could not load the local document list.'))
-  }
+  const [analysis, setAnalysis] = useState<DocumentAnalysis | null>(null)
+  const actions = createActions({
+    setDocuments, setBusy, setMessage, setMessageIsError, setAnswer, setAnalysis,
+  })
 
   useEffect(() => {
     getJSON<Health>('/api/health').then(setHealth).catch(() => setError(true))
-    refreshDocuments()
+    getJSON<Document[]>('/api/documents').then(setDocuments)
+      .catch(() => setMessage('Could not load the local document list.'))
   }, [])
 
-  async function uploadDocument(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]
-    event.target.value = ''
-    if (!file) return
-    setBusy(true)
-    setMessage('Uploading and preparing the PDF locally…')
-    setMessageIsError(false)
-    try {
+  return { health, error, documents, busy, message, messageIsError, answer, analysis, ...actions }
+}
+
+type ActionsState = {
+  setDocuments: Dispatch<SetStateAction<Document[]>>
+  setBusy: (busy: boolean) => void
+  setMessage: (message: string) => void
+  setMessageIsError: (error: boolean) => void
+  setAnswer: (answer: Answer | null) => void
+  setAnalysis: Dispatch<SetStateAction<DocumentAnalysis | null>>
+}
+
+function createActions(state: ActionsState) {
+  const { setDocuments, setAnswer, setAnalysis, setMessage } = state
+
+  return {
+    uploadDocument(event: ChangeEvent<HTMLInputElement>) {
+      const file = event.target.files?.[0]
+      event.target.value = ''
+      if (!file) return
       const form = new FormData()
       form.append('file', file)
-      const response = await fetch('/api/documents', { method: 'POST', body: form })
-      if (!response.ok) throw new Error(`Upload or PDF processing failed: ${await errorMessage(response)}`)
-      const document = await response.json() as Document
-      setDocuments((current) => [document, ...current.filter((item) => item.id !== document.id)])
-      setDocumentStatus(document.id, 'indexing')
-      setMessage('PDF parsed and saved locally. Creating its search index…')
-      const result = await requestIndex(document.id)
-      setMessage(`Index ready: ${result.indexed_chunks} text chunks.`)
-    } catch (cause) {
-      setMessageIsError(true)
-      setMessage(cause instanceof Error ? cause.message : 'Upload failed.')
-    } finally {
-      refreshDocuments()
-      setBusy(false)
-    }
-  }
-
-  async function indexDocument(id: string) {
-    setBusy(true)
-    setMessage('Creating the search index…')
-    setMessageIsError(false)
-    setDocumentStatus(id, 'indexing')
-    try {
-      const result = await requestIndex(id)
-      setMessage(`Index ready: ${result.indexed_chunks} text chunks.`)
-    } catch (cause) {
-      setMessageIsError(true)
-      setMessage(cause instanceof Error ? `Indexing failed: ${cause.message}` : 'Indexing failed.')
-    } finally {
-      refreshDocuments()
-      setBusy(false)
-    }
-  }
-
-  async function askQuestion(question: string) {
-    setBusy(true)
-    setMessage('')
-    setMessageIsError(false)
-    setAnswer(null)
-    try {
-      const response = await fetch('/api/rag/query', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question }),
+      return runAnalysis(state, '/api/documents/analyze', form)
+    },
+    analyzeDocument(id: string) {
+      return runAnalysis(state, `/api/documents/${id}/analyze`)
+    },
+    indexDocument(id: string) {
+      return runAction(state, 'Creating the search index…', async () => {
+        setDocuments((items) => items.map((item) => item.id === id ? { ...item, status: 'indexing' } : item))
+        try {
+          const result = await requestIndex(id)
+          setMessage(`Index ready: ${result.indexed_chunks} text chunks.`)
+        } finally {
+          setDocuments(await getJSON<Document[]>('/api/documents'))
+        }
       })
-      if (!response.ok) throw new Error(await errorMessage(response))
-      setAnswer(await response.json() as Answer)
-    } catch (cause) {
-      setMessage(cause instanceof Error ? cause.message : 'Question failed.')
-    } finally {
-      setBusy(false)
-    }
+    },
+    askQuestion(question: string) {
+      setAnswer(null)
+      return runAction(state, '', async () => setAnswer(await post<Answer>('/api/rag/query', {
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question }),
+      })))
+    },
+    deleteDocument(id: string) {
+      return runAction(state, '', async () => {
+        const response = await fetch(`/api/documents/${id}`, { method: 'DELETE' })
+        if (!response.ok) throw new Error('Could not remove this document.')
+        setDocuments((items) => items.filter((item) => item.id !== id))
+        setAnalysis((current) => current?.document.id === id ? null : current)
+      })
+    },
   }
+}
 
-  async function deleteDocument(id: string) {
-    try {
-      const response = await fetch(`/api/documents/${id}`, { method: 'DELETE' })
-      if (!response.ok) throw new Error()
-      refreshDocuments()
-    } catch {
-      setMessage('Could not remove this document.')
+function runAnalysis(state: ActionsState, url: string, form?: FormData) {
+  state.setAnalysis(null)
+  return runAction(state, form ? 'Uploading and analysing the PDF…' : 'Analysing the saved PDF…', async () => {
+    const result = await post<DocumentAnalysis>(url, form ? { body: form } : {})
+    const { document, analysis_error } = result
+    state.setDocuments((items) => {
+      const known = items.some((item) => item.id === document.id)
+      return known
+        ? items.map((item) => item.id === document.id ? { ...item, document_type: document.document_type } : item)
+        : [document, ...items]
+    })
+    state.setAnalysis(result)
+    if (analysis_error) throw new Error(`PDF saved in your library. Analysis failed: ${analysis_error}`)
+    state.setMessage(result.analysis?.summary.kind === 'credit_card_statement'
+      ? 'Credit card statement saved to Bills for review.'
+      : form ? 'PDF saved and analysed.' : 'Analysis complete.')
+    if (form && result.analysis?.summary.kind === 'other') {
+      state.setMessage('PDF analysed. Creating its search index…')
+      try {
+        await requestIndex(document.id)
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : 'Request failed.'
+        throw new Error(`PDF analysed and saved. Indexing failed: ${detail}`)
+      } finally {
+        const documents = await getJSON<Document[]>('/api/documents').catch(() => null)
+        if (documents) state.setDocuments(documents)
+      }
+      state.setMessage('PDF analysed and indexed.')
     }
-  }
+  })
+}
 
-  return { health, error, documents, busy, message, messageIsError, answer,
-    uploadDocument, indexDocument, deleteDocument, askQuestion }
+async function runAction(state: ActionsState, message: string, action: () => Promise<void>) {
+  state.setBusy(true)
+  state.setMessage(message)
+  state.setMessageIsError(false)
+  try {
+    await action()
+  } catch (error) {
+    state.setMessageIsError(true)
+    state.setMessage(error instanceof Error ? error.message : 'Request failed.')
+  } finally {
+    state.setBusy(false)
+  }
+}
+
+async function post<T>(url: string, options: RequestInit): Promise<T> {
+  const response = await fetch(url, { ...options, method: 'POST' })
+  if (!response.ok) throw new Error(await errorMessage(response))
+  return response.json() as Promise<T>
 }
 
 async function errorMessage(response: Response) {

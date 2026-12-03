@@ -2,9 +2,14 @@
 
 Keep changes small and easy to review. Add further conventions only as the project needs them.
 
+## Documentation
+
+- Save project documentation as two separate, equivalent files: one in Chinese and one in English. Use `.zh-CN.md` for Chinese and follow the existing English filename convention.
+
 ## Tests
 
 - After any source-code change, run the relevant tests before reporting the work as complete.
+- After any source-code change, also start the affected application locally and verify the changed behavior through its normal entry point before reporting completion. If startup or runtime verification is blocked, report the exact blocker.
 - If tests cannot run, report the exact blocker and do not claim the code change is verified.
 - Documentation-only changes do not require running tests.
 
