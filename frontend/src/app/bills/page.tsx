@@ -1,19 +1,12 @@
 import { BillingDashboard } from '../../BillingDashboard'
-import type { SavedStatement } from '../../documentAnalysis'
-import type { CategorySettings } from '../../transactionCategories'
-
-import { loadFromBackend } from '../../serverApi'
+import { loadBills } from './loadBills'
 
 export const dynamic = 'force-dynamic'
 
-export default async function BillsPage() {
-  try {
-    const [statements, settings] = await Promise.all([
-      loadFromBackend<SavedStatement[]>('/api/bills/statements'),
-      loadFromBackend<CategorySettings>('/api/bills/categories'),
-    ])
-    return <BillingDashboard initial={{ statements, settings }} />
-  } catch {
-    return <BillingDashboard initial={null} />
-  }
+type Props = { searchParams: Promise<{ view?: string | string[]; statement?: string | string[] }> }
+
+export default async function BillsPage({ searchParams }: Props) {
+  const [initial, { view, statement }] = await Promise.all([loadBills(), searchParams])
+  return <BillingDashboard initial={initial} view={view === 'category' ? 'category' : 'time'}
+    statementId={typeof statement === 'string' ? statement : ''} />
 }

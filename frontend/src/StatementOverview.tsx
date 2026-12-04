@@ -1,31 +1,18 @@
-import type { ReactNode } from 'react'
 import type { AnalysisDraft } from './documentAnalysis'
+import type { CategoryNames, TransactionCategory } from './transactionCategories'
 import { money } from './DocumentAnalysisPreview'
-import { BillsTransactions, type SaveCategory } from './BillsTransactions'
-import { type CategoryNames, type TransactionCategory } from './transactionCategories'
 
-const titles = {
-  statement: 'Statement summary',
-  activity: 'Purchases by category',
-  transactions: 'Transactions',
-}
-export type WidgetId = keyof typeof titles
-
-export function StatementWidget({ id, analysis, editing, onSaveCategory, categories }: {
-  id: WidgetId; analysis: AnalysisDraft; editing: boolean; onSaveCategory: SaveCategory; categories: CategoryNames
-}) {
-  const contents: Record<WidgetId, ReactNode> = {
-    statement: <StatementSummary analysis={analysis} />,
-    activity: <ActivitySummary analysis={analysis} categories={categories} />,
-    transactions: <BillsTransactions transactions={analysis.transactions} currency={analysis.summary.currency} onSaveCategory={onSaveCategory} categories={categories} />,
-  }
-  return <article className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-divider bg-white">
-    <h3 className={`flex shrink-0 items-center justify-between border-b border-divider px-4 py-3 text-sm font-semibold ${editing ? 'statement-widget-handle cursor-grab touch-none select-none bg-paper active:cursor-grabbing' : ''}`}>
-      {titles[id]}
-      {editing && <span aria-hidden="true" className="text-muted">⠿</span>}
-    </h3>
-    <div className="min-h-0 flex-1 overflow-auto p-4">{contents[id]}</div>
-  </article>
+export function StatementOverview({ analysis, categories }: { analysis: AnalysisDraft; categories: CategoryNames }) {
+  return <div className="grid gap-4 sm:grid-cols-2">
+    <section className="rounded-xl border border-divider bg-white p-4" aria-labelledby="statement-summary-title">
+      <h3 id="statement-summary-title" className="mb-3 text-sm font-semibold">Statement summary</h3>
+      <StatementSummary analysis={analysis} />
+    </section>
+    <section className="rounded-xl border border-divider bg-white p-4" aria-labelledby="purchase-summary-title">
+      <h3 id="purchase-summary-title" className="mb-3 text-sm font-semibold">Purchases by category</h3>
+      <ActivitySummary analysis={analysis} categories={categories} />
+    </section>
+  </div>
 }
 
 function StatementSummary({ analysis }: { analysis: AnalysisDraft }) {

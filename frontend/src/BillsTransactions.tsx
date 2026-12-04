@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { TransactionPreview } from './DocumentAnalysisPreview'
 import type { AnalysisDraft } from './documentAnalysis'
+import type { TransactionView } from './billsData'
+import { sectionPaths } from './routes'
 import { type CategoryNames, type TransactionCategory } from './transactionCategories'
 
 type Rows = AnalysisDraft['transactions']
 export type SaveCategory = (index: number, row: Rows[number], category: TransactionCategory) => Promise<void>
 
-type View = 'time' | 'category'
-const views: { id: View; label: string }[] = [
+const views: { id: TransactionView; label: string }[] = [
   { id: 'time', label: 'By time' },
   { id: 'category', label: 'By category' },
 ]
@@ -24,13 +25,27 @@ function groupByCategory(rows: Rows, categories: CategoryNames) {
   return [...groups].sort(([a], [b]) => a.localeCompare(b))
 }
 
-export function BillsTransactions({ transactions, currency, onSaveCategory, categories }: {
+function TransactionViewLinks({ view, statementId }: { view: TransactionView; statementId: string }) {
+  return <nav aria-label="Transaction view" className="flex gap-2">
+    {views.map(({ id, label }) => {
+      const query = new URLSearchParams({ view: id, statement: statementId })
+      return <a key={id} href={`${sectionPaths.billing}?${query}#transactions-title`}
+        aria-current={view === id ? 'page' : undefined}
+        className={`rounded-md border border-divider px-2 py-1 text-xs ${view === id ? 'bg-paper font-semibold text-brand' : 'text-muted'}`}>
+        {label}
+      </a>
+    })}
+  </nav>
+}
+
+export function BillsTransactions({ transactions, currency, onSaveCategory, categories, statementId, view }: {
+  statementId: string
+  view: TransactionView
   transactions: Rows
   currency: string | null
   onSaveCategory: SaveCategory
   categories: CategoryNames
 }) {
-  const [view, setView] = useState<View>('time')
   const { save, pending, error } = useCategorySave(onSaveCategory)
   const renderCategory = (row: Rows[number]) => row.kind === 'purchase' || row.kind === 'refund'
     ? <CategorySelect categories={categories} row={row} busy={pending} onChange={(category) => save(transactions.indexOf(row), row, category)} />
@@ -38,13 +53,7 @@ export function BillsTransactions({ transactions, currency, onSaveCategory, cate
   const rows = [...transactions].sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
 
   return <>
-    <div role="group" aria-label="Transaction view" className="flex gap-2">
-      {views.map(({ id, label }) => <button key={id} type="button" aria-pressed={view === id}
-        onClick={() => setView(id)}
-        className={`cursor-pointer rounded-md border border-divider px-2 py-1 text-xs ${view === id ? 'bg-paper font-semibold text-brand' : 'text-muted'}`}>
-        {label}
-      </button>)}
-    </div>
+    <TransactionViewLinks view={view} statementId={statementId} />
     {error && <p className="mt-2 text-xs text-red-700" role="alert">{error}</p>}
     {view === 'time' || !rows.length
       ? <TransactionPreview transactions={rows} currency={currency} renderCategory={renderCategory} categories={categories} />

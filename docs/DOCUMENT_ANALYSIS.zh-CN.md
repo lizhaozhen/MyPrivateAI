@@ -33,7 +33,7 @@ Docker 中，PDF 放在 `/data/documents/<document_id>.pdf`，文件类型和索
 | 购物 | 衣服、电子产品和能明确识别的日用零售商品 |
 | 其他 | 无法辨认用途或不属于上述分类的消费 |
 
-新分析的分类与交易一起写入账单 JSON。Bills 的 **By category** 按分类分组，**By time** 按日期倒序。分类小计统计消费，退款和还款仍显示在交易明细。读取旧账单时会将已有分类合并到新分类，缺少分类的旧交易用本地规则补算。想让 AI 重新判断已有账单，可以在 Documents 对原文件点 **Analyse**。
+新分析的分类与交易一起写入账单 JSON。Bills 的 **By category** 按分类分组，**By time** 按日期倒序。切换视图时，`/bills` 的 URL 会记录视图和选中的账单，刷新后会恢复两者。分类小计统计消费，退款和还款仍显示在交易明细。读取旧账单时会将已有分类合并到新分类，缺少分类的旧交易用本地规则补算。想让 AI 重新判断已有账单，可以在 Documents 对原文件点 **Analyse**。
 
 [分类测试](../backend/tests/test_transaction_categories.py)验证 AI 收到分类清单、返回类别的校验、旧账单兼容，以及分类前后的金额和对账差额一致。
 
@@ -43,7 +43,7 @@ Bills 的交易明细在 **By time** 和 **By category** 都可用下拉框修�
 
 ### 分类管理和描述规则
 
-在 Bills 打开 **Manage categories**。初始分类来自后端默认 JSON，用户保存过的分类清单和描述规则存入本地 SQLite 的 `billing_categories` 表。分类使用固定 ID，改名不会改变 ID。可新增、改名或删除分类，Others 作为兜底分类保留。删除分类后，仍在该分类下且未移走的交易显示为 Others。
+Bills 用固定响应式布局显示账单摘要、消费分类小计和交易明细。点 **Manage categories** 会打开独立页面 `/bills/categories`，点 **Back to statements** 返回。初始分类来自后端默认 JSON，用户保存过的分类清单和描述规则存入本地 SQLite 的 `billing_categories` 表。分类使用固定 ID，改名不会改变 ID。可新增、改名或删除分类，Others 作为兜底分类保留。删除分类后，仍在该分类下且未移走的交易显示为 Others。
 
 把描述拖到另一分类，或用描述旁的下拉框选择目标，再点 **Apply changes**。一次操作会更新所有已保存账单里描述相同的消费和退款，包括之前的单笔分类。匹配忽略大小写和多余空格。以前被分到不同类别的同一描述会出现在 **Mixed categories**，等用户决定是否统一。之后的新账单仍使用 AI 提取和建议分类，AI 收到用户当前的分类清单，匹配的描述规则会覆盖 AI 建议。批量应用后再单独编辑某笔交易，新的单笔分类保留。
 

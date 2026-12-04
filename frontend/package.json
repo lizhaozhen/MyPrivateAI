@@ -14,8 +14,7 @@
   "dependencies": {
     "next": "^16",
     "react": "latest",
-    "react-dom": "latest",
-    "react-grid-layout": "^2.4.0"
+    "react-dom": "latest"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",

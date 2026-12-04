@@ -30,7 +30,6 @@ export function CategoryManager({ settings, statements, onApply }: Props) {
   return <section className="my-5 space-y-3 rounded-xl border border-divider bg-white p-4">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div>
-        <h3 className="text-base font-semibold">Manage categories</h3>
         <p className="text-xs text-muted">Move descriptions, then apply to all matching current and future transactions.</p>
       </div>
       <button type="button" onClick={manager.add} disabled={manager.busy} className="rounded border border-divider px-2 py-1 text-sm">Add category</button>

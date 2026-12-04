@@ -2,7 +2,7 @@
 
 [简体中文](ARCHITECTURE_FLOW.zh-CN.md)
 
-The React/TypeScript frontend uses Next.js and React Grid Layout. It calls the FastAPI backend through local `/api` routes. Docker Compose runs the two services separately and publishes them on loopback.
+The React/TypeScript frontend uses Next.js. Bills has a fixed responsive statement view and a separate category management page at `/bills/categories`. It calls the FastAPI backend through local `/api` routes. Docker Compose runs the two services separately and publishes them on loopback.
 
 ```mermaid
 flowchart LR

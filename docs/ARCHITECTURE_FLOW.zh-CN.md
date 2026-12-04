@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE_FLOW.en.md)
 
-前端使用 React、TypeScript、Next.js 和 React Grid Layout。前端通过本地 `/api` 路由调用 FastAPI。Docker Compose 分别运行前后端，端口仅绑定本机回环地址。
+前端使用 React、TypeScript 和 Next.js。Bills 采用固定响应式布局，分类管理独立在 `/bills/categories`。前端通过本地 `/api` 路由调用 FastAPI。Docker Compose 分别运行前后端，端口仅绑定本机回环地址。
 
 ```mermaid
 flowchart LR

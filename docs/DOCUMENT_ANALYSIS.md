@@ -33,7 +33,7 @@ The [category configuration](../backend/app/billing/transaction_categories.json)
 | Shopping | Clothing, electronics and identifiable general retail purchases |
 | Others | Purchases with an unclear purpose or outside the categories above |
 
-New classifications are saved with transactions in the statement JSON. Bills groups transactions by category in **By category** and sorts newest first in **By time**. Category totals include purchases, with refunds and repayments still visible in the transaction list. When reading older statements, Bills maps their existing categories to the new set and applies local rules when a category is missing. Use **Analyse** in Documents to ask AI to recategorise a saved PDF.
+New classifications are saved with transactions in the statement JSON. Bills groups transactions by category in **By category** and sorts newest first in **By time**. The `/bills` URL carries the view and the selected statement when switching views, so a reload restores both. Category totals include purchases, with refunds and repayments still visible in the transaction list. When reading older statements, Bills maps their existing categories to the new set and applies local rules when a category is missing. Use **Analyse** in Documents to ask AI to recategorise a saved PDF.
 
 The [classification tests](../backend/tests/test_transaction_categories.py) verify that AI receives the category list, validate returned categories, check compatibility with old statements, and confirm that categorisation preserves original amounts and reconciliation differences.
 
@@ -43,7 +43,7 @@ The Bills transaction list offers a category selector for purchases and refunds 
 
 ### Category management and description rules
 
-Open **Manage categories** in Bills. Initial categories come from the backend default JSON. After the user saves changes, the catalogue and description rules live in the local SQLite `billing_categories` table. Each category has a stable ID that stays the same when renamed. Users can add, rename or delete categories, with Others retained as a fallback. Transactions in a deleted category that haven't been moved fall back to Others.
+The Bills page uses a fixed responsive layout for the statement summary, purchase totals and transaction list. Select **Manage categories** to open the separate page at `/bills/categories`, then use **Back to statements** to return. Initial categories come from the backend default JSON. After the user saves changes, the catalogue and description rules live in the local SQLite `billing_categories` table. Each category has a stable ID that stays the same when renamed. Users can add, rename or delete categories, with Others retained as a fallback. Transactions in a deleted category that haven't been moved fall back to Others.
 
 Drag a description into another category or use its dropdown, then choose **Apply changes**. The rule updates all purchases and refunds in saved statements with the same description, including prior individual classifications. Matching ignores case and extra whitespace. A description with transactions in multiple categories appears in **Mixed categories** until the user decides whether to group them together. The AI receives the user's current catalogue when analysing future statements, and matching description rules override its suggestions. A later edit to one transaction takes precedence over the existing rule for that transaction.
 
