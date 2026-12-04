@@ -2,7 +2,7 @@
 
 [English](DEVELOPMENT_PLAN.md)
 
-当前里程碑是做出可重复演示的 **Bills**。PDF 上传、提取、对账、单笔分类和商户描述规则已经实现。 [实现说明](DOCUMENT_ANALYSIS.zh-CN.md)
+当前里程碑是做出可重复演示的 **Credit Cards**。PDF 上传、提取、对账、单笔分类和商户描述规则已经实现。 [实现说明](DOCUMENT_ANALYSIS.zh-CN.md)
 
 - [ ] 确认本轮改动通过现有 GitHub Actions，确定可复现的试玩版本如何交付。
 - [ ] 用两期虚构账单走通完整流程。分析第一份 PDF，查看余额和原文页码，修改一笔交易并应用商户描述规则，再用第二份 PDF 验证规则。刷新检查记录是否保留。

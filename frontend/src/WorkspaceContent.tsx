@@ -27,7 +27,7 @@ function Overview({ workspace, onNavigate }: Pick<Props, 'workspace' | 'onNaviga
     <h3 className="mb-3 text-sm font-semibold">Your sections</h3>
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <ModuleCard title="Documents" icon="▤" status="AVAILABLE" description="Store PDFs, build a local library, and ask questions with citations." onClick={() => onNavigate('documents')} />
-      <ModuleCard title="Bills" icon="▣" status="AVAILABLE" description="Review saved credit card statements, balances, and transactions." onClick={() => onNavigate('billing')} />
+      <ModuleCard title="Credit Cards" icon="▣" status="AVAILABLE" description="Review saved credit card statements, balances, and transactions." onClick={() => onNavigate('billing')} />
       <ModuleCard title="Finance" icon="$" status="PLANNED" description="Track accounts, income, spending, and personal balances." onClick={() => onNavigate('finance')} />
       <ModuleCard title="Jobs" icon="↗" status="AVAILABLE" description="Use the Chrome extension to help fill job application fields." onClick={() => onNavigate('jobs')} />
       <ModuleCard title="Tasks" icon="✓" status="PLANNED" description="Collect reminders and everyday follow-ups in one place." onClick={() => onNavigate('tasks')} />

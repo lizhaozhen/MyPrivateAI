@@ -1,11 +1,12 @@
-import { useState } from 'react'
-import { TransactionPreview } from './DocumentAnalysisPreview'
+import { useState, type ReactNode } from 'react'
+import { money } from './DocumentAnalysisPreview'
 import type { AnalysisDraft } from './documentAnalysis'
 import type { TransactionView } from './billsData'
 import { sectionPaths } from './routes'
 import { type CategoryNames, type TransactionCategory } from './transactionCategories'
 
 type Rows = AnalysisDraft['transactions']
+type Group = { key: string; label?: string; rows: Rows }
 export type SaveCategory = (index: number, row: Rows[number], category: TransactionCategory) => Promise<void>
 
 const views: { id: TransactionView; label: string }[] = [
@@ -13,16 +14,18 @@ const views: { id: TransactionView; label: string }[] = [
   { id: 'category', label: 'By category' },
 ]
 
-function groupByCategory(rows: Rows, categories: CategoryNames) {
-  const groups = new Map<string, Rows>()
+function groupByCategory(rows: Rows, categories: CategoryNames): Group[] {
+  const groups = new Map<string, Group & { label: string }>()
   for (const row of rows) {
-    const label = row.category ? (categories[row.category] ?? categories.others)
-      : row.kind === 'payment' ? 'Repayments' : 'Other activity'
-    const group = groups.get(label) ?? []
-    group.push(row)
-    groups.set(label, group)
+    const category = row.category && (Object.hasOwn(categories, row.category) ? row.category : 'others')
+    const activity = row.kind === 'payment' ? 'Repayments' : 'Other activity'
+    const key = category ? `category:${category}` : activity
+    const label = category ? categories[category] : activity
+    const group = groups.get(key) ?? { key, label, rows: [] }
+    group.rows.push(row)
+    groups.set(key, group)
   }
-  return [...groups].sort(([a], [b]) => a.localeCompare(b))
+  return [...groups.values()].sort((a, b) => a.label.localeCompare(b.label))
 }
 
 function TransactionViewLinks({ view, statementId }: { view: TransactionView; statementId: string }) {
@@ -55,13 +58,51 @@ export function BillsTransactions({ transactions, currency, onSaveCategory, cate
   return <>
     <TransactionViewLinks view={view} statementId={statementId} />
     {error && <p className="mt-2 text-xs text-red-700" role="alert">{error}</p>}
-    {view === 'time' || !rows.length
-      ? <TransactionPreview transactions={rows} currency={currency} renderCategory={renderCategory} categories={categories} />
-      : groupByCategory(rows, categories).map(([label, group]) =>
-        <TransactionPreview key={label} caption={label} transactions={group} currency={currency} renderCategory={renderCategory} categories={categories} />)}
+    {rows.length > 0
+      ? <StatementTransactionsTable groups={view === 'category' ? groupByCategory(rows, categories) : [{ key: 'all-transactions', rows }]}
+        currency={currency} renderCategory={renderCategory} categories={categories} />
+      : <p className="mt-4 text-sm text-muted">No transaction rows were extracted.</p>}
   </>
 }
 
+
+function StatementTransactionsTable({ groups, currency, renderCategory, categories }: {
+  groups: Group[]
+  currency: string | null
+  renderCategory: (row: Rows[number]) => ReactNode
+  categories: CategoryNames
+}) {
+  return <div className="mt-4 overflow-x-auto">
+    <table className="w-full min-w-[520px] text-left text-xs">
+      <caption className="sr-only">Extracted transactions</caption>
+      <thead className="text-muted">
+        <tr>
+          <th scope="col" className="py-2 pr-3">Date</th>
+          <th scope="col" className="pr-3">Description</th>
+          <th scope="col" className="pr-3">Category</th>
+          <th scope="col" className="text-right">Amount</th>
+        </tr>
+      </thead>
+      {groups.map(({ key, label, rows }) => <tbody key={key}>
+        {label && <tr className="border-t border-divider bg-paper">
+          <th scope="rowgroup" colSpan={4} className="px-2 py-2 font-semibold">{label}</th>
+        </tr>}
+        {rows.map((row, index) => <tr key={index} className="border-t border-divider">
+          <td className="whitespace-nowrap py-2 pr-3">{row.date ?? '—'}</td>
+          <td className="pr-3">{row.description}</td>
+          <td className="pr-3">{renderCategory(row) ?? (row.category ? (categories[row.category] ?? categories.others) : '—')}</td>
+          <td className="whitespace-nowrap text-right tabular-nums">{money(row.amount_cents, currency)}</td>
+        </tr>)}
+        {label && <tr className="border-t border-divider bg-paper font-semibold">
+          <th scope="row" colSpan={3} className="px-2 py-2">Total</th>
+          <td className="whitespace-nowrap text-right tabular-nums">
+            {money(rows.reduce((sum, row) => sum + row.amount_cents, 0), currency)}
+          </td>
+        </tr>}
+      </tbody>)}
+    </table>
+  </div>
+}
 
 function useCategorySave(onSave: SaveCategory) {
   const [pending, setPending] = useState(false)

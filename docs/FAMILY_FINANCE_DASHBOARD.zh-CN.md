@@ -1,6 +1,6 @@
 # 家庭财务看板
 
-> 本文是长期家庭财务路线。当前重点是[开发优先级](DEVELOPMENT_PLAN.zh-CN.md)里的 Bills 演示。
+> 本文是长期家庭财务路线。当前重点是[开发优先级](DEVELOPMENT_PLAN.zh-CN.md)里的 Credit Cards 演示。
 
 在 MyPrivateAI 里做一个几周内能拿给别人玩的家庭财务看板。打开就有一份虚构的澳洲家庭数据。试玩者可以自己添加、拖动和缩放 Widget，改几个数字，或者问 AI 一个问题，再把结果加到首页。
 

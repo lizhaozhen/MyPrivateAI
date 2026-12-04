@@ -7,7 +7,7 @@ MyPrivateAI 是一个本地优先的银行 PDF 账单工具。上传信用卡账
 ## 现在能做什么
 
 - **Documents** 自动识别文件类型，展示提取出的账单明细、原文页码和对账差额。
-- **Bills** 将识别出的信用卡账单保存为草稿。可以按时间或分类看交易，改单笔分类，也可以把银行交易描述拖到另一分类，将规则应用到多期账单。
+- **Credit Cards** 将识别出的信用卡账单保存为草稿。可以按时间或分类看交易，改单笔分类，也可以把银行交易描述拖到另一分类，将规则应用到多期账单。
 - **文档问答** 支持对已索引的 PDF 提问，并附上原文页码。
 
 ## 启动应用
@@ -19,7 +19,7 @@ test -f .env || cp .env.example .env
 docker compose up --build
 ```
 
-打开 [MyPrivateAI](http://127.0.0.1:5173/)，进入 **Documents**，上传可选中文字的信用卡 PDF。然后到 **Bills** 打开保存的草稿，用 **Manage categories** 建立分类规则。公开演示使用虚构或脱敏 PDF。
+打开 [MyPrivateAI](http://127.0.0.1:5173/)，进入 **Documents**，上传可选中文字的信用卡 PDF。然后到 **Credit Cards** 打开保存的草稿，用 **Manage categories** 建立分类规则。公开演示使用虚构或脱敏 PDF。
 
 原始 PDF 和保存后的记录都在本地 Docker 数据卷。配置 OpenAI 时，后端会发送提取出的页面文字供模型分析。搜索索引和问答使用各自配置的模型服务。 [架构与数据流](docs/ARCHITECTURE_FLOW.zh-CN.md)
 
@@ -28,6 +28,6 @@ docker compose up --build
 | 文档 | 内容 |
 | --- | --- |
 | [架构](docs/ARCHITECTURE_FLOW.zh-CN.md) | 组件、接口、存储和模型调用边界 |
-| [PDF 与 Bills 实现](docs/DOCUMENT_ANALYSIS.zh-CN.md) | 提取、校验、人工修改和分类规则 |
+| [PDF 与 Credit Cards 实现](docs/DOCUMENT_ANALYSIS.zh-CN.md) | 提取、校验、人工修改和分类规则 |
 | [开发者指南](docs/DEVELOPMENT.zh-CN.md) | 本地运行、Docker Watch、测试、CI 和故障排查 |
-| [开发优先级](docs/DEVELOPMENT_PLAN.zh-CN.md) | Bills 打磨、评估和演示交付 |
+| [开发优先级](docs/DEVELOPMENT_PLAN.zh-CN.md) | Credit Cards 打磨、评估和演示交付 |

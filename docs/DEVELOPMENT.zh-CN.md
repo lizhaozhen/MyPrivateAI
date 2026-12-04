@@ -37,7 +37,7 @@ npm run dev
 
 ## 把 Docker 数据迁到 Mac 文件夹
 
-默认命名卷在删除或重建容器后也会保留。若想直接在 Mac 上查看和备份数据，可以用 [本机目录配置](../docker-compose.local-data.yml) 把 `~/.myprivateai-docker` 挂到容器的 `/data`。先在项目根目录复制**完整**数据，避免拆开 PDF、SQLite、账单 JSON 和索引。
+默认命名卷在删除或重建容器后也会保留。若想直接在 Mac 上查看和备份数据，可以用 [本机目录配置](../docker-compose.local-data.yml) 把 `~/.myprivateai-docker` 挂到容器的 `/data`。先在项目根目录复制**完整**数据，一起保留 PDF、SQLite、已有的旧账单 JSON 和索引。
 
 ```bash
 data_dir="$HOME/.myprivateai-docker"
@@ -56,4 +56,4 @@ docker compose -f docker-compose.yml -f docker-compose.local-data.yml run --rm -
 docker compose -f docker-compose.yml -f docker-compose.local-data.yml up -d --build
 ```
 
-刷新 Documents 和 Bills，核对文件与账单。原命名卷继续保留。以后重建容器时沿用同一个配置组合和本机目录；开发时可用相同的两个 `-f` 参数加 `up --build --watch`。 [Docker 复制说明](https://docs.docker.com/reference/cli/docker/container/cp/)
+刷新 Documents 和 Credit Cards，核对文件与账单。原命名卷继续保留。以后重建容器时沿用同一个配置组合和本机目录；开发时可用相同的两个 `-f` 参数加 `up --build --watch`。 [Docker 复制说明](https://docs.docker.com/reference/cli/docker/container/cp/)

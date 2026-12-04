@@ -2,7 +2,7 @@
 
 [简体中文](DEVELOPMENT_PLAN.zh-CN.md)
 
-The current milestone is a repeatable **Bills** demo. The PDF upload, extraction, reconciliation, category editing and description-rule flows are implemented. [Implementation details](DOCUMENT_ANALYSIS.md)
+The current milestone is a repeatable **Credit Cards** demo. The PDF upload, extraction, reconciliation, category editing and description-rule flows are implemented. [Implementation details](DOCUMENT_ANALYSIS.md)
 
 - [ ] Confirm the existing GitHub Actions workflow passes on the current changes. Decide how to package a repeatable demo.
 - [ ] Run the full flow with two fictional statements. Analyse the first PDF, inspect balances and page references, edit one transaction, apply a merchant description rule, then verify the rule on the second PDF. Reload to confirm persistence.

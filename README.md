@@ -7,7 +7,7 @@ MyPrivateAI is a local-first app for making bank PDF statements usable. Upload a
 ## What you can do
 
 - **Documents** detects document types and shows extracted bill details, page references and balance differences.
-- **Bills** saves recognised credit card statements as drafts. Browse transactions by date or category, change one transaction, or move a bank description to a category and apply the rule across statements.
+- **Credit Cards** saves recognised credit card statements as drafts. Browse transactions by date or category, change one transaction, or move a bank description to a category and apply the rule across statements.
 - **Document Q&A** answers questions about indexed PDFs and cites supporting pages.
 
 ## Run the app
@@ -19,7 +19,7 @@ test -f .env || cp .env.example .env
 docker compose up --build
 ```
 
-Open [MyPrivateAI](http://127.0.0.1:5173/), go to **Documents**, and upload a text-based credit card statement. In **Bills**, open the saved draft and use **Manage categories** to define reusable rules. Use fictional or redacted PDFs for a public demo.
+Open [MyPrivateAI](http://127.0.0.1:5173/), go to **Documents**, and upload a text-based credit card statement. In **Credit Cards**, open the saved draft and use **Manage categories** to define reusable rules. Use fictional or redacted PDFs for a public demo.
 
 Original PDFs and saved records live in the local Docker volume. With OpenAI configured, the backend sends extracted page text for analysis. Search indexing and Q&A use their configured providers. [Architecture and data flow](docs/ARCHITECTURE_FLOW.en.md)
 
@@ -28,6 +28,6 @@ Original PDFs and saved records live in the local Docker volume. With OpenAI con
 | Document | What it covers |
 | --- | --- |
 | [Architecture](docs/ARCHITECTURE_FLOW.en.md) | Components, API paths, storage and model boundaries |
-| [PDF and Bills implementation](docs/DOCUMENT_ANALYSIS.md) | Extraction, validation, editing and category rules |
+| [PDF and Credit Cards implementation](docs/DOCUMENT_ANALYSIS.md) | Extraction, validation, editing and category rules |
 | [Developer guide](docs/DEVELOPMENT.md) | Native setup, Docker Watch, tests, CI and troubleshooting |
-| [Development priorities](docs/DEVELOPMENT_PLAN.md) | Bills polish, evaluation and demo delivery |
+| [Development priorities](docs/DEVELOPMENT_PLAN.md) | Credit Cards polish, evaluation and demo delivery |

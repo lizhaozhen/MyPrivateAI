@@ -54,3 +54,18 @@ def test_upload_parses_pdf_and_persists_chunks(client):
         ).fetchall()
     assert {row[0] for row in rows} == {1, 2}
     assert any("annual premium" in row[1] for row in rows)
+
+
+def test_legacy_document_library_adds_type_column(client):
+    with sqlite3.connect(service.DATABASE_PATH) as database:
+        database.execute(
+            "CREATE TABLE documents (id TEXT PRIMARY KEY, filename TEXT, "
+            "size_bytes INTEGER, status TEXT, created_at TEXT)"
+        )
+        database.execute(
+            "INSERT INTO documents VALUES ('legacy', 'old.pdf', 24, 'parsed', "
+            "'2026-11-28T00:00:00Z')"
+        )
+    document, = client.get("/api/documents").json()
+    assert document["id"] == "legacy"
+    assert document["document_type"] is None

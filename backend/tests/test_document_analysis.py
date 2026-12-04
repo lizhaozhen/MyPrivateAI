@@ -1,4 +1,3 @@
-import sqlite3
 import json
 
 import pymupdf
@@ -165,43 +164,32 @@ def test_non_bill_document_types_are_classified_and_persisted(monkeypatch, kind)
         assert client.get("/api/documents").json() == [document]
 
 
-def test_legacy_document_library_adds_type_column():
-    with sqlite3.connect(service.DATABASE_PATH) as database:
-        database.execute(
-            "CREATE TABLE documents (id TEXT PRIMARY KEY, filename TEXT, "
-            "size_bytes INTEGER, status TEXT, created_at TEXT)"
-        )
-        database.execute(
-            "INSERT INTO documents VALUES ('legacy', 'old.pdf', 24, 'parsed', "
-            "'2026-11-28T00:00:00Z')"
-        )
-    with TestClient(app) as client:
-        document, = client.get("/api/documents").json()
-        assert document["id"] == "legacy"
-        assert document["document_type"] is None
-
-
-def test_analyse_saves_and_updates_one_statement_per_document(monkeypatch):
+def test_analyse_saves_updates_and_cascades_on_document_delete(monkeypatch):
+    transactions = json.dumps({"transactions": [{
+        "kind": "purchase", "description": "HARBOUR INTERNET", "amount_cents": 7900, "excerpt": ROW,
+    }]})
     results = iter([
-        '{"kind":"credit_card_statement","currency":"AUD","closing_balance_cents":7900}',
-        '{"transactions":[]}',
-        '{"kind":"credit_card_statement","currency":"AUD","closing_balance_cents":8900}',
-        '{"transactions":[]}',
+        '{"kind":"credit_card_statement","currency":"AUD","closing_balance_cents":7900}', transactions,
+        '{"kind":"credit_card_statement","currency":"AUD","closing_balance_cents":8900}', transactions,
     ])
     monkeypatch.setattr(extraction, "generate_json", lambda _: next(results))
     uploaded = _post().json()
     document_id = uploaded["document"]["id"]
-    json_path = service.DATA_DIR / "finance" / "statements" / f"{document_id}.json"
-    assert json.loads(json_path.read_text())["analysis"] == uploaded["analysis"]
     with TestClient(app) as client:
         statement, = client.get("/api/bills/statements").json()
         assert statement["document_id"] == document_id
-        assert statement["analysis"]["review_required"] is True
+        assert statement["analysis"] == uploaded["analysis"]
         analysed = client.post(f"/api/documents/{document_id}/analyze").json()
         statement, = client.get("/api/bills/statements").json()
         assert statement["analysis"] == analysed["analysis"]
         assert statement["analysis"]["summary"]["closing_balance_cents"] == 8900
+        with service._database() as db:
+            assert db.execute("SELECT COUNT(*) FROM credit_card_transactions").fetchone()[0] == 1
+        assert not (service.DATA_DIR / "finance" / "statements").exists()
+
         monkeypatch.setattr(service, "delete_document_vectors", lambda _: None)
         assert client.delete(f"/api/documents/{document_id}").status_code == 204
         assert client.get("/api/bills/statements").json() == []
-        assert not json_path.exists()
+    with service._database() as db:
+        assert db.execute("SELECT COUNT(*) FROM credit_card_statements").fetchone()[0] == 0
+        assert db.execute("SELECT COUNT(*) FROM credit_card_transactions").fetchone()[0] == 0

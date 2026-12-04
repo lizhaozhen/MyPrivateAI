@@ -1,6 +1,6 @@
 # Family Finance Dashboard
 
-> This is the longer-term family finance roadmap. The current focus is the Bills demo in [development priorities](DEVELOPMENT_PLAN.md).
+> This is the longer-term family finance roadmap. The current focus is the Credit Cards demo in [development priorities](DEVELOPMENT_PLAN.md).
 
 Build a family finance dashboard in MyPrivateAI that people can try within a few weeks. The dashboard opens with fictional data for an Australian household. People can add, drag and resize widgets, change a few figures, or ask AI a question and add the result to the dashboard.
 

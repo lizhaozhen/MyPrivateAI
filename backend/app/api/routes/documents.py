@@ -3,7 +3,7 @@ from typing import List
 from fastapi import APIRouter, File, UploadFile, status
 
 from app.billing.schemas import DocumentAnalysisResponse
-from app.billing.store import remove_statement
+from app.billing.store import remove_legacy_statement
 from app.billing.upload import analyze_saved_pdf, analyze_upload
 from app.documents.schemas import DocumentResponse
 from app.documents.service import add_pdf, list_documents, remove_document
@@ -34,4 +34,4 @@ def get_documents() -> List[DocumentResponse]:
 @router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_document(document_id: str) -> None:
     remove_document(document_id)
-    remove_statement(document_id)
+    remove_legacy_statement(document_id)

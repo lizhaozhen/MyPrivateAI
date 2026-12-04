@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { BillsTransactions, type SaveCategory } from './BillsTransactions'
 import { StatementOverview } from './StatementOverview'
-import { billsCategoriesPath } from './routes'
+import { billsCategoriesPath, sectionPaths } from './routes'
 import type { BillsData, TransactionView } from './billsData'
 import type { SavedStatement } from './documentAnalysis'
 
@@ -56,7 +56,7 @@ function BillsStatus({ failed }: { failed: boolean }) {
   return <div className="mt-5 rounded-xl border border-divider bg-white p-5">
     <p className="text-sm font-medium" role="status">{failed ? 'Could not load saved statements.' : 'No saved statements'}</p>
     {failed
-      ? <a href="/bills" className="mt-3 inline-block text-sm font-medium text-brand">Retry</a>
+      ? <a href={sectionPaths.billing} className="mt-3 inline-block text-sm font-medium text-brand">Retry</a>
       : <>
         <p className="mt-2 text-sm text-muted">Analyse a credit card statement in Documents to add it here.</p>
         <Link href="/documents" className="mt-3 inline-block text-sm font-medium text-brand">Open Documents</Link>

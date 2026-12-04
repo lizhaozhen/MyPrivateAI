@@ -2,19 +2,19 @@
 
 [简体中文](ARCHITECTURE_FLOW.zh-CN.md)
 
-The React/TypeScript frontend uses Next.js. Bills has a fixed responsive statement view and a separate category management page at `/bills/categories`. It calls the FastAPI backend through local `/api` routes. Docker Compose runs the two services separately and publishes them on loopback.
+The React/TypeScript frontend uses Next.js. Credit Cards has a fixed responsive statement view and a separate category management page at `/credit-cards/categories`. It calls the FastAPI backend through local `/api` routes. Docker Compose runs the two services separately and publishes them on loopback.
 
 ```mermaid
 flowchart LR
-    UI[Documents and Bills] --> API[FastAPI]
+    UI[Documents and Credit Cards] --> API[FastAPI]
     API --> PDF[Local PDF files]
     API --> PARSE[PyMuPDF text extraction]
     PARSE --> DB[(SQLite library and text chunks)]
     PARSE --> AI[Configured chat model]
     AI --> CHECK[Schema validation and reconciliation]
-    CHECK --> JSON[Statement draft JSON]
+    CHECK --> STATEMENTS[(SQLite statements and transactions)]
     API --> RULES[(SQLite categories and rules)]
-    JSON --> BILLS[Bills views]
+    STATEMENTS --> BILLS[Credit Cards views]
     RULES --> BILLS
     DB --> EMBED[Configured embedding provider]
     EMBED --> CHROMA[(Local Chroma)]
@@ -27,21 +27,21 @@ flowchart LR
 | Flow | API | Behaviour |
 | --- | --- | --- |
 | PDF analysis | `POST /api/documents/analyze`, `POST /api/documents/{id}/analyze` | Saves or reuses the PDF, detects document type and extracts transaction drafts from supported documents. Credit card statement drafts are saved automatically. |
-| Bills | `GET /api/bills/statements` | Reads saved drafts and applies the current category catalogue and description rules. |
-| Category editing | `GET /api/bills/categories`, `PUT /api/bills/categories`, `PATCH /api/bills/statements/{id}/transactions/{index}/category` | Saves category definitions and bulk rules in SQLite, and individual overrides in the statement JSON. Edits retain original amounts and descriptions. |
+| Credit Cards | `GET /api/bills/statements` | Reads saved drafts and applies the current category catalogue and description rules. |
+| Category editing | `GET /api/bills/categories`, `PUT /api/bills/categories`, `PATCH /api/bills/statements/{id}/transactions/{index}/category` | Saves category definitions and bulk rules in SQLite, and individual overrides in the transaction rows. Edits retain original amounts and descriptions. |
 | Document search and Q&A | `POST /api/documents/{id}/index`, `POST /api/search`, `POST /api/rag/query` | Embeds SQLite text chunks into Chroma. Q&A retrieves matching passages and includes page references in the response. |
 
 ## Storage and processing boundaries
 
-- **SQLite** keeps the document registry, extracted text chunks, document type and index status, plus the user's category catalogue and rules. The repository provides the initial category catalogue in JSON.
-- **Local files** hold PDFs under `documents/` and statement drafts under `finance/statements/`. Chroma persists its collections under `vectors/`. Docker mounts these paths under `/data`.
+- **SQLite** keeps the document registry, extracted text chunks, document type and index status, plus credit card statements, transactions, the user's category catalogue and rules. The repository provides the initial category catalogue in JSON.
+- **Local files** hold PDFs under `documents/` and any legacy statement JSON under `finance/statements/`. Chroma persists its collections under `vectors/`. Docker mounts these paths under `/data`.
 - **Model providers** are configured separately for chat and embeddings. OpenAI is the default; Ollama is supported for both. With hosted OpenAI configured, bill analysis sends extracted page text, indexing sends chunks, and Q&A sends the question and retrieved passages.
-- **Validation** uses structured models, original-page excerpt matching and integer-cent reconciliation. A matching balance confirms the aggregate only. Bills labels results as drafts for review.
+- **Validation** uses structured models, original-page excerpt matching and integer-cent reconciliation. A matching balance confirms the aggregate only. Credit Cards labels results as drafts for review.
 
-See the [PDF and Bills implementation](DOCUMENT_ANALYSIS.md), [RAG walkthrough](RAG_BASICS.en.md) and [developer guide](DEVELOPMENT.md).
+See the [PDF and Credit Cards implementation](DOCUMENT_ANALYSIS.md), [RAG walkthrough](RAG_BASICS.en.md) and [developer guide](DEVELOPMENT.md).
 
-The App Router serves Overview at `/` and the workspace pages at `/documents`, `/bills`, `/finance`, `/jobs` and `/tasks`. The frontend rewrites `/api/*` requests to FastAPI.
+The App Router serves Overview at `/` and the workspace pages at `/documents`, `/credit-cards`, `/finance`, `/jobs` and `/tasks`. The previous `/bills` URLs redirect to `/credit-cards`. The frontend rewrites `/api/*` requests to FastAPI.
 
-The Bills route reads statements and category settings from FastAPI at request time, with a timeout and caching disabled. A successful empty response shows “No saved statements”; a failed request shows an error and a retry link.
+The Credit Cards route reads statements and category settings from FastAPI at request time, with a timeout and caching disabled. A successful empty response shows “No saved statements”; a failed request shows an error and a retry link.
 
 Documents also loads library metadata from FastAPI at request time. For an optional local folder mount at `/data`, see the [developer guide](DEVELOPMENT.md#move-docker-data-to-a-mac-folder).

@@ -132,7 +132,7 @@ function runAnalysis(state: ActionsState, url: string, form?: FormData) {
     state.setAnalysis(result)
     if (analysis_error) throw new Error(`PDF saved in your library. Analysis failed: ${analysis_error}`)
     state.setMessage(result.analysis?.summary.kind === 'credit_card_statement'
-      ? 'Credit card statement saved to Bills for review.'
+      ? 'Credit card statement saved to Credit Cards for review.'
       : form ? 'PDF saved and analysed.' : 'Analysis complete.')
     if (form && result.analysis?.summary.kind === 'other') {
       state.setMessage('PDF analysed. Creating its search index…')

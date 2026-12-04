@@ -7,7 +7,7 @@ type Props = { active: SectionId; health: Health | null; children: ReactNode }
 
 const groups: { title: string; items: { id: SectionId; label: string; icon: string }[] }[] = [
   { title: 'WORKSPACE', items: [{ id: 'overview', label: 'Overview', icon: '⌂' }, { id: 'documents', label: 'Documents', icon: '▤' }] },
-  { title: 'LIFE ADMIN', items: [{ id: 'billing', label: 'Bills', icon: '▣' }, { id: 'finance', label: 'Finance', icon: '$' }] },
+  { title: 'LIFE ADMIN', items: [{ id: 'billing', label: 'Credit Cards', icon: '▣' }, { id: 'finance', label: 'Finance', icon: '$' }] },
   { title: 'WORK', items: [{ id: 'jobs', label: 'Jobs', icon: '↗' }, { id: 'tasks', label: 'Tasks', icon: '✓' }] },
 ]
 

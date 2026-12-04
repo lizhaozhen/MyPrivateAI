@@ -1,3 +1,4 @@
+import sqlite3
 from urllib.parse import urlsplit
 
 from fastapi import HTTPException, UploadFile
@@ -45,7 +46,7 @@ async def _analyze(document: DocumentResponse, pages: list[ParsedPage]) -> Docum
     if document_type == "credit_card_statement":
         try:
             analysis = await run_in_threadpool(save_statement, document, analysis)
-        except OSError:
+        except (OSError, sqlite3.Error):
             return DocumentAnalysisResponse(
                 document=document, analysis=analysis,
                 analysis_error="Could not save the statement to Bills.",

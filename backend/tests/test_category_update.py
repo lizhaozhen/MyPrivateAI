@@ -1,5 +1,3 @@
-import json
-
 import pytest
 from fastapi.testclient import TestClient
 
@@ -61,8 +59,12 @@ def test_category_edit_persists_and_survives_reanalysis(statement):
         assert client.get("/api/bills/statements").json() == [response.json()]
 
     save_statement(document, original)
-    path = service.DATA_DIR / "finance" / "statements" / f"{document.id}.json"
-    assert json.loads(path.read_text())["analysis"]["transactions"][0]["category"] == "education"
+    with service._database() as db:
+        row = db.execute(
+            "SELECT category, category_overridden FROM credit_card_transactions WHERE document_id = ? AND row_index = 0",
+            (document.id,),
+        ).fetchone()
+    assert tuple(row) == ("education", 1)
 
 
 def test_category_edit_rejects_other_fields_bad_category_and_stale_rows(statement):

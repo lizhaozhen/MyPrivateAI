@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE_FLOW.en.md)
 
-前端使用 React、TypeScript 和 Next.js。Bills 采用固定响应式布局，分类管理独立在 `/bills/categories`。前端通过本地 `/api` 路由调用 FastAPI。Docker Compose 分别运行前后端，端口仅绑定本机回环地址。
+前端使用 React、TypeScript 和 Next.js。Credit Cards 采用固定响应式布局，分类管理独立在 `/credit-cards/categories`。前端通过本地 `/api` 路由调用 FastAPI。Docker Compose 分别运行前后端，端口仅绑定本机回环地址。
 
 ```mermaid
 flowchart LR
@@ -12,9 +12,9 @@ flowchart LR
     PARSE --> DB[(SQLite 文档记录和切片)]
     PARSE --> AI[配置的聊天模型]
     AI --> CHECK[结构校验和对账]
-    CHECK --> JSON[账单草稿 JSON]
+    CHECK --> STATEMENTS[(SQLite 账单和交易)]
     API --> RULES[(SQLite 分类和规则)]
-    JSON --> BILLS[账单视图]
+    STATEMENTS --> BILLS[账单视图]
     RULES --> BILLS
     DB --> EMBED[配置的向量模型]
     EMBED --> CHROMA[(本地 Chroma)]
@@ -28,20 +28,20 @@ flowchart LR
 | --- | --- | --- |
 | PDF 分析 | `POST /api/documents/analyze`、`POST /api/documents/{id}/analyze` | 保存或复用 PDF，判断文件类型，从支持的文件提取交易草稿。识别为信用卡账单时自动保存草稿。 |
 | 账单 | `GET /api/bills/statements` | 读取草稿，并应用当前的分类清单和描述规则。 |
-| 分类编辑 | `GET /api/bills/categories`、`PUT /api/bills/categories`、`PATCH /api/bills/statements/{id}/transactions/{index}/category` | 分类定义和批量规则存入 SQLite，单笔修改存入账单 JSON。原始金额和描述保留。 |
+| 分类编辑 | `GET /api/bills/categories`、`PUT /api/bills/categories`、`PATCH /api/bills/statements/{id}/transactions/{index}/category` | 分类定义和批量规则存入 SQLite，单笔修改存入交易记录。原始金额和描述保留。 |
 | 文档检索与问答 | `POST /api/documents/{id}/index`、`POST /api/search`、`POST /api/rag/query` | 将 SQLite 的文本切片向量化后写入 Chroma。问答检索相关片段，并在响应中附上原文页码。 |
 
 ## 存储与模型调用边界
 
-- **SQLite** 保存文档记录、文本切片、文档类型、索引状态以及用户的分类清单和规则。仓库里的 JSON 提供初始分类清单。
-- **本地文件**中，原 PDF 放在 `documents/`，账单草稿放在 `finance/statements/`，Chroma 索引存于 `vectors/`。Docker 把这些路径挂载在 `/data` 下。
+- **SQLite** 保存文档记录、文本切片、文档类型、索引状态、信用卡账单、交易，以及用户的分类清单和规则。仓库里的 JSON 提供初始分类清单。
+- **本地文件**中，原 PDF 放在 `documents/`，已有的旧账单 JSON 保留在 `finance/statements/`，Chroma 索引存于 `vectors/`。Docker 把这些路径挂载在 `/data` 下。
 - **模型服务**可分别配置聊天和向量模型。默认 OpenAI，两者也支持 Ollama。配置云端 OpenAI 时，账单分析发送提取后的页面文本，建索引发送切片，问答发送问题和检索片段。
-- **校验**包括结构化输出校验、原页摘录匹配和整数分对账。余额对上只代表合计吻合，Bills 会将结果标作待核对草稿。
+- **校验**包括结构化输出校验、原页摘录匹配和整数分对账。余额对上只代表合计吻合，Credit Cards 会将结果标作待核对草稿。
 
-详见 [PDF 与 Bills 实现](DOCUMENT_ANALYSIS.zh-CN.md)、[RAG 基础](RAG_BASICS.md)和[开发者指南](DEVELOPMENT.zh-CN.md)。
+详见 [PDF 与 Credit Cards 实现](DOCUMENT_ANALYSIS.zh-CN.md)、[RAG 基础](RAG_BASICS.md)和[开发者指南](DEVELOPMENT.zh-CN.md)。
 
-前端使用 Next.js App Router。首页路径为 `/`，其他工作区页面为 `/documents`、`/bills`、`/finance`、`/jobs` 和 `/tasks`。前端将 `/api/*` 请求转发给 FastAPI。
+前端使用 Next.js App Router。首页路径为 `/`，其他工作区页面为 `/documents`、`/credit-cards`、`/finance`、`/jobs` 和 `/tasks`。旧的 `/bills` 路径会跳转到 `/credit-cards`。前端将 `/api/*` 请求转发给 FastAPI。
 
-Bills 在服务端收到页面请求时读取 FastAPI 的账单和分类设置，设有超时，且关闭缓存。空列表显示「No saved statements」，读取失败则显示错误和重试入口。
+Credit Cards 在服务端收到页面请求时读取 FastAPI 的账单和分类设置，设有超时，且关闭缓存。空列表显示「No saved statements」，读取失败则显示错误和重试入口。
 
 Documents 也在服务端收到页面请求时读取 FastAPI 的文档元数据。要将本机目录挂载到 `/data`，参见[开发者指南](DEVELOPMENT.zh-CN.md#把-docker-数据迁到-mac-文件夹)。

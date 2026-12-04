@@ -43,7 +43,7 @@ def _analysis(row):
     )
 
 
-def test_legacy_statement_gets_category_when_read(tmp_path, monkeypatch):
+def test_statement_list_leaves_legacy_json_as_is(tmp_path, monkeypatch):
     monkeypatch.setattr(service, "DATA_DIR", tmp_path)
     monkeypatch.setattr(service, "DATABASE_PATH", tmp_path / "library.db")
     with service._database() as db:
@@ -61,9 +61,11 @@ def test_legacy_statement_gets_category_when_read(tmp_path, monkeypatch):
     path = tmp_path / "finance" / "statements" / "legacy.json"
     path.parent.mkdir(parents=True)
     path.write_text(json.dumps(persisted))
-    saved, = list_statements()
-    assert saved.analysis.transactions[0].category == "education"
+    assert list_statements() == []
     assert json.loads(path.read_text()) == persisted
+    with service._database() as db:
+        assert db.execute("SELECT COUNT(*) FROM credit_card_statements").fetchone()[0] == 0
+
 
 
 @pytest.mark.parametrize(("category", "expected"), [

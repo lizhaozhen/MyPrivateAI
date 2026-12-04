@@ -1,6 +1,7 @@
+import sqlite3
 from collections import Counter
-from pathlib import Path
-from tempfile import NamedTemporaryFile
+from collections.abc import Iterator
+from contextlib import contextmanager
 
 from fastapi import HTTPException
 
@@ -9,61 +10,45 @@ from app.billing.category_settings import CategorySettings, read_settings
 from app.billing.schemas import (
     AnalysisDraft, SavedStatement, TransactionCategoryUpdate, TransactionIdentity,
 )
+from app.billing.statement_repository import ensure_tables, read_statement, write_statement
 from app.billing.transaction_categories import categorize_saved_transactions
 from app.documents import service
 from app.documents.schemas import DocumentResponse
 
 
-def _directory() -> Path:
-    return service.DATA_DIR / "finance" / "statements"
+@contextmanager
+def _statement_database() -> Iterator[sqlite3.Connection]:
+    with service._database() as connection:
+        connection.execute("BEGIN IMMEDIATE")
+        ensure_tables(connection)
+        yield connection
 
 
 def save_statement(document: DocumentResponse, analysis: AnalysisDraft) -> AnalysisDraft:
-    statement = SavedStatement(
-        document_id=document.id, filename=document.filename, analysis=analysis,
-    )
-    directory = _directory()
-    with service._database() as connection:
-        connection.execute("BEGIN IMMEDIATE")
+    with _statement_database() as connection:
         if connection.execute("SELECT 1 FROM documents WHERE id = ?", (document.id,)).fetchone() is None:
             raise HTTPException(404, "Document not found.")
-        directory.mkdir(parents=True, exist_ok=True)
-        statement.analysis = _preserve_overrides(analysis, _read_statement(document.id))
+        previous = read_statement(connection, document.id)
+        statement = SavedStatement(
+            document_id=document.id, filename=document.filename,
+            analysis=_preserve_overrides(analysis, previous),
+        )
         settings = read_settings(connection)
-        _write_statement(directory, statement)
+        write_statement(connection, statement)
     return _with_categories(statement, settings).analysis
-
-
-def _write_statement(directory: Path, statement: SavedStatement) -> None:
-    with NamedTemporaryFile(mode="w", encoding="utf-8", dir=directory, delete=False) as output:
-        pending = Path(output.name)
-    try:
-        pending.write_text(statement.model_dump_json(indent=2), encoding="utf-8")
-        pending.replace(directory / (statement.document_id + ".json"))
-    finally:
-        pending.unlink(missing_ok=True)
 
 
 def list_statements() -> list[SavedStatement]:
     with service._database() as connection:
+        ensure_tables(connection)
+        connection.execute("BEGIN")
         settings = read_settings(connection)
-        ids = [row["id"] for row in connection.execute(
-            "SELECT id FROM documents WHERE document_type = 'credit_card_statement' ORDER BY created_at DESC"
-        )]
-    statements = []
-    for document_id in ids:
-        statement = _read_statement(document_id)
-        if statement is not None:
-            statements.append(_with_categories(statement, settings))
-    return statements
-
-
-def _read_statement(document_id: str) -> SavedStatement | None:
-    path = _directory() / (document_id + ".json")
-    try:
-        return SavedStatement.model_validate_json(path.read_bytes())
-    except FileNotFoundError:
-        return None
+        documents = connection.execute(
+            """SELECT d.id FROM documents d JOIN credit_card_statements s ON s.document_id = d.id
+               WHERE d.document_type = 'credit_card_statement' ORDER BY d.created_at DESC"""
+        ).fetchall()
+        statements = [read_statement(connection, row["id"]) for row in documents]
+    return [_with_categories(statement, settings) for statement in statements if statement is not None]
 
 
 def _with_categories(statement: SavedStatement, settings: CategorySettings) -> SavedStatement:
@@ -97,8 +82,7 @@ def _preserve_overrides(analysis: AnalysisDraft, previous: SavedStatement | None
 def update_category(
     document_id: str, index: int, update: TransactionCategoryUpdate,
 ) -> SavedStatement:
-    with service._database() as connection:
-        connection.execute("BEGIN IMMEDIATE")
+    with _statement_database() as connection:
         settings = read_settings(connection)
         if update.category not in settings.categories:
             raise HTTPException(422, "Choose a valid transaction category.")
@@ -106,7 +90,7 @@ def update_category(
             "SELECT id FROM documents WHERE id = ? AND document_type = 'credit_card_statement'",
             (document_id,),
         ).fetchone()
-        statement = _read_statement(row["id"]) if row is not None else None
+        statement = read_statement(connection, row["id"]) if row is not None else None
         if statement is None:
             raise HTTPException(404, "Saved statement not found.")
         rows = statement.analysis.transactions
@@ -116,9 +100,14 @@ def update_category(
             raise HTTPException(422, "Only purchases and refunds have spending categories.")
         rows[index] = rows[index].model_copy(update={"category": update.category, "category_overridden": True,
                                                          "category_override_revision": settings.revision})
-        _write_statement(_directory(), statement)
+        connection.execute(
+            """UPDATE credit_card_transactions
+               SET category = ?, category_overridden = 1, category_override_revision = ?
+               WHERE document_id = ? AND row_index = ?""",
+            (update.category, settings.revision, document_id, index),
+        )
     return _with_categories(statement, settings)
 
 
-def remove_statement(document_id: str) -> None:
-    (_directory() / (document_id + ".json")).unlink(missing_ok=True)
+def remove_legacy_statement(document_id: str) -> None:
+    (service.DATA_DIR / "finance" / "statements" / f"{document_id}.json").unlink(missing_ok=True)

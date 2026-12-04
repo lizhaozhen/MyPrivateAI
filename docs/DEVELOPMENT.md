@@ -37,7 +37,7 @@ Run backend tests with `python -m pytest -q` from the backend directory and the 
 
 ## Move Docker data to a Mac folder
 
-The default named volume survives container deletion and recreation. To browse or back up the data directly from macOS, use the [host directory override](../docker-compose.local-data.yml) to mount `~/.myprivateai-docker` at `/data`. From the repository root, copy the **entire** data directory together, including PDFs, SQLite, statement JSON and indexes.
+The default named volume survives container deletion and recreation. To browse or back up the data directly from macOS, use the [host directory override](../docker-compose.local-data.yml) to mount `~/.myprivateai-docker` at `/data`. From the repository root, copy the **entire** data directory together, including PDFs, SQLite, any legacy statement JSON and indexes.
 
 ```bash
 data_dir="$HOME/.myprivateai-docker"
@@ -56,4 +56,4 @@ docker compose -f docker-compose.yml -f docker-compose.local-data.yml run --rm -
 docker compose -f docker-compose.yml -f docker-compose.local-data.yml up -d --build
 ```
 
-Reload Documents and Bills and check your records. The original named volume remains available. When recreating containers, use the same Compose file combination and host directory. For live development, use the same two `-f` arguments with `up --build --watch`. [Docker copy documentation](https://docs.docker.com/reference/cli/docker/container/cp/)
+Reload Documents and Credit Cards and check your records. The original named volume remains available. When recreating containers, use the same Compose file combination and host directory. For live development, use the same two `-f` arguments with `up --build --watch`. [Docker copy documentation](https://docs.docker.com/reference/cli/docker/container/cp/)
