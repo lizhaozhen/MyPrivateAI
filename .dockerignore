@@ -11,3 +11,6 @@ data
 .myprivateai
 chroma
 *.sqlite3
+
+**/.next/
+**/next-env.d.ts

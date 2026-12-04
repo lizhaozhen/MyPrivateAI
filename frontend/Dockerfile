@@ -8,4 +8,4 @@ RUN npm ci
 COPY frontend/ ./
 
 EXPOSE 5173
-CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--strictPort"]
+CMD ["./node_modules/.bin/next", "dev", "--hostname", "0.0.0.0", "--port", "5173"]

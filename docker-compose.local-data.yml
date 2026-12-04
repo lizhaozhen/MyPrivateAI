@@ -1,0 +1,11 @@
+services:
+  backend:
+    user: "${MYPRIVATEAI_HOST_UID:?Set MYPRIVATEAI_HOST_UID}:${MYPRIVATEAI_HOST_GID:?Set MYPRIVATEAI_HOST_GID}"
+    environment:
+      HOME: /data
+    volumes:
+      - type: bind
+        source: "${MYPRIVATEAI_HOST_DATA_DIR:-${HOME}/.myprivateai-docker}"
+        target: /data
+        bind:
+          create_host_path: false

@@ -33,7 +33,7 @@ services:
       context: .
       dockerfile: frontend/Dockerfile
     environment:
-      VITE_API_PROXY_TARGET: http://backend:8000
+      MYPRIVATEAI_API_PROXY_TARGET: http://backend:8000
     depends_on:
       - backend
     ports:
@@ -44,9 +44,6 @@ services:
         - action: sync
           path: frontend/src
           target: /app/src
-        - action: sync
-          path: frontend/index.html
-          target: /app/index.html
         - action: rebuild
           path: frontend/package.json
         - action: rebuild
@@ -54,7 +51,9 @@ services:
         - action: rebuild
           path: frontend/Dockerfile
         - action: rebuild
-          path: frontend/vite.config.ts
+          path: frontend/next.config.mjs
+        - action: rebuild
+          path: frontend/postcss.config.mjs
 
 volumes:
   myprivateai_data:

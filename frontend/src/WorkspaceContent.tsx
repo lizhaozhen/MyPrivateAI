@@ -1,16 +1,14 @@
 import { DocumentAnalysisPreview } from './DocumentAnalysisPreview'
-import { BillingDashboard } from './BillingDashboard'
 import { Library, QuestionPanel, SetupCard } from './WorkspaceParts'
-import type { SectionId } from './WorkspaceShell'
+import type { SectionId } from './routes'
 import type { useWorkspace } from './workspace'
 
 type Workspace = ReturnType<typeof useWorkspace>
-type Props = { section: SectionId; workspace: Workspace; onNavigate: (id: SectionId) => void }
+type Props = { section: Exclude<SectionId, 'billing'>; workspace: Workspace; onNavigate: (id: SectionId) => void }
 
 export function WorkspaceContent({ section, workspace, onNavigate }: Props) {
   if (section === 'overview') return <Overview workspace={workspace} onNavigate={onNavigate} />
   if (section === 'documents') return <Documents workspace={workspace} />
-  if (section === 'billing') return <BillingDashboard onOpenDocuments={() => onNavigate('documents')} />
   return <ModulePage section={section} />
 }
 

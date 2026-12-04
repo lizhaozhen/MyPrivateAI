@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE_FLOW.en.md)
 
-前端使用 React、TypeScript、Vite 和 React Grid Layout。前端通过本地 `/api` 路由调用 FastAPI。Docker Compose 分别运行前后端，端口仅绑定本机回环地址。
+前端使用 React、TypeScript、Next.js 和 React Grid Layout。前端通过本地 `/api` 路由调用 FastAPI。Docker Compose 分别运行前后端，端口仅绑定本机回环地址。
 
 ```mermaid
 flowchart LR
@@ -39,3 +39,9 @@ flowchart LR
 - **校验**包括结构化输出校验、原页摘录匹配和整数分对账。余额对上只代表合计吻合，Bills 会将结果标作待核对草稿。
 
 详见 [PDF 与 Bills 实现](DOCUMENT_ANALYSIS.zh-CN.md)、[RAG 基础](RAG_BASICS.md)和[开发者指南](DEVELOPMENT.zh-CN.md)。
+
+前端使用 Next.js App Router。首页路径为 `/`，其他工作区页面为 `/documents`、`/bills`、`/finance`、`/jobs` 和 `/tasks`。前端将 `/api/*` 请求转发给 FastAPI。
+
+Bills 在服务端收到页面请求时读取 FastAPI 的账单和分类设置，设有超时，且关闭缓存。空列表显示「No saved statements」，读取失败则显示错误和重试入口。
+
+Documents 也在服务端收到页面请求时读取 FastAPI 的文档元数据。要将本机目录挂载到 `/data`，参见[开发者指南](DEVELOPMENT.zh-CN.md#把-docker-数据迁到-mac-文件夹)。

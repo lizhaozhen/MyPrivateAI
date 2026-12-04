@@ -2,7 +2,7 @@
 
 [简体中文](ARCHITECTURE_FLOW.zh-CN.md)
 
-The React/TypeScript frontend uses Vite and React Grid Layout. It calls the FastAPI backend through local `/api` routes. Docker Compose runs the two services separately and publishes them on loopback.
+The React/TypeScript frontend uses Next.js and React Grid Layout. It calls the FastAPI backend through local `/api` routes. Docker Compose runs the two services separately and publishes them on loopback.
 
 ```mermaid
 flowchart LR
@@ -39,3 +39,9 @@ flowchart LR
 - **Validation** uses structured models, original-page excerpt matching and integer-cent reconciliation. A matching balance confirms the aggregate only. Bills labels results as drafts for review.
 
 See the [PDF and Bills implementation](DOCUMENT_ANALYSIS.md), [RAG walkthrough](RAG_BASICS.en.md) and [developer guide](DEVELOPMENT.md).
+
+The App Router serves Overview at `/` and the workspace pages at `/documents`, `/bills`, `/finance`, `/jobs` and `/tasks`. The frontend rewrites `/api/*` requests to FastAPI.
+
+The Bills route reads statements and category settings from FastAPI at request time, with a timeout and caching disabled. A successful empty response shows “No saved statements”; a failed request shows an error and a retry link.
+
+Documents also loads library metadata from FastAPI at request time. For an optional local folder mount at `/data`, see the [developer guide](DEVELOPMENT.md#move-docker-data-to-a-mac-folder).

@@ -6,7 +6,7 @@ Build a family finance dashboard in MyPrivateAI that people can try within a few
 
 ## Agreed approach
 
-- Keep the existing React, TypeScript, Vite, Tailwind and FastAPI stack. Add a Family Finance entry to the workspace.
+- Keep the existing React, TypeScript, Next.js, Tailwind and FastAPI stack. Add a Family Finance entry to the workspace.
 - Use **React Grid Layout** for widget placement, sizing and responsive layouts. On desktop, users drag and resize widgets in Edit Layout mode. On phones, start with a single-column layout in dashboard order. The application defines card titles, colours, contents and configuration forms.
 - Reuse **shadcn/ui** cards, dialogs and form components as needed, using `dashboard-01` as a reference for the page structure. Add **Recharts** when the first trend chart is ready. The open-source versions of all three tools use the MIT licence.
 - For the first version, FastAPI reads and writes `finance/dashboard.json` in the existing local data directory. In Docker, the path is `/data/finance/dashboard.json`. Review the data produced during testing before deciding whether to migrate to SQLite. SQLite is a relational database with tables, foreign keys and transactions, and the database itself can live in a local file.

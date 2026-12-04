@@ -1,7 +1,10 @@
+'use client'
+
+import Link from 'next/link'
 import GridLayout, { useContainerWidth, type Layout } from 'react-grid-layout'
 import 'react-grid-layout/css/styles.css'
 import 'react-resizable/css/styles.css'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { CategoryManager } from './CategoryManager'
 import type { CategoryNames, CategorySettings } from './transactionCategories'
 import type { SaveCategory } from './BillsTransactions'
@@ -14,29 +17,17 @@ const defaultLayout: Layout = [
   { i: 'transactions', x: 0, y: 3, w: 12, h: 4, minW: 5, minH: 3 },
 ]
 
-async function loadBills<T>(url: string, signal?: AbortSignal): Promise<T> {
-  const response = await fetch(url, { signal })
+type BillsData = { statements: SavedStatement[]; settings: CategorySettings }
+
+async function loadStatements(): Promise<SavedStatement[]> {
+  const response = await fetch('/api/bills/statements', { signal: AbortSignal.timeout(10_000) })
   if (!response.ok) throw new Error('Could not load Bills.')
-  return response.json() as Promise<T>
+  return response.json() as Promise<SavedStatement[]>
 }
 
-function useStatements() {
-  const [statements, setStatements] = useState<SavedStatement[] | null>(null)
-  const [settings, setSettings] = useState<CategorySettings | null>(null)
-  const [failed, setFailed] = useState(false)
-  useEffect(() => {
-    const request = new AbortController()
-    Promise.all([
-      loadBills<SavedStatement[]>('/api/bills/statements', request.signal),
-      loadBills<CategorySettings>('/api/bills/categories', request.signal),
-    ]).then(([statements, settings]) => {
-      setStatements(statements)
-      setSettings(settings)
-    }).catch(() => {
-      if (!request.signal.aborted) setFailed(true)
-    })
-    return () => request.abort()
-  }, [])
+function useStatements(initial: BillsData | null) {
+  const [statements, setStatements] = useState(initial?.statements ?? null)
+  const [settings, setSettings] = useState(initial?.settings ?? null)
 
   function replaceStatement(saved: SavedStatement) {
     setStatements((items) => items?.map((item) => item.document_id === saved.document_id ? saved : item) ?? null)
@@ -54,17 +45,17 @@ function useStatements() {
     }
     const updated = await response.json() as CategorySettings
     try {
-      setStatements(await loadBills<SavedStatement[]>('/api/bills/statements'))
+      setStatements(await loadStatements())
     } catch {
       throw new Error('Changes saved. Reopen Bills to load the new categories.')
     }
     setSettings(updated)
   }
-  return { statements, settings, failed, replaceStatement, applyCategories }
+  return { statements, settings, replaceStatement, applyCategories }
 }
 
-export function BillingDashboard({ onOpenDocuments }: { onOpenDocuments: () => void }) {
-  const { statements, settings, failed, replaceStatement, applyCategories } = useStatements()
+export function BillingDashboard({ initial }: { initial: BillsData | null }) {
+  const { statements, settings, replaceStatement, applyCategories } = useStatements(initial)
   const [selectedId, setSelectedId] = useState('')
   const [managing, setManaging] = useState(false)
   const active = statements?.find((item) => item.document_id === selectedId) ?? statements?.[0]
@@ -87,17 +78,20 @@ export function BillingDashboard({ onOpenDocuments }: { onOpenDocuments: () => v
         </select>
       </label>
       <StatementGrid statement={active} categories={settings.categories} onStatementSaved={replaceStatement} />
-    </> : <div className="mt-5 rounded-xl border border-divider bg-white p-5">
-      <p className="text-sm text-muted" role="status">
-        {failed ? 'Could not load saved statements.' : statements
-          ? 'Analyse a credit card statement in Documents to add it here.'
-          : 'Loading statements…'}
-      </p>
-      {statements && <button type="button" onClick={onOpenDocuments} className="mt-3 cursor-pointer text-sm font-medium text-brand">
-        Open Documents
-      </button>}
-    </div>}
+    </> : <BillsStatus failed={initial === null} />}
   </section>
+}
+
+function BillsStatus({ failed }: { failed: boolean }) {
+  return <div className="mt-5 rounded-xl border border-divider bg-white p-5">
+    <p className="text-sm font-medium" role="status">{failed ? 'Could not load saved statements.' : 'No saved statements'}</p>
+    {failed
+      ? <a href="/bills" className="mt-3 inline-block text-sm font-medium text-brand">Retry</a>
+      : <>
+        <p className="mt-2 text-sm text-muted">Analyse a credit card statement in Documents to add it here.</p>
+        <Link href="/documents" className="mt-3 inline-block text-sm font-medium text-brand">Open Documents</Link>
+      </>}
+  </div>
 }
 
 function StatementGrid({ statement, categories, onStatementSaved }: {

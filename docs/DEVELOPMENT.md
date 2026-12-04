@@ -4,7 +4,7 @@
 
 ## Local development
 
-From the repository root, run `docker compose up --build --watch` in a terminal. Frontend source changes sync into Vite. Backend changes trigger a rebuild. Keep the terminal open while developing. The frontend is at [port 5173](http://127.0.0.1:5173/), and the backend API explorer is at [port 8000](http://127.0.0.1:8000/docs). See the [README](../README.md) for first-time configuration.
+From the repository root, run `docker compose up --build --watch` in a terminal. Frontend source changes sync into Next.js. Backend changes trigger a rebuild. Keep the terminal open while developing. The frontend is at [port 5173](http://127.0.0.1:5173/), and the backend API explorer is at [port 8000](http://127.0.0.1:8000/docs). See the [README](../README.md) for first-time configuration.
 
 For native development, use Python 3.12 and Node.js 22. Install backend dependencies in a virtual environment and use the existing frontend lockfile. Run the backend and frontend in separate terminals.
 
@@ -34,3 +34,26 @@ Run backend tests with `python -m pytest -q` from the backend directory and the 
 - **Analysis fails after upload.** The PDF remains in Documents. Check the on-screen error, then use **Analyse** after fixing the provider or extraction issue. A saved document does not need to be uploaded again.
 - **Backend logs.** Use `docker compose logs -f backend`. Application JSON logs use Australia/Hobart with a UTC offset. They omit request bodies, filenames and document contents. If the vector index cannot open, Documents still lists saved files and their last index status.
 - **Stored data.** Docker uses the `myprivateai_data` volume. Stopping or recreating containers retains the volume. See the [architecture](ARCHITECTURE_FLOW.en.md) for the storage paths.
+
+## Move Docker data to a Mac folder
+
+The default named volume survives container deletion and recreation. To browse or back up the data directly from macOS, use the [host directory override](../docker-compose.local-data.yml) to mount `~/.myprivateai-docker` at `/data`. From the repository root, copy the **entire** data directory together, including PDFs, SQLite, statement JSON and indexes.
+
+```bash
+data_dir="$HOME/.myprivateai-docker"
+mkdir -m 700 "$data_dir" &&
+  docker compose stop backend &&
+  docker compose cp backend:/data/. "$data_dir/" &&
+  test -s "$data_dir/myprivateai.sqlite3"
+```
+
+If the directory already exists, check its contents first. If the copy fails, restore the original service with `docker compose start backend`. Once the copy and database check succeed, use the host directory override:
+
+```bash
+export MYPRIVATEAI_HOST_UID="$(id -u)" MYPRIVATEAI_HOST_GID="$(id -g)"
+docker compose -f docker-compose.yml -f docker-compose.local-data.yml run --rm --no-deps backend \
+  sh -c 'test -w /data && test -w /data/myprivateai.sqlite3' &&
+docker compose -f docker-compose.yml -f docker-compose.local-data.yml up -d --build
+```
+
+Reload Documents and Bills and check your records. The original named volume remains available. When recreating containers, use the same Compose file combination and host directory. For live development, use the same two `-f` arguments with `up --build --watch`. [Docker copy documentation](https://docs.docker.com/reference/cli/docker/container/cp/)

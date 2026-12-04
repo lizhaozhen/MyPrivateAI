@@ -4,24 +4,25 @@
   "version": "0.1.0",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=20.9.0"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build"
+    "dev": "next dev --hostname 127.0.0.1 --port 5173",
+    "build": "next build --webpack",
+    "start": "next start --hostname 127.0.0.1 --port 5173"
   },
   "dependencies": {
+    "next": "^16",
     "react": "latest",
     "react-dom": "latest",
     "react-grid-layout": "^2.4.0"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.3.5",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22",
     "@types/react": "latest",
     "@types/react-dom": "latest",
-    "@vitejs/plugin-react": "latest",
     "tailwindcss": "^4.3.5",
-    "typescript": "latest",
-    "vite": "latest"
+    "typescript": "^5.9.3"
   }
 }

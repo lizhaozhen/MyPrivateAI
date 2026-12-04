@@ -1,0 +1,23 @@
+import type { Metadata, Viewport } from 'next'
+import type { ReactNode } from 'react'
+import App from '../App'
+import '../style.css'
+import { loadFromBackend } from '../serverApi'
+import type { Document, Health } from '../workspace'
+
+export const metadata: Metadata = {
+  title: 'MyPrivateAI',
+  description: 'Review bank statements and manage private documents.',
+}
+
+export const viewport: Viewport = { themeColor: '#f7f8f4' }
+
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const [health, documents] = await Promise.all([
+    loadFromBackend<Health>('/api/health').catch(() => null),
+    loadFromBackend<Document[]>('/api/documents').catch(() => null),
+  ])
+  return <html lang="en">
+    <body><App initial={{ health, documents }}>{children}</App></body>
+  </html>
+}

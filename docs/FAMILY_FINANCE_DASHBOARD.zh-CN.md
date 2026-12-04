@@ -6,7 +6,7 @@
 
 ## 已定的做法
 
-- 沿用现有 React、TypeScript、Vite、Tailwind 和 FastAPI，在工作区里加「家庭财务」入口。
+- 沿用现有 React、TypeScript、Next.js、Tailwind 和 FastAPI，在工作区里加「家庭财务」入口。
 - 用 **React Grid Layout** 管 Widget 的位置、大小和响应式布局。桌面在「编辑布局」模式下拖动和缩放，手机先按顺序单列展示。卡片标题、颜色、内容和配置表单由应用定义。
 - 按需复用 **shadcn/ui** 的卡片、弹窗和表单组件，参考 `dashboard-01` 的页面组织。接到第一张趋势图时引入 **Recharts**。这三个方案的开源版本均采用 MIT 许可证。
 - 第一版由 FastAPI 读写现有本地数据目录下的 `finance/dashboard.json`，Docker 中为 `/data/finance/dashboard.json`。先看试用后真实产生的数据，再决定是否迁到 SQLite。SQLite 是支持表、外键和事务的关系型数据库，数据库本身也可存在本地文件里。

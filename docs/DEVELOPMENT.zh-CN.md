@@ -4,7 +4,7 @@
 
 ## 本地开发
 
-从仓库根目录运行 `docker compose up --build --watch`。前端源码同步到 Vite，后端改动触发重建。开发期间保持终端运行。前端位于 [5173 端口](http://127.0.0.1:5173/)，后端 API 调试页面位于 [8000 端口](http://127.0.0.1:8000/docs)。首次配置见[首页说明](../README.zh-CN.md)。
+从仓库根目录运行 `docker compose up --build --watch`。前端源码同步到 Next.js，后端改动触发重建。开发期间保持终端运行。前端位于 [5173 端口](http://127.0.0.1:5173/)，后端 API 调试页面位于 [8000 端口](http://127.0.0.1:8000/docs)。首次配置见[首页说明](../README.zh-CN.md)。
 
 直接在本机开发时使用 Python 3.12 和 Node.js 22。后端依赖装在虚拟环境里，前端使用已有锁文件。在两个终端分别启动前后端。
 
@@ -34,3 +34,26 @@ npm run dev
 - **上传后分析失败。** PDF 仍在 Documents。先看界面提示，修复模型或提取问题后点 **Analyse**。已保存的文件无需重传。
 - **后端日志。** 用 `docker compose logs -f backend`。应用 JSON 日志使用霍巴特当地时间，并带 UTC 偏移。日志省略请求正文、文件名和文档内容。向量索引无法打开时，Documents 仍可列出已保存文件及上次的索引状态。
 - **数据存储。** Docker 使用 `myprivateai_data` 数据卷。停止或重建容器会保留数据卷。具体路径见[架构](ARCHITECTURE_FLOW.zh-CN.md)。
+
+## 把 Docker 数据迁到 Mac 文件夹
+
+默认命名卷在删除或重建容器后也会保留。若想直接在 Mac 上查看和备份数据，可以用 [本机目录配置](../docker-compose.local-data.yml) 把 `~/.myprivateai-docker` 挂到容器的 `/data`。先在项目根目录复制**完整**数据，避免拆开 PDF、SQLite、账单 JSON 和索引。
+
+```bash
+data_dir="$HOME/.myprivateai-docker"
+mkdir -m 700 "$data_dir" &&
+  docker compose stop backend &&
+  docker compose cp backend:/data/. "$data_dir/" &&
+  test -s "$data_dir/myprivateai.sqlite3"
+```
+
+如果目录已经存在，先核对里面是否已有数据。复制失败时用 `docker compose start backend` 恢复原服务。复制并检查数据库文件成功后，再用本机目录配置启动：
+
+```bash
+export MYPRIVATEAI_HOST_UID="$(id -u)" MYPRIVATEAI_HOST_GID="$(id -g)"
+docker compose -f docker-compose.yml -f docker-compose.local-data.yml run --rm --no-deps backend \
+  sh -c 'test -w /data && test -w /data/myprivateai.sqlite3' &&
+docker compose -f docker-compose.yml -f docker-compose.local-data.yml up -d --build
+```
+
+刷新 Documents 和 Bills，核对文件与账单。原命名卷继续保留。以后重建容器时沿用同一个配置组合和本机目录；开发时可用相同的两个 `-f` 参数加 `up --build --watch`。 [Docker 复制说明](https://docs.docker.com/reference/cli/docker/container/cp/)

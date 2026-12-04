@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react'
+import { useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react'
 import type { DocumentAnalysis } from './documentAnalysis'
 
 export type Health = {
@@ -44,24 +44,23 @@ async function getJSON<T>(url: string): Promise<T> {
   return response.json() as Promise<T>
 }
 
-export function useWorkspace() {
-  const [health, setHealth] = useState<Health | null>(null)
-  const [error, setError] = useState(false)
-  const [documents, setDocuments] = useState<Document[]>([])
+export type WorkspaceSnapshot = {
+  health: Health | null
+  documents: Document[] | null
+}
+
+export function useWorkspace(initial: WorkspaceSnapshot) {
+  const { health } = initial
+  const error = health === null
+  const [documents, setDocuments] = useState<Document[]>(initial.documents ?? [])
   const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
-  const [messageIsError, setMessageIsError] = useState(false)
+  const [message, setMessage] = useState(initial.documents === null ? 'Could not load the local document list. Refresh to try again.' : '')
+  const [messageIsError, setMessageIsError] = useState(initial.documents === null)
   const [answer, setAnswer] = useState<Answer | null>(null)
   const [analysis, setAnalysis] = useState<DocumentAnalysis | null>(null)
   const actions = createActions({
     setDocuments, setBusy, setMessage, setMessageIsError, setAnswer, setAnalysis,
   })
-
-  useEffect(() => {
-    getJSON<Health>('/api/health').then(setHealth).catch(() => setError(true))
-    getJSON<Document[]>('/api/documents').then(setDocuments)
-      .catch(() => setMessage('Could not load the local document list.'))
-  }, [])
 
   return { health, error, documents, busy, message, messageIsError, answer, analysis, ...actions }
 }
