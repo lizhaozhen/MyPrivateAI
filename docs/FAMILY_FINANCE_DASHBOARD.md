@@ -1,5 +1,7 @@
 # Family Finance Dashboard
 
+> This is the longer-term family finance roadmap. The current focus is the Bills demo in [development priorities](DEVELOPMENT_PLAN.md).
+
 Build a family finance dashboard in MyPrivateAI that people can try within a few weeks. The dashboard opens with fictional data for an Australian household. People can add, drag and resize widgets, change a few figures, or ask AI a question and add the result to the dashboard.
 
 ## Agreed approach
@@ -36,10 +38,11 @@ Try each completed item with the sample household before starting the next one.
 - [ ] **4. Superannuation projection.** Set separate balances, annual contributions and return assumptions for two household members. Show each member's projected balance at retirement.
 - [ ] **5. AI dashboard questions and widget creation.** Start with “Which bills are still unpaid this month?” Then support “If I put an extra $500 into the offset each month, when will it cover the remaining mortgage? Add the result to my dashboard.” AI calls the backend to run the calculation and previews the widget. After the user confirms, save it through the standard widget creation flow.
 - [ ] **6. Demo polish.** Verify page refresh, mobile layout, one-click reset and session isolation. Prepare a sample flow visitors can complete in a few minutes.
-- [ ] **7. Follow-up features based on testing.** Consider CSV import with preview, field mapping and duplicate handling. Keep uploaded source files outside the JSON. Revisit SQLite once query needs and data volume are clearer. PDF bill extraction can follow later.
+- [ ] **7. Follow-up features based on testing.** Consider CSV import with preview, field mapping and duplicate handling. Keep uploaded source files outside the JSON. Revisit SQLite once query needs and data volume are clearer.
 
 ## Technical references
 
+- [PDF analysis and credit card statements](DOCUMENT_ANALYSIS.md)
 - [React Grid Layout drag-and-drop demo](https://react-grid-layout.github.io/react-grid-layout/examples/00-showcase.html)
 - [shadcn/ui dashboard example](https://ui.shadcn.com/blocks/dashboard)
 - [Recharts responsive chart container](https://recharts.github.io/en-US/api/ResponsiveContainer/)

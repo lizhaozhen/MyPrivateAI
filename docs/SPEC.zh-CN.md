@@ -1,5 +1,7 @@
 # MyPrivateAI — 产品与技术规格
 
+> 本文记录项目初始方案。实际实现和当前工作见[架构](ARCHITECTURE_FLOW.zh-CN.md)及[开发优先级](DEVELOPMENT_PLAN.zh-CN.md)。
+
 [English](SPEC.md) | [简体中文](SPEC.zh-CN.md)
 
 **状态：** 初始草案

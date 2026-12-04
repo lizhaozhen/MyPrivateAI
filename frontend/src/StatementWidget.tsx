@@ -1,21 +1,23 @@
 import type { ReactNode } from 'react'
 import type { AnalysisDraft } from './documentAnalysis'
-import { money, TransactionPreview } from './DocumentAnalysisPreview'
+import { money } from './DocumentAnalysisPreview'
+import { BillsTransactions, type SaveCategory } from './BillsTransactions'
+import { type CategoryNames, type TransactionCategory } from './transactionCategories'
 
 const titles = {
   statement: 'Statement summary',
-  activity: 'Transactions by type',
+  activity: 'Purchases by category',
   transactions: 'Transactions',
 }
 export type WidgetId = keyof typeof titles
 
-export function StatementWidget({ id, analysis, editing }: {
-  id: WidgetId; analysis: AnalysisDraft; editing: boolean
+export function StatementWidget({ id, analysis, editing, onSaveCategory, categories }: {
+  id: WidgetId; analysis: AnalysisDraft; editing: boolean; onSaveCategory: SaveCategory; categories: CategoryNames
 }) {
   const contents: Record<WidgetId, ReactNode> = {
     statement: <StatementSummary analysis={analysis} />,
-    activity: <ActivitySummary analysis={analysis} />,
-    transactions: <TransactionPreview transactions={analysis.transactions} currency={analysis.summary.currency} />,
+    activity: <ActivitySummary analysis={analysis} categories={categories} />,
+    transactions: <BillsTransactions transactions={analysis.transactions} currency={analysis.summary.currency} onSaveCategory={onSaveCategory} categories={categories} />,
   }
   return <article className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-divider bg-white">
     <h3 className={`flex shrink-0 items-center justify-between border-b border-divider px-4 py-3 text-sm font-semibold ${editing ? 'statement-widget-handle cursor-grab touch-none select-none bg-paper active:cursor-grabbing' : ''}`}>
@@ -45,15 +47,17 @@ function StatementSummary({ analysis }: { analysis: AnalysisDraft }) {
   </>
 }
 
-function ActivitySummary({ analysis }: { analysis: AnalysisDraft }) {
-  const totals = new Map<string, number>()
+function ActivitySummary({ analysis, categories }: { analysis: AnalysisDraft; categories: CategoryNames }) {
+  const totals = new Map<TransactionCategory, number>()
   for (const transaction of analysis.transactions) {
-    totals.set(transaction.kind, (totals.get(transaction.kind) ?? 0) + transaction.amount_cents)
+    if (transaction.kind !== 'purchase') continue
+    const category = transaction.category ?? 'others'
+    totals.set(category, (totals.get(category) ?? 0) + transaction.amount_cents)
   }
-  if (!totals.size) return <p className="text-sm text-muted">No transaction rows were extracted.</p>
+  if (!totals.size) return <p className="text-sm text-muted">No purchases in this statement.</p>
   return <dl className="space-y-3 text-sm">
-    {Array.from(totals, ([kind, cents]) => <div key={kind} className="flex justify-between gap-2">
-      <dt className="capitalize">{kind}</dt>
+    {[...totals].sort((a, b) => b[1] - a[1]).map(([category, cents]) => <div key={category} className="flex justify-between gap-2">
+      <dt>{categories[category] ?? categories.others}</dt>
       <dd className="font-medium tabular-nums">{money(cents, analysis.summary.currency)}</dd>
     </div>)}
   </dl>

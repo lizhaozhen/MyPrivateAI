@@ -1,0 +1,10 @@
+{
+  "transport": {"label": "Transport & Vehicles", "examples": "public transport, taxis, rideshare, vehicle fuel, tolls, parking, vehicle registration, car insurance, vehicle servicing"},
+  "utilities": {"label": "Utilities", "examples": "electricity, household gas, water, internet and phone bills"},
+  "education": {"label": "Kids Activities & Education", "examples": "school fees, tuition, childcare, tutoring, music lessons, swimming lessons and children's extracurricular activities"},
+  "groceries": {"label": "Groceries", "examples": "supermarkets, fresh produce and groceries for home"},
+  "eating_out": {"label": "Eating Out", "examples": "restaurants, cafes, takeaway and restaurant delivery"},
+  "health": {"label": "Health", "examples": "pharmacy, medication, medical visits, dental care and health insurance"},
+  "shopping": {"label": "Shopping", "examples": "clothing, electronics and general merchandise where the description supports a retail purchase"},
+  "others": {"label": "Others", "examples": "purchases that do not fit a listed category or cannot be identified from the description"}
+}

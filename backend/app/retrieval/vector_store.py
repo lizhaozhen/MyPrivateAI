@@ -4,7 +4,7 @@ import logging
 import hashlib
 import sqlite3
 from contextlib import closing
-from pathlib import Path
+from threading import Lock
 from typing import Any, Dict, List
 
 from fastapi import HTTPException
@@ -18,6 +18,7 @@ COLLECTION_NAME = f"doc_chunks_{EMBEDDING_PROVIDER}_" + hashlib.sha256(
     EMBEDDING_MODEL.encode()
 ).hexdigest()[:12]
 logger = logging.getLogger("myprivateai.retrieval")
+_collection_lock = Lock()
 
 
 def _collection() -> Any:
@@ -27,11 +28,20 @@ def _collection() -> Any:
         raise HTTPException(
             status_code=503, detail="Install backend requirements to enable vector search."
         ) from error
-    VECTOR_DIR.mkdir(parents=True, exist_ok=True)
-    client = chromadb.PersistentClient(path=str(VECTOR_DIR))
-    return client.get_or_create_collection(
-        COLLECTION_NAME, metadata={"hnsw:space": "cosine"}
-    )
+    # Chroma registers its shared system before the Rust bindings finish starting.
+    with _collection_lock:
+        try:
+            VECTOR_DIR.mkdir(parents=True, exist_ok=True)
+            client = chromadb.PersistentClient(path=str(VECTOR_DIR))
+            return client.get_or_create_collection(
+                COLLECTION_NAME, metadata={"hnsw:space": "cosine"}
+            )
+        except Exception as error:
+            logger.warning(
+                "vector_index_open_failed",
+                extra={"event": "retrieval.index_unavailable", "error_type": type(error).__name__},
+            )
+            raise HTTPException(status_code=503, detail="The local vector index is unavailable.") from error
 
 
 def _load_chunks(document_id: str) -> List[sqlite3.Row]:
@@ -77,10 +87,16 @@ def _set_document_status(document_id: str, status: str) -> None:
         connection.commit()
 
 
-def get_indexed_document_ids() -> set[str]:
+def get_indexed_document_ids() -> set[str] | None:
     if not VECTOR_DIR.exists():
         return set()
-    metadata = _collection().get(include=["metadatas"]).get("metadatas") or []
+    try:
+        collection = _collection()
+    except HTTPException as error:
+        if error.status_code != 503:
+            raise
+        return None
+    metadata = collection.get(include=["metadatas"]).get("metadatas") or []
     return {item["document_id"] for item in metadata if item and "document_id" in item}
 
 

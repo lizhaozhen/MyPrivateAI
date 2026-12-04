@@ -4,8 +4,12 @@ import json
 import logging
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Any, Dict
+from zoneinfo import ZoneInfo
+
+
+LOG_TIMEZONE = ZoneInfo("Australia/Hobart")
 
 
 class JsonFormatter(logging.Formatter):
@@ -13,13 +17,13 @@ class JsonFormatter(logging.Formatter):
 
     fields = (
         "event", "method", "path", "status_code", "duration_ms",
-        "size_bytes", "page_count", "chunk_count", "error_type",
+        "size_bytes", "page_count", "page_number", "chunk_count", "error_type",
         "error_location", "provider", "endpoint", "error_code",
     )
 
     def format(self, record: logging.LogRecord) -> str:
         payload: Dict[str, Any] = {
-            "timestamp": datetime.fromtimestamp(record.created, timezone.utc).isoformat(),
+            "timestamp": datetime.fromtimestamp(record.created, LOG_TIMEZONE).isoformat(),
             "level": record.levelname,
             "logger": record.name,
             "message": record.getMessage(),

@@ -4,6 +4,7 @@ Keep changes small and easy to review. Add further conventions only as the proje
 
 ## Documentation
 
+- With every source-code change, update the corresponding project documentation in the same change so it reflects the implementation.
 - Save project documentation as two separate, equivalent files: one in Chinese and one in English. Use `.zh-CN.md` for Chinese and follow the existing English filename convention.
 
 ## Tests

@@ -1,0 +1,50 @@
+# PDF Analysis and Credit Card Statements
+
+[简体中文](DOCUMENT_ANALYSIS.zh-CN.md)
+
+## Implemented flow
+
+| Step | Endpoint and code | Current behaviour |
+| --- | --- | --- |
+| Upload | [Documents routes](../backend/app/api/routes/documents.py) · [PDF storage](../backend/app/documents/service.py) | Choose PDF calls `POST /api/documents/analyze`. The backend validates the PDF, saves the source file and document record, and extracts text with page numbers. |
+| Reanalyse | [Analysis entry points](../backend/app/billing/upload.py) | Analyse on an existing document calls `POST /api/documents/{document_id}/analyze` and reads the saved PDF. |
+| Classify and extract | [Analysis and reconciliation](../backend/app/billing/extraction.py) · [Model client](../backend/app/providers/openai_api.py) | The configured chat model uses the first two pages to identify credit card statements, bills, résumés, identity documents and other file types. Credit card statements, bills and invoices then undergo page-by-page line-item extraction. |
+| Validate and save | [Analysis and reconciliation](../backend/app/billing/extraction.py) · [Statement storage](../backend/app/billing/store.py) | The backend validates the output structure and checks whether each excerpt appears on its original page. With opening and closing balances available, it computes the difference between the closing balance and the sum of the opening balance and net transactions. Credit card statements are saved automatically as drafts for review. Reanalysing the same document updates its statement. |
+| Display | [Documents preview](../frontend/src/DocumentAnalysisPreview.tsx) · [Bills dashboard](../frontend/src/BillingDashboard.tsx) | Documents shows the latest analysis. Bills loads saved statements from `GET /api/bills/statements` and displays balances, due dates, purchase totals by category and line items. |
+
+In Docker, PDFs live at `/data/documents/<document_id>.pdf`. Document types and indexing status are stored in `/data/myprivateai.sqlite3`. Credit card statement drafts and transactions live at `/data/finance/statements/<document_id>.json`. If analysis fails, Documents keeps the saved PDF and shows the error. The current flow supports PDFs with selectable text. Scans require OCR. When configured to use OpenAI, the analysis endpoint sends extracted text from relevant pages to the configured model.
+
+The existing [API tests](../backend/tests/test_document_analysis.py) use fictional PDFs and simulated model responses. They cover analysis, source matching, balance differences, document-type persistence, saving and reading statements, and updating the same statement on reanalysis. A zero balance difference confirms matching totals. Individual transactions still need to be checked against the PDF.
+
+The analysis retries once when returned JSON fails schema validation. The OpenAI client also retries when OpenAI reports that its output token limit was reached, using a larger limit. If transaction extraction still fails, Documents shows the affected page number. Validation logs contain the page number and error type.
+
+## Spending categories
+
+The [category configuration](../backend/app/billing/transaction_categories.json) defines eight categories and their scope. The backend sends this list to the configured AI when extracting transactions page by page. The AI returns a `category` for purchases and refunds. The backend assigns Others when the category is missing or invalid. Repayments, fees, interest and other non-purchase activity retain their transaction types.
+
+| Category | Examples |
+| --- | --- |
+| Transport & Vehicles | Public transport, rideshare, vehicle fuel, tolls, parking, registration and car insurance |
+| Utilities | Electricity, water, household gas, internet and phone |
+| Kids Activities & Education | School fees, tutoring, childcare, music lessons, swimming lessons and other extracurricular activities |
+| Groceries | Supermarkets, fresh produce and food for home |
+| Eating Out | Restaurants, cafes and takeaway |
+| Health | Medication, medical visits, dental care and health insurance |
+| Shopping | Clothing, electronics and identifiable general retail purchases |
+| Others | Purchases with an unclear purpose or outside the categories above |
+
+New classifications are saved with transactions in the statement JSON. Bills groups transactions by category in **By category** and sorts newest first in **By time**. Category totals include purchases, with refunds and repayments still visible in the transaction list. When reading older statements, Bills maps their existing categories to the new set and applies local rules when a category is missing. Use **Analyse** in Documents to ask AI to recategorise a saved PDF.
+
+The [classification tests](../backend/tests/test_transaction_categories.py) verify that AI receives the category list, validate returned categories, check compatibility with old statements, and confirm that categorisation preserves original amounts and reconciliation differences.
+
+### Manual category editing
+
+The Bills transaction list offers a category selector for purchases and refunds in both **By time** and **By category**. Saving updates the groups and purchase totals immediately. Amount, date, original description and transaction type are read-only. The backend saves the category through `PATCH /api/bills/statements/{document_id}/transactions/{index}/category` and checks the original transaction identity to avoid editing the wrong row after a statement changes. Manual categories are saved in the statement JSON. Reanalysis preserves a manual category when the old and new transactions match uniquely. An edit applies to the selected transaction only.
+
+### Category management and description rules
+
+Open **Manage categories** in Bills. Initial categories come from the backend default JSON. After the user saves changes, the catalogue and description rules live in the local SQLite `billing_categories` table. Each category has a stable ID that stays the same when renamed. Users can add, rename or delete categories, with Others retained as a fallback. Transactions in a deleted category that haven't been moved fall back to Others.
+
+Drag a description into another category or use its dropdown, then choose **Apply changes**. The rule updates all purchases and refunds in saved statements with the same description, including prior individual classifications. Matching ignores case and extra whitespace. A description with transactions in multiple categories appears in **Mixed categories** until the user decides whether to group them together. The AI receives the user's current catalogue when analysing future statements, and matching description rules override its suggestions. A later edit to one transaction takes precedence over the existing rule for that transaction.
+
+`GET /api/bills/categories` reads the settings, and `PUT /api/bills/categories` saves the catalogue and description moves. The backend applies saved rules when reading or analysing statements and preserves original amounts and descriptions in the statement JSON. [Category management tests](../backend/tests/test_category_manager.py) cover old and new statements, individual exceptions, deletion fallback and conflicting edits.

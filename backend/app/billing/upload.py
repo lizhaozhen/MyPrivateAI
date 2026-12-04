@@ -3,6 +3,7 @@ from urllib.parse import urlsplit
 from fastapi import HTTPException, UploadFile
 from starlette.concurrency import run_in_threadpool
 
+from app.billing.category_settings import read_settings
 from app.billing.extraction import analyze_pages
 from app.billing.schemas import DocumentAnalysisResponse
 from app.billing.store import save_statement
@@ -34,7 +35,8 @@ async def _analyze(document: DocumentResponse, pages: list[ParsedPage]) -> Docum
     try:
         if LLM_PROVIDER == "ollama" and urlsplit(LLM_BASE_URL).hostname not in LOCAL_MODEL_HOSTS:
             raise HTTPException(503, "Configure a local Ollama model for document analysis.")
-        analysis = await run_in_threadpool(analyze_pages, pages)
+        settings = await run_in_threadpool(read_settings)
+        analysis = await run_in_threadpool(analyze_pages, pages, settings)
     except HTTPException as error:
         return DocumentAnalysisResponse(document=document, analysis_error=error.detail)
     document_type = analysis.summary.kind
@@ -42,10 +44,10 @@ async def _analyze(document: DocumentResponse, pages: list[ParsedPage]) -> Docum
     document = document.model_copy(update={"document_type": document_type})
     if document_type == "credit_card_statement":
         try:
-            await run_in_threadpool(save_statement, document, analysis)
+            analysis = await run_in_threadpool(save_statement, document, analysis)
         except OSError:
             return DocumentAnalysisResponse(
                 document=document, analysis=analysis,
                 analysis_error="Could not save the statement to Bills.",
             )
-    return DocumentAnalysisResponse(document=document, analysis=analysis)
+    return DocumentAnalysisResponse(document=document, analysis=analysis, category_names=settings.categories)

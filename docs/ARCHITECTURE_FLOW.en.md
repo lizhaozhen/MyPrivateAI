@@ -1,48 +1,41 @@
-# MyPrivateAI End-to-End Flow
+# MyPrivateAI architecture
 
-[English](ARCHITECTURE_FLOW.en.md) | [简体中文](ARCHITECTURE_FLOW.zh-CN.md)
+[简体中文](ARCHITECTURE_FLOW.zh-CN.md)
 
-This diagram describes the current PDF RAG implementation. **Configurable** items are controlled by environment variables or requests. **Optional/planned** capabilities are not implemented components today.
+The React/TypeScript frontend uses Vite and React Grid Layout. It calls the FastAPI backend through local `/api` routes. Docker Compose runs the two services separately and publishes them on loopback.
 
 ```mermaid
-flowchart TD
-    USER[User] --> UI[React frontend]
-    UI -->|Upload PDF| API[FastAPI backend]
-    API --> PARSE[Extract PDF text locally<br/>keep page numbers]
-    PARSE --> CHUNK[Chunk text<br/>current: 900 characters, 120 overlap]
-    CHUNK --> SQL[(SQLite<br/>document registry and text chunks)]
-    API --> PDF[(Local PDF files)]
-
-    UI -->|Build index| API
-    SQL -->|Read chunks| API
-    API -->|Text chunks| EMBED[Embedding API<br/>current: OpenAI]
-    EMBED -->|Vectors| API
-    API --> VDB[(Local Chroma<br/>vectors, text copies, metadata)]
-
-    UI -->|Question| API
-    API -->|Question| EMBED
-    EMBED -->|Question vector| API
-    API -->|Similarity search top-k<br/>default 5; request can override| VDB
-    VDB -->|Matching chunks, pages, distances| API
-    API -->|Question and matching passages| LLM[Answer model API<br/>current: OpenAI Responses]
-    LLM -->|Answer| API
-    API -->|Answer and citations| UI
-
-    CFG[Configurable: model names, API URLs, API key, data directory, upload size] -.-> EMBED
-    CFG -.-> LLM
-    CFG -.-> SQL
-    OPT[Optional/planned: local or other compatible providers, OCR, standalone Chroma service] -.-> API
+flowchart LR
+    UI[Documents and Bills] --> API[FastAPI]
+    API --> PDF[Local PDF files]
+    API --> PARSE[PyMuPDF text extraction]
+    PARSE --> DB[(SQLite library and text chunks)]
+    PARSE --> AI[Configured chat model]
+    AI --> CHECK[Schema validation and reconciliation]
+    CHECK --> JSON[Statement draft JSON]
+    API --> RULES[(SQLite categories and rules)]
+    JSON --> BILLS[Bills views]
+    RULES --> BILLS
+    DB --> EMBED[Configured embedding provider]
+    EMBED --> CHROMA[(Local Chroma)]
+    CHROMA --> RAG[Document Q&A with citations]
+    RAG --> AI
 ```
 
-## Current implementation and configuration
+## Main paths
 
-- **Model provider:** A provider setting exists, but the code currently supports only `openai`. Local models and other compatible APIs are not implemented yet.
-- **Answer model:** `MYPRIVATEAI_LLM_MODEL` and `MYPRIVATEAI_LLM_BASE_URL`; OpenAI Responses API is the current default.
-- **Embedding model:** `MYPRIVATEAI_EMBEDDING_MODEL` and `MYPRIVATEAI_EMBEDDING_BASE_URL`; the default is `text-embedding-3-small`. Answer and embedding models can be configured separately.
-- **API key:** `MYPRIVATEAI_LLM_API_KEY` is passed to the backend. Embeddings currently use the same key.
-- **Local data:** `MYPRIVATEAI_DATA_DIR` controls where PDFs, SQLite, and Chroma data live; Docker Compose mounts `/data` by default.
-- **Upload limit:** `MYPRIVATEAI_MAX_UPLOAD_MB`, defaulting to 50 MB.
-- **Chunking:** The current implementation targets 900 characters per chunk with 120 characters of overlap. These values are not environment-configurable.
-- **Retrieval count:** Search returns 5 results by default; a request can override `limit`.
-- **OCR:** OCR for scanned PDFs is not supported yet.
-- **Deployment:** Chroma is currently an embedded persistent client in the backend, and SQLite is a local database file. Neither needs a separate container. A standalone Chroma service is an optional deployment direction.
+| Flow | API | Behaviour |
+| --- | --- | --- |
+| PDF analysis | `POST /api/documents/analyze`, `POST /api/documents/{id}/analyze` | Saves or reuses the PDF, detects document type and extracts transaction drafts from supported documents. Credit card statement drafts are saved automatically. |
+| Bills | `GET /api/bills/statements` | Reads saved drafts and applies the current category catalogue and description rules. |
+| Category editing | `GET /api/bills/categories`, `PUT /api/bills/categories`, `PATCH /api/bills/statements/{id}/transactions/{index}/category` | Saves category definitions and bulk rules in SQLite, and individual overrides in the statement JSON. Edits retain original amounts and descriptions. |
+| Document search and Q&A | `POST /api/documents/{id}/index`, `POST /api/search`, `POST /api/rag/query` | Embeds SQLite text chunks into Chroma. Q&A retrieves matching passages and includes page references in the response. |
+
+## Storage and processing boundaries
+
+- **SQLite** keeps the document registry, extracted text chunks, document type and index status, plus the user's category catalogue and rules. The repository provides the initial category catalogue in JSON.
+- **Local files** hold PDFs under `documents/` and statement drafts under `finance/statements/`. Chroma persists its collections under `vectors/`. Docker mounts these paths under `/data`.
+- **Model providers** are configured separately for chat and embeddings. OpenAI is the default; Ollama is supported for both. With hosted OpenAI configured, bill analysis sends extracted page text, indexing sends chunks, and Q&A sends the question and retrieved passages.
+- **Validation** uses structured models, original-page excerpt matching and integer-cent reconciliation. A matching balance confirms the aggregate only. Bills labels results as drafts for review.
+
+See the [PDF and Bills implementation](DOCUMENT_ANALYSIS.md), [RAG walkthrough](RAG_BASICS.en.md) and [developer guide](DEVELOPMENT.md).

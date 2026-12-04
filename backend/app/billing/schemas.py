@@ -31,6 +31,7 @@ class ExtractedTransaction(BaseModel):
     description: str = Field(min_length=1)
     amount_cents: StrictInt
     kind: TransactionKind
+    category: str | None = None
     excerpt: str = Field(min_length=1)
 
 
@@ -43,6 +44,8 @@ class TransactionBatch(BaseModel):
 class TransactionDraft(ExtractedTransaction):
     page_number: int
     source_matched: bool
+    category_overridden: bool = False
+    category_override_revision: int = 0
 
 
 class AnalysisDraft(BaseModel):
@@ -57,9 +60,33 @@ class DocumentAnalysisResponse(BaseModel):
     document: DocumentResponse
     analysis: AnalysisDraft | None = None
     analysis_error: str | None = None
+    category_names: dict[str, str] = Field(default_factory=dict)
 
 
 class SavedStatement(BaseModel):
     document_id: str
     filename: str
     analysis: AnalysisDraft
+
+
+class TransactionIdentity(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    date: CalendarDate | None
+    description: str
+    amount_cents: StrictInt
+    kind: TransactionKind
+
+    @classmethod
+    def from_row(cls, row: TransactionDraft) -> "TransactionIdentity":
+        return cls.model_validate(row.model_dump(include=set(cls.model_fields)))
+
+    def key(self) -> tuple:
+        return self.date, self.description, self.amount_cents, self.kind
+
+
+class TransactionCategoryUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    category: str
+    transaction: TransactionIdentity

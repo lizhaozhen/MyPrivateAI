@@ -123,3 +123,40 @@ def test_old_index_status_resets_when_active_collection_has_no_vectors(rag_clien
     result = rag_client.get("/api/documents").json()[0]
 
     assert result["status"] == "parsed"
+
+
+def test_chroma_can_open_new_index_from_concurrent_requests(tmp_path, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    monkeypatch.setattr(vector_store, "VECTOR_DIR", tmp_path / "new-index")
+    gate = Barrier(4)
+
+    def open_index(_):
+        gate.wait(timeout=5)
+        return vector_store._collection().count()
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        assert list(pool.map(open_index, range(4))) == [0, 0, 0, 0]
+
+
+def test_documents_preserves_saved_status_when_index_cannot_open(rag_client, monkeypatch):
+    import chromadb
+
+    uploaded = rag_client.post(
+        "/api/documents", files={"file": ("example.pdf", SAMPLE_PDF.read_bytes(), "application/pdf")},
+    ).json()
+    vector_store._set_document_status(uploaded["id"], "indexed")
+    vector_store.VECTOR_DIR.mkdir()
+
+    def fail_to_initialize(**_):
+        raise AttributeError("RustBindingsAPI has no bindings")
+
+    monkeypatch.setattr(chromadb, "PersistentClient", fail_to_initialize)
+    response = rag_client.get("/api/documents")
+    assert response.status_code == 200
+    assert response.json()[0]["status"] == "indexed"
+    assert rag_client.get("/api/documents").json()[0]["status"] == "indexed"
+    query = rag_client.post("/api/search", json={"query": "benefits"})
+    assert query.status_code == 503
+    assert query.json()["detail"] == "The local vector index is unavailable."

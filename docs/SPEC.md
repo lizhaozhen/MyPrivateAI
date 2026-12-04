@@ -1,5 +1,7 @@
 # MyPrivateAI — Product and Technical Spec
 
+> This document records the initial project proposal. See [current architecture](ARCHITECTURE_FLOW.en.md) and [development priorities](DEVELOPMENT_PLAN.md) for the implemented system and active work.
+
 [English](SPEC.md) | [简体中文](SPEC.zh-CN.md)
 
 **Status:** Draft baseline  

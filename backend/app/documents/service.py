@@ -160,10 +160,10 @@ async def store_pdf_with_pages(upload: UploadFile) -> tuple[Dict[str, object], l
 
 def list_documents() -> List[Dict[str, object]]:
     with _database() as connection:
-        rows = connection.execute(
-            "SELECT * FROM documents ORDER BY created_at DESC"
-        ).fetchall()
+        rows = connection.execute("SELECT * FROM documents ORDER BY created_at DESC").fetchall()
     indexed_ids = get_indexed_document_ids()
+    if indexed_ids is None:
+        return [_row_to_dict(row) for row in rows]
     legacy_ids = [row["id"] for row in rows if row["status"] == "parsed" and row["id"] in indexed_ids]
     stale_ids = [row["id"] for row in rows if row["status"] == "indexed" and row["id"] not in indexed_ids]
     with _database() as connection:

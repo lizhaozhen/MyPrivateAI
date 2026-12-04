@@ -98,13 +98,29 @@ def generate_answer(prompt: str) -> str:
 
 
 def generate_json(prompt: str) -> str:
-    result = _generate(
-        prompt, {"text": {"format": {"type": "json_object"}}}, 2400
-    )
+    options = {"text": {"format": {"type": "json_object"}}}
+    result = _generate(prompt, options, 2400)
+    if _hit_output_limit(result):
+        result = _generate(prompt, options, 8000)
+    if result.get("status") == "incomplete":
+        detail = (
+            "The model's JSON response exceeded its output limit."
+            if _hit_output_limit(result) else "The model returned an incomplete JSON response."
+        )
+        raise HTTPException(status_code=502, detail=detail)
     text = result.get("output_text") or _read_output_items(result.get("output", []))
     if not isinstance(text, str) or not text.strip():
         raise HTTPException(status_code=502, detail="OpenAI returned an empty JSON response.")
     return text.strip()
+
+
+def _hit_output_limit(result: Dict[str, Any]) -> bool:
+    details = result.get("incomplete_details")
+    return (
+        result.get("status") == "incomplete"
+        and isinstance(details, dict)
+        and details.get("reason") == "max_output_tokens"
+    )
 
 
 def _generate(prompt: str, options: Dict[str, Any], token_limit: int) -> Dict[str, Any]:

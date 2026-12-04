@@ -1,5 +1,7 @@
 # 家庭财务看板
 
+> 本文是长期家庭财务路线。当前重点是[开发优先级](DEVELOPMENT_PLAN.zh-CN.md)里的 Bills 演示。
+
 在 MyPrivateAI 里做一个几周内能拿给别人玩的家庭财务看板。打开就有一份虚构的澳洲家庭数据。试玩者可以自己添加、拖动和缩放 Widget，改几个数字，或者问 AI 一个问题，再把结果加到首页。
 
 ## 已定的做法
@@ -36,10 +38,11 @@ JSON 加上 `schemaVersion`，先在同一个文件里保存布局、Widget 配�
 - [ ] **4. Super 预测。** 给两位家庭成员分别配置余额、年度缴款和收益假设，展示退休时的预测金额。
 - [ ] **5. AI 读看板和添加 Widget。** 先支持问「本月还有哪些账单没付？」再支持「每月多存 $500 到 offset，多久能覆盖剩余房贷？把结果加到首页。」AI 调后端计算并预览卡片，用户确认后通过普通的添加流程保存。
 - [ ] **6. 试玩收尾。** 确认浏览器刷新、手机布局、一键重置和会话隔离，准备一条几分钟内能体验完的样例流程。
-- [ ] **7. 按试用结果补功能。** 考虑 CSV 导入预览、字段映射和防重复。原始文件不嵌入 JSON。根据查询需求和数据规模再决定是否引入 SQLite；PDF 账单提取可后续安排。
+- [ ] **7. 按试用结果补功能。** 考虑 CSV 导入预览、字段映射和防重复。原始文件不嵌入 JSON。根据查询需求和数据规模再决定是否引入 SQLite。
 
 ## 技术参考
 
+- [PDF 分析与信用卡账单](DOCUMENT_ANALYSIS.zh-CN.md)
 - [React Grid Layout 可拖拽示例](https://react-grid-layout.github.io/react-grid-layout/examples/00-showcase.html)
 - [shadcn/ui Dashboard 示例](https://ui.shadcn.com/blocks/dashboard)
 - [Recharts 响应式图表容器](https://recharts.github.io/en-US/api/ResponsiveContainer/)

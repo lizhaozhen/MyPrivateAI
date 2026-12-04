@@ -1,3 +1,4 @@
+import type { CategoryNames, TransactionCategory } from './transactionCategories'
 import type { Document, DocumentType } from './workspace'
 
 export const documentTypeLabels: Record<DocumentType, string> = {
@@ -30,6 +31,7 @@ export type AnalysisDraft = {
     description: string
     amount_cents: number
     kind: string
+    category: TransactionCategory | null
     excerpt: string
     page_number: number
     source_matched: boolean
@@ -41,6 +43,7 @@ export type DocumentAnalysis = {
   document: Document
   analysis: AnalysisDraft | null
   analysis_error: string | null
+  category_names?: CategoryNames
 }
 
 
