@@ -29,7 +29,7 @@ terraform -chdir=infra/azure-bootstrap apply
 
 基础设施身份能写入 `tfstate`，也能管理专用的前端资源组。它只能把 **Container Apps Contributor** 角色分配给独立的前端发布身份。初始化资源组保存托管身份和私有镜像仓库用的 Key Vault。容器托管身份可以读取这个保管库，Azure Owner 在这里存放镜像读取令牌。
 
-用 `terraform -chdir=infra/azure-bootstrap output github_infrastructure_variables` 获取 GitHub 仓库的 Actions **Variables**。工作流靠这些标识符通过 OIDC 连接 Azure Blob 状态后端。初次运行时，若镜像变量留空，工作流会检查状态连接和 Terraform 配置。
+用 `terraform -chdir=infra/azure-bootstrap output github_infrastructure_variables` 获取 GitHub 仓库的 Actions **Variables**。工作流靠这些标识符通过 OIDC 连接 Azure Blob 状态后端。初次运行时，若镜像变量留空，工作流会检查状态连接和 Terraform 配置。Terraform 使用仓库锁定的 provider 版本，Linux runner 所需的校验值会记录在 runner 上。
 
 ## 自动应用基础设施变更
 

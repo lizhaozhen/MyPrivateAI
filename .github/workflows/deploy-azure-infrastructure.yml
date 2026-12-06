@@ -46,7 +46,7 @@ jobs:
           terraform_wrapper: false
       - name: Initialize and check Azure state
         run: |
-          terraform init -input=false -lockfile=readonly \
+          terraform init -input=false \
             -backend-config="storage_account_name=$STATE_STORAGE_ACCOUNT" \
             -backend-config="container_name=$STATE_CONTAINER"
           terraform validate
@@ -54,7 +54,7 @@ jobs:
       - name: Validate the bootstrap configuration
         if: env.FRONTEND_IMAGE == ''
         run: |
-          terraform -chdir=../azure-bootstrap init -backend=false -input=false -lockfile=readonly
+          terraform -chdir=../azure-bootstrap init -backend=false -input=false
           terraform -chdir=../azure-bootstrap validate
       - name: Plan Azure changes
         id: plan
