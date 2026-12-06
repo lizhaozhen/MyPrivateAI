@@ -22,12 +22,20 @@ FastAPI 的文档路由用 `Depends(get_pdf_storage)` 填充存储参数。工�
 ## 首次部署 Azure 后端
 
 1. 在本地 bootstrap 变量中设置 `enable_backend = true`，执行 [Azure 基础设施 bootstrap](AZURE_INFRASTRUCTURE_CD.zh-CN.md)。它会创建独立的后端发布身份、运行身份和后端 Key Vault。执行 `terraform -chdir=infra/azure-bootstrap output -raw backend_key_vault_name` 可以取得 Vault 名称。
-2. 创建或选择 Azure Database for PostgreSQL Flexible Server。创建应用数据库及专用登录角色，并允许该角色在应用 schema 中建表。将 `vector` 加入服务参数 `azure.extensions` 的允许列表，再以管理员身份在应用数据库执行 `CREATE EXTENSION IF NOT EXISTS vector;`。将防火墙限制在现有 Container Apps 环境中的应用出站 IP 及必要的管理 IP。Container App 的 ARM 属性 `properties.outboundIpAddresses` 会列出应用出站地址。后端创建后核对它的出站地址，如有变化就更新防火墙。[在 Azure 启用 pgvector](https://learn.microsoft.com/en-us/azure/postgresql/extensions/how-to-use-pgvector) · [Azure Container Apps 网络](https://learn.microsoft.com/en-us/azure/container-apps/networking)
+2. 创建或选择 Azure Database for PostgreSQL Flexible Server。创建应用数据库及专用登录角色，并允许该角色在应用 schema 中建表。将 `vector` 加入服务参数 `azure.extensions` 的允许列表，再以管理员身份在应用数据库执行 `CREATE EXTENSION IF NOT EXISTS vector;`。按 [PostgreSQL 网络配置](#postgresql-网络配置) 设置访问规则。[在 Azure 启用 pgvector](https://learn.microsoft.com/en-us/azure/postgresql/extensions/how-to-use-pgvector)
 3. 在后端 Key Vault 中添加 `database-url` 作为应用的 PostgreSQL 连接 URL，并添加 `ghcr-pull-token` 作为具有 `read:packages` 权限的 GitHub classic PAT。PAT 所属账户需与 `AZURE_GHCR_USERNAME` 一致，并拥有后端 GHCR 软件包的读取权限。PostgreSQL URL 使用 TLS 主机名验证，例如 `postgresql://USER:PASSWORD@SERVER.postgres.database.azure.com:5432/DATABASE?sslmode=verify-full&sslrootcert=/etc/ssl/certs/ca-certificates.crt`。用户名和密码中的特殊字符需要做 URL 百分号编码。[Azure PostgreSQL TLS 配置](https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/how-to-connect-tls-ssl)
 4. 保持 `AZURE_BACKEND_APP` 未设置，在 GitHub 的 `main` 分支运行 **Deploy Azure backend**，构建、测试并发布初始后端镜像。将运行摘要中的镜像摘要引用写入仓库 Actions 变量 `AZURE_BACKEND_IMAGE`。保留现有的 `AZURE_FRONTEND_IMAGE` 和 `AZURE_GHCR_USERNAME`。
 5. 在 `main` 运行 **Deploy Azure infrastructure**。Terraform 会在现有环境中创建内部后端 Container App、包含私有 `documents` 和 `build-sources` 容器的 Storage Account，以及所需的作用域权限。等待 Azure RBAC 生效，将运行摘要中的四个后端变量加入仓库 Actions 变量。然后再运行一次 **Deploy Azure backend**，归档 Dockerfile 并验证配置后的部署。
 
 后端使用一个 0.5 vCPU、1 GiB 内存的 Consumption 副本。保持后端地址仅在内部可用。公开前端一旦代理后端请求，外部就可以通过代理访问后端路由。请先为前端启用身份验证，再将 `MYPRIVATEAI_API_PROXY_TARGET` 指向内部地址。
+
+## PostgreSQL 网络配置
+
+目前保留现有的 PostgreSQL IP 白名单，网络月费没有新增。仅允许后端 Container App 的 ARM 属性 `properties.outboundIpAddresses` 列出的地址及必要的管理 IP。保持 **Allow public access from any Azure service within Azure to this server** 关闭。Azure 可能变更应用的出站 IP。地址清单有变动时更新防火墙，再从 Azure 内部检查 `GET /api/ready`。[Container Apps 网络](https://learn.microsoft.com/en-us/azure/container-apps/networking) · [PostgreSQL 防火墙规则](https://learn.microsoft.com/en-us/azure/postgresql/security/security-firewall-rules)
+
+等项目需要稳定的私网连接时再迁移。保留现有 PostgreSQL 实例，新建接入 VNet 的 Container Apps 环境，并配置 PostgreSQL Private Endpoint 和私有 DNS。先在新环境验证 `GET /api/ready`，再切换流量并关闭 PostgreSQL 公网访问。如果前端使用内部 API 地址，确认它仍能访问后端。[Container Apps VNet 配置](https://learn.microsoft.com/en-us/azure/container-apps/custom-virtual-networks) · [PostgreSQL 私有终结点](https://learn.microsoft.com/en-us/azure/postgresql/network/how-to-networking-servers-deployed-public-access-add-private-endpoint)
+
+按 2026 年 12 月 Australia East 的价格估算，私网方案在 Standard Load Balancer 免费额度覆盖用量时，每月新增约 A$17–23，按零售价计则约 A$45–50。区间取决于 Container Apps 环境采用内部还是外部模式。NAT Gateway 加专用静态公网 IP 约 A$55/月，容器环境的网络费用另计。以上按每月 730 小时估算，按量费用另计。[Azure 免费服务](https://azure.microsoft.com/en-au/pricing/free-services/) · [Private Link 定价](https://azure.microsoft.com/en-au/pricing/details/private-link/) · [NAT Gateway 定价](https://azure.microsoft.com/en-au/pricing/details/azure-nat-gateway/)
 
 ## 配置生产 OpenAI
 
