@@ -23,11 +23,23 @@ FastAPI 的文档路由用 `Depends(get_pdf_storage)` 填充存储参数。工�
 
 1. 在本地 bootstrap 变量中设置 `enable_backend = true`，执行 [Azure 基础设施 bootstrap](AZURE_INFRASTRUCTURE_CD.zh-CN.md)。它会创建独立的后端发布身份、运行身份和后端 Key Vault。执行 `terraform -chdir=infra/azure-bootstrap output -raw backend_key_vault_name` 可以取得 Vault 名称。
 2. 创建或选择 Azure Database for PostgreSQL Flexible Server。创建应用数据库及专用登录角色，并允许该角色在应用 schema 中建表。将 `vector` 加入服务参数 `azure.extensions` 的允许列表，再以管理员身份在应用数据库执行 `CREATE EXTENSION IF NOT EXISTS vector;`。将防火墙限制在现有 Container Apps 环境中的应用出站 IP 及必要的管理 IP。Container App 的 ARM 属性 `properties.outboundIpAddresses` 会列出应用出站地址。后端创建后核对它的出站地址，如有变化就更新防火墙。[在 Azure 启用 pgvector](https://learn.microsoft.com/en-us/azure/postgresql/extensions/how-to-use-pgvector) · [Azure Container Apps 网络](https://learn.microsoft.com/en-us/azure/container-apps/networking)
-3. 在后端 Key Vault 中添加 `database-url` 作为应用的 PostgreSQL 连接 URL，并添加 `ghcr-pull-token` 作为具有 `read:packages` 权限的 GitHub classic PAT。PAT 所属账户需与 `AZURE_GHCR_USERNAME` 一致，并拥有后端 GHCR 软件包的读取权限。PostgreSQL URL 使用 TLS 主机名验证，例如 `postgresql://USER:PASSWORD@SERVER.postgres.database.azure.com:5432/DATABASE?sslmode=verify-full&sslrootcert=/etc/ssl/certs/ca-certificates.crt`。用户名和密码中的特殊字符需要做 URL 百分号编码。启用模型时，在同一个 Vault 中设置 `llm-api-key`，并将 Actions 非密钥变量 `AZURE_BACKEND_MODEL_ENABLED` 设为 `true`。[Azure PostgreSQL TLS 配置](https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/how-to-connect-tls-ssl)
+3. 在后端 Key Vault 中添加 `database-url` 作为应用的 PostgreSQL 连接 URL，并添加 `ghcr-pull-token` 作为具有 `read:packages` 权限的 GitHub classic PAT。PAT 所属账户需与 `AZURE_GHCR_USERNAME` 一致，并拥有后端 GHCR 软件包的读取权限。PostgreSQL URL 使用 TLS 主机名验证，例如 `postgresql://USER:PASSWORD@SERVER.postgres.database.azure.com:5432/DATABASE?sslmode=verify-full&sslrootcert=/etc/ssl/certs/ca-certificates.crt`。用户名和密码中的特殊字符需要做 URL 百分号编码。[Azure PostgreSQL TLS 配置](https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/how-to-connect-tls-ssl)
 4. 保持 `AZURE_BACKEND_APP` 未设置，在 GitHub 的 `main` 分支运行 **Deploy Azure backend**，构建、测试并发布初始后端镜像。将运行摘要中的镜像摘要引用写入仓库 Actions 变量 `AZURE_BACKEND_IMAGE`。保留现有的 `AZURE_FRONTEND_IMAGE` 和 `AZURE_GHCR_USERNAME`。
 5. 在 `main` 运行 **Deploy Azure infrastructure**。Terraform 会在现有环境中创建内部后端 Container App、包含私有 `documents` 和 `build-sources` 容器的 Storage Account，以及所需的作用域权限。等待 Azure RBAC 生效，将运行摘要中的四个后端变量加入仓库 Actions 变量。然后再运行一次 **Deploy Azure backend**，归档 Dockerfile 并验证配置后的部署。
 
 后端使用一个 0.5 vCPU、1 GiB 内存的 Consumption 副本。保持后端地址仅在内部可用。公开前端一旦代理后端请求，外部就可以通过代理访问后端路由。请先为前端启用身份验证，再将 `MYPRIVATEAI_API_PROXY_TARGET` 指向内部地址。
+
+## 配置生产 OpenAI
+
+在 GitHub **Settings → Secrets and variables → Actions → Variables** 设置普通变量。
+
+| 变量 | 值 |
+| --- | --- |
+| `AZURE_BACKEND_LLM_MODEL` | `gpt-6-luna`，用于分析和生成回答 |
+| `AZURE_BACKEND_EMBEDDING_MODEL` | `text-embedding-3-small`，用于文档索引和检索 |
+| `AZURE_BACKEND_MODEL_ENABLED` | 在后端 Key Vault 已保存 `llm-api-key` 后设为 `true` |
+
+模型名称留空时，后端沿用镜像默认值。直接在后端 Key Vault 创建 `llm-api-key`，填入生产 OpenAI API key。Terraform 将密钥引用注入 `MYPRIVATEAI_LLM_API_KEY`，Container App 使用运行身份解析该引用。保存变量后，在 `main` 上运行 **Deploy Azure infrastructure** 应用设置。部署后可从内部调用 `GET /api/health`，检查 `model_provider` 和 `model_configuration_complete`，再用合成 PDF 验证模型调用。[OpenAI 模型目录](https://developers.openai.com/api/docs/models)
 
 ## 后续发布
 

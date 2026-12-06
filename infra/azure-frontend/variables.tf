@@ -46,3 +46,16 @@ variable "backend_model_enabled" {
   default     = false
   description = "Load the optional llm-api-key secret from the backend vault."
 }
+
+
+variable "backend_llm_model" {
+  type        = string
+  default     = ""
+  description = "OpenAI model ID for analysis and answers. An empty value uses the backend image default."
+}
+
+variable "backend_embedding_model" {
+  type        = string
+  default     = ""
+  description = "OpenAI embedding model ID for indexing and search. An empty value uses the backend image default."
+}
