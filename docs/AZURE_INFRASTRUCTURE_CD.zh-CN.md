@@ -17,10 +17,22 @@ terraform -chdir=infra/azure-bootstrap plan
 
 执行 apply 时，AzAPI 可以在新订阅中注册 `Microsoft.Storage`。如果 Azure 仍报 `MissingSubscriptionRegistration`，运行 `az provider register --namespace Microsoft.Storage --wait` 等待注册完成，再回到同一目录重试 apply。Terraform 会从已有状态继续。
 
-## 预览 GitHub Actions 的状态访问权限
+## 授权基础设施 CD
 
-状态存储创建后，把[前端部署指南](AZURE_FRONTEND.zh-CN.md#首次部署)中已核对的仓库 `main` 分支 subject 填入初始化目录的 `terraform.tfvars`，变量名为 `github_oidc_subject`。再次运行 `terraform -chdir=infra/azure-bootstrap plan`。计划会新增一个托管身份、一条 GitHub 联合凭据，以及只覆盖 `tfstate` 容器的 **Storage Blob Data Contributor** 角色授权。
+将初始化配置的 `github_oidc_subject` 设置为已核对的 `main` 分支 subject，即 `repo:lizhaozhen@3349789/MyPrivateAI@1473828595:ref:refs/heads/main`。部署其他仓库时，使用 GitHub 为该仓库 `main` 分支签发的完整 subject。用 Azure Owner 登录本机终端，注册 Container Apps，预览并应用初始化计划。
 
-`github_infrastructure_variables` 输出提供基础设施工作流用到的标识符。部署应用资源的权限单独配置。发布前端镜像继续使用独立的[前端工作流](AZURE_FRONTEND.zh-CN.md)。
+```sh
+az provider register --namespace Microsoft.App --wait
+terraform -chdir=infra/azure-bootstrap plan
+terraform -chdir=infra/azure-bootstrap apply
+```
+
+基础设施身份能写入 `tfstate`，也能管理专用的前端资源组。它只能把 **Container Apps Contributor** 角色分配给独立的前端发布身份。初始化资源组保存托管身份和私有镜像仓库用的 Key Vault。容器托管身份可以读取这个保管库，Azure Owner 在这里存放镜像读取令牌。
+
+用 `terraform -chdir=infra/azure-bootstrap output github_infrastructure_variables` 获取 GitHub 仓库的 Actions **Variables**。工作流靠这些标识符通过 OIDC 连接 Azure Blob 状态后端。初次运行时，若镜像变量留空，工作流会检查状态连接和 Terraform 配置。
+
+## 自动应用基础设施变更
+
+在 `main` 推送修改 `infra/azure-frontend/**` 或基础设施工作流的提交会运行 Terraform。首次填写镜像变量后，也可以手动运行一次。Terraform 计划退出码为 2 时应用这份保存的计划，无变更时跳过 apply，出错时停止。首次部署后的镜像更新由独立的[前端工作流](AZURE_FRONTEND.zh-CN.md)处理。
 
 [Terraform 的 Azure Blob 状态后端](https://developer.hashicorp.com/terraform/language/backend/azurerm)

@@ -10,13 +10,11 @@ Container Apps shares the subscription's monthly grants of two million requests,
 
 ## First deployment
 
-1. Sign in with Azure CLI and select the subscription. Register `Microsoft.App`, `Microsoft.KeyVault`, and `Microsoft.ManagedIdentity` if needed. Use an account that can create the resources and assign Azure roles.
-2. In `infra/azure-frontend`, create `terraform.tfvars` with `subscription_id`, a globally unique `key_vault_name`, and the GitHub OIDC subject `github_oidc_subject = "repo:lizhaozhen@3349789/MyPrivateAI@1473828595:ref:refs/heads/main"`. This repository uses GitHub's [immutable subject format](https://docs.github.com/en/actions/reference/security/oidc#immutable-subject-claims). If you deploy a different repository, use the exact subject GitHub issues for its `main` branch. Run `terraform init`, `terraform plan`, and `terraform apply` to create the environment, Key Vault, and identities. Keep local Terraform state outside version control.
-3. With the workflow on `main` and `AZURE_FRONTEND_APP` unset in the GitHub repository's Actions variables, manually run **Deploy Azure frontend**. It builds the image, waits for the container's homepage, and publishes the image to private GHCR. Copy the image reference by digest from the run summary.
-4. Create a GitHub personal access token (classic) with `read:packages` for an account that can read the package. Enter its value directly in the Azure portal as the Key Vault secret `ghcr-pull-token`. Add `ghcr_username` for that account and `frontend_image` for the image reference to `terraform.tfvars`. Run `terraform plan` and `terraform apply` again.
-5. Run `terraform output -json github_actions_variables` and add the five outputs as GitHub repository Actions variables. Run the workflow again or merge a frontend change to `main`. GitHub uses OIDC to deploy the image by digest and waits for the revision and HTTPS homepage. Get the URL from the workflow summary or `terraform output -raw frontend_url`.
-
-Keep `frontend_image` set in Terraform after the initial deployment. CD owns the running image, and Terraform owns the app configuration.
+1. Finish the [infrastructure CD bootstrap](AZURE_INFRASTRUCTURE_CD.md#authorize-infrastructure-cd). The Azure owner runs that bootstrap once, and GitHub Actions manages the frontend resources.
+2. In GitHub **Actions → Deploy Azure frontend**, run the workflow on `main` with `AZURE_FRONTEND_APP` unset if no initial image has been published yet. The workflow builds the image, waits for the homepage, and publishes it to private GHCR. Copy the image reference by digest from the workflow summary.
+3. Create a GitHub personal access token (classic) with `read:packages` for an account with access to the package. In the Azure portal, store the token directly in the bootstrapped Key Vault as `ghcr-pull-token`. Get the Key Vault name with `terraform -chdir=infra/azure-bootstrap output -raw frontend_key_vault_name`.
+4. Set `AZURE_FRONTEND_IMAGE` to the digest reference and `AZURE_GHCR_USERNAME` to the token owner's GitHub username in repository Actions **Variables**. Run **Deploy Azure infrastructure** on `main`. It plans and applies the initial frontend, checks the HTTPS homepage, and displays the URL and frontend Actions variables in its run summary.
+5. Add the frontend app name, resource group, and client ID from that summary to the repository's Actions variables. Subsequent frontend changes entering `main` rebuild and update the app via OIDC. Terraform owns the app configuration and frontend delivery owns later image revisions.
 
 ## Run the production image locally
 

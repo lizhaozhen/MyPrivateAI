@@ -10,13 +10,11 @@
 
 ## 首次部署
 
-1. 用 Azure CLI 登录并选择订阅。按需注册 `Microsoft.App`、`Microsoft.KeyVault` 和 `Microsoft.ManagedIdentity`。执行 Terraform 的账户需要有创建资源和分配 Azure 角色的权限。
-2. 在 `infra/azure-frontend` 创建 `terraform.tfvars`，填写 `subscription_id`、全局唯一的 `key_vault_name`，以及 GitHub OIDC 的 `github_oidc_subject = "repo:lizhaozhen@3349789/MyPrivateAI@1473828595:ref:refs/heads/main"`。这个仓库使用 GitHub 的[固定 ID 格式](https://docs.github.com/en/actions/reference/security/oidc#immutable-subject-claims)。部署其他仓库时，填写 GitHub 为该仓库 `main` 分支签发的完整 subject。运行 `terraform init`、`terraform plan` 和 `terraform apply`，创建环境、Key Vault 和身份。Terraform 本地状态文件保存在版本控制之外。
-3. 把工作流放到 GitHub 的 `main` 分支，保持仓库 Actions 变量 `AZURE_FRONTEND_APP` 未设置，手动运行 **Deploy Azure frontend**。工作流构建镜像，等容器首页可访问后将镜像发布到私有 GHCR。从运行摘要复制带摘要的镜像地址。
-4. 用有权读取镜像的 GitHub 账户创建带 `read:packages` 权限的经典个人访问令牌。在 Azure 门户把令牌值直接写入 Key Vault 的 `ghcr-pull-token`。在 `terraform.tfvars` 中将该 GitHub 用户名填入 `ghcr_username`，将镜像地址填入 `frontend_image`。再次运行 `terraform plan` 和 `terraform apply`。
-5. 运行 `terraform output -json github_actions_variables`，将五个输出填为 GitHub 仓库的 Actions 变量。再次运行工作流，或合并前端改动到 `main`。GitHub 通过 OIDC 登录 Azure，按镜像摘要部署，等新版本就绪并验证 HTTPS 首页。网址可以从运行摘要或 `terraform output -raw frontend_url` 获取。
-
-初次部署后，在 Terraform 中保留 `frontend_image` 的值。镜像版本由 CD 更新，应用配置由 Terraform 管理。
+1. 完成[基础设施 CD 的初始化授权](AZURE_INFRASTRUCTURE_CD.zh-CN.md#授权基础设施-cd)。Azure Owner 执行一次初始化，之后由 GitHub Actions 管理前端资源。
+2. 如果还没有初始镜像，在 GitHub 的 **Actions → Deploy Azure frontend** 中选择 `main` 运行，保持 `AZURE_FRONTEND_APP` 未设置。工作流构建镜像，等容器首页可访问后将镜像发布到私有 GHCR。从运行摘要复制带摘要的镜像地址。
+3. 用有权读取镜像的 GitHub 账户创建带 `read:packages` 权限的经典个人访问令牌。在 Azure 门户把令牌值直接写入初始化阶段创建的 Key Vault，密钥名为 `ghcr-pull-token`。用 `terraform -chdir=infra/azure-bootstrap output -raw frontend_key_vault_name` 查看保管库名称。
+4. 在 GitHub 仓库的 Actions **Variables** 中，将带摘要的镜像地址填入 `AZURE_FRONTEND_IMAGE`，将令牌所属账户的用户名填入 `AZURE_GHCR_USERNAME`。在 `main` 运行 **Deploy Azure infrastructure**。它预览并部署前端、验证 HTTPS 首页，然后把网址和前端 Actions 变量显示在运行摘要中。
+5. 把摘要中的前端应用名、资源组和 Client ID 填入仓库 Actions 变量。以后前端改动合入 `main`，工作流会自动构建镜像并通过 OIDC 更新应用。Terraform 管理应用配置，前端发布工作流管理后续镜像版本。
 
 ## 在本地运行生产镜像
 

@@ -17,10 +17,22 @@ The bootstrap stack reads the subscription ID from its ignored `terraform.tfvars
 
 During apply, AzAPI can register `Microsoft.Storage` on a new subscription. If Azure still reports `MissingSubscriptionRegistration`, wait for registration with `az provider register --namespace Microsoft.Storage --wait` and rerun apply from the same directory so Terraform resumes from its existing state.
 
-## Preview GitHub Actions access to state
+## Authorize infrastructure CD
 
-Once the state storage exists, set `github_oidc_subject` in the bootstrap `terraform.tfvars` to the repository's verified `main`-branch subject from the [frontend deployment guide](AZURE_FRONTEND.md#first-deployment). Run `terraform -chdir=infra/azure-bootstrap plan` again. The plan adds a managed identity, a GitHub federated credential, and a **Storage Blob Data Contributor** assignment at the `tfstate` container scope.
+Set the bootstrap `github_oidc_subject` to the verified `main` subject `repo:lizhaozhen@3349789/MyPrivateAI@1473828595:ref:refs/heads/main`. For another repository, use the exact subject GitHub issues for its `main` branch. In the local terminal signed in as the Azure owner, register Container Apps, review the bootstrap plan, and apply it.
 
-The `github_infrastructure_variables` output supplies the identifiers for the infrastructure workflow. Access to deploy workload resources is configured separately. Frontend image delivery uses the separate [frontend workflow](AZURE_FRONTEND.md).
+```sh
+az provider register --namespace Microsoft.App --wait
+terraform -chdir=infra/azure-bootstrap plan
+terraform -chdir=infra/azure-bootstrap apply
+```
+
+The infrastructure identity writes Terraform state in `tfstate` and manages the dedicated frontend resource group. Its role delegation is restricted to assigning **Container Apps Contributor** to the separate frontend delivery identity. The bootstrap resource group keeps the managed identities and the Key Vault for the private registry. The identity assigned to the container reads from that vault, and the Azure owner stores the registry token there.
+
+Use `terraform -chdir=infra/azure-bootstrap output github_infrastructure_variables` for the GitHub repository's Actions **Variables**. These identifiers let the workflow connect to the Azure Blob backend with OIDC. Its first run checks state and configuration while the frontend image variables are empty.
+
+## Automatic infrastructure changes
+
+On `main`, a push that changes `infra/azure-frontend/**` or the infrastructure workflow runs Terraform. A manual run is also available for the first deployment after saving the image variables. Terraform applies its saved plan when the detailed exit code is 2, skips apply on a no-change result, and stops on errors. The frontend app's separate [delivery workflow](AZURE_FRONTEND.md) handles new image versions after the first deployment.
 
 [Terraform state backend for Azure Blob Storage](https://developer.hashicorp.com/terraform/language/backend/azurerm)

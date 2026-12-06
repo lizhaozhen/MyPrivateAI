@@ -1,8 +1,8 @@
 resource "azurerm_container_app" "frontend" {
   count = var.frontend_image == null ? 0 : 1
 
-  name                         = "${var.name_prefix}-frontend"
-  resource_group_name          = azurerm_resource_group.frontend.name
+  name                         = "${local.name_prefix}-frontend"
+  resource_group_name          = data.azurerm_resource_group.frontend.name
   container_app_environment_id = azurerm_container_app_environment.frontend.id
   workload_profile_name        = "Consumption"
   revision_mode                = "Single"
@@ -10,13 +10,13 @@ resource "azurerm_container_app" "frontend" {
 
   identity {
     type         = "UserAssigned"
-    identity_ids = [azurerm_user_assigned_identity.registry_pull.id]
+    identity_ids = [data.azurerm_user_assigned_identity.registry_pull.id]
   }
 
   secret {
     name                = "ghcr-pull-token"
-    key_vault_secret_id = "${azurerm_key_vault.frontend.vault_uri}secrets/ghcr-pull-token"
-    identity            = azurerm_user_assigned_identity.registry_pull.id
+    key_vault_secret_id = "https://${local.key_vault_name}.vault.azure.net/secrets/ghcr-pull-token"
+    identity            = data.azurerm_user_assigned_identity.registry_pull.id
   }
 
   registry {
@@ -65,8 +65,6 @@ resource "azurerm_container_app" "frontend" {
       error_message = "Set ghcr_username when you set frontend_image."
     }
   }
-
-  depends_on = [azurerm_role_assignment.registry_pull]
 }
 
 resource "azurerm_role_assignment" "github_deploy" {
@@ -74,6 +72,6 @@ resource "azurerm_role_assignment" "github_deploy" {
 
   scope                = azurerm_container_app.frontend[0].id
   role_definition_name = "Container Apps Contributor"
-  principal_id         = azurerm_user_assigned_identity.github_deploy.principal_id
-  principal_type      = "ServicePrincipal"
+  principal_id         = data.azurerm_user_assigned_identity.github_deploy.principal_id
+  principal_type       = "ServicePrincipal"
 }

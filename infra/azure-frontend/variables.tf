@@ -3,38 +3,6 @@ variable "subscription_id" {
   description = "Azure subscription where the frontend is hosted."
 }
 
-variable "name_prefix" {
-  type        = string
-  default     = "myprivateai"
-  description = "Prefix for the resource group, app, environment, and identities."
-
-  validation {
-    condition     = can(regex("^[a-z][a-z0-9]{1,17}$", var.name_prefix))
-    error_message = "Use 2 to 18 lowercase letters or digits, starting with a letter."
-  }
-}
-
-variable "location" {
-  type        = string
-  default     = "australiaeast"
-  description = "Azure region."
-}
-
-variable "key_vault_name" {
-  type        = string
-  description = "Globally unique Azure Key Vault name."
-}
-
-variable "github_oidc_subject" {
-  type        = string
-  description = "Exact GitHub Actions OIDC subject for the repository's main branch."
-
-  validation {
-    condition     = can(regex("^repo:[^/:]+/[^/:]+:ref:refs/heads/main$", var.github_oidc_subject))
-    error_message = "Enter the exact GitHub Actions OIDC subject for refs/heads/main."
-  }
-}
-
 variable "frontend_image" {
   type        = string
   default     = null

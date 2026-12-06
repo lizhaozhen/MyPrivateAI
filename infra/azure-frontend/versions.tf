@@ -1,6 +1,12 @@
 terraform {
   required_version = ">= 1.8.0, < 2.0.0"
 
+  backend "azurerm" {
+    key              = "azure-frontend.tfstate"
+    use_oidc         = true
+    use_azuread_auth = true
+  }
+
   required_providers {
     azurerm = {
       source  = "hashicorp/azurerm"
