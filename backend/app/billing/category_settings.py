@@ -1,11 +1,10 @@
-import sqlite3
 from typing import Annotated
 
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.billing.transaction_categories import CATEGORIES
-from app.documents import service
+from app.core.database import DatabaseConnection, database, for_update
 
 CategoryId = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,63}$")]
 CategoryName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
@@ -37,14 +36,18 @@ def description_key(description: str) -> str:
     return " ".join(description.casefold().split())
 
 
-def read_settings(connection: sqlite3.Connection | None = None) -> CategorySettings:
+def read_settings(connection: DatabaseConnection | None = None, *, lock: bool = False) -> CategorySettings:
     if connection is None:
-        with service._database() as db:
+        with database() as db:
             return read_settings(db)
-    connection.execute(
-        "CREATE TABLE IF NOT EXISTS billing_categories (id INTEGER PRIMARY KEY, settings TEXT NOT NULL)"
-    )
-    row = connection.execute("SELECT settings FROM billing_categories WHERE id = 1").fetchone()
+    query = "SELECT settings FROM billing_categories WHERE id = 1"
+    if lock:
+        connection.execute(
+            "INSERT INTO billing_categories VALUES (1, :settings) ON CONFLICT (id) DO NOTHING",
+            {"settings": CategorySettings().model_dump_json()},
+        )
+        query = for_update(connection, query)
+    row = connection.execute(query).fetchone()
     return CategorySettings.model_validate_json(row["settings"]) if row else CategorySettings()
 
 
@@ -57,9 +60,8 @@ def update_settings(changes: CategoryChanges) -> CategorySettings:
     moves = {description_key(source): target for source, target in changes.moves.items()}
     if any(target not in changes.categories for target in moves.values()) or len(moves) != len(changes.moves):
         raise HTTPException(422, "Each description must have one valid destination category.")
-    with service._database() as connection:
-        connection.execute("BEGIN IMMEDIATE")
-        current = read_settings(connection)
+    with database(write=True) as connection:
+        current = read_settings(connection, lock=True)
         if current.revision != changes.revision:
             raise HTTPException(409, "Categories changed elsewhere. Reopen the manager and try again.")
         revision = current.revision + 1
@@ -69,5 +71,8 @@ def update_settings(changes: CategoryChanges) -> CategorySettings:
         }
         rules.update({key: CategoryRule(category=target, revision=revision) for key, target in moves.items()})
         settings = CategorySettings(revision=revision, categories=changes.categories, rules=rules)
-        connection.execute("INSERT OR REPLACE INTO billing_categories VALUES (1, ?)", (settings.model_dump_json(),))
+        connection.execute(
+            "UPDATE billing_categories SET settings = :settings WHERE id = 1",
+            {"settings": settings.model_dump_json()},
+        )
     return settings

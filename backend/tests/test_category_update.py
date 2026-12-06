@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 
 from app.billing.schemas import AnalysisDraft, TransactionDraft, TransactionIdentity
 from app.billing.store import save_statement
+from app.core import database as db_module
 from app.documents import service
 from app.documents.schemas import DocumentResponse
 from app.main import app
@@ -11,12 +12,12 @@ from app.main import app
 @pytest.fixture
 def statement(tmp_path, monkeypatch):
     monkeypatch.setattr(service, "DATA_DIR", tmp_path)
-    monkeypatch.setattr(service, "DATABASE_PATH", tmp_path / "library.sqlite3")
+    monkeypatch.setattr(db_module, "DATABASE_PATH", tmp_path / "library.sqlite3")
     document = DocumentResponse(
         id="test-statement", filename="test.pdf", size_bytes=10, status="parsed",
         created_at="2026-11-02T00:00:00Z", document_type="credit_card_statement",
     )
-    with service._database() as connection:
+    with db_module.database(write=True) as connection:
         connection.execute(
             "INSERT INTO documents (id, filename, size_bytes, status, created_at, document_type) "
             "VALUES (?, ?, ?, ?, ?, ?)",
@@ -59,7 +60,7 @@ def test_category_edit_persists_and_survives_reanalysis(statement):
         assert client.get("/api/bills/statements").json() == [response.json()]
 
     save_statement(document, original)
-    with service._database() as db:
+    with db_module.database(write=True) as db:
         row = db.execute(
             "SELECT category, category_overridden FROM credit_card_transactions WHERE document_id = ? AND row_index = 0",
             (document.id,),

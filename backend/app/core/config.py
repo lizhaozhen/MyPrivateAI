@@ -29,3 +29,8 @@ EMBEDDING_MODEL = os.getenv("MYPRIVATEAI_EMBEDDING_MODEL", "text-embedding-3-sma
 EMBEDDING_BASE_URL = os.getenv("MYPRIVATEAI_EMBEDDING_BASE_URL", LLM_BASE_URL).strip()
 SUPPORTED_EMBEDDING_PROVIDERS = {"openai", "ollama"}
 VECTOR_DIR = DATA_DIR / "vectors"
+
+DATABASE_URL = os.getenv("MYPRIVATEAI_DATABASE_URL", "").strip()
+PDF_STORAGE = os.getenv("MYPRIVATEAI_PDF_STORAGE", "local").strip().lower()
+BLOB_ACCOUNT_URL = os.getenv("MYPRIVATEAI_BLOB_ACCOUNT_URL", "").strip()
+BLOB_CONTAINER = os.getenv("MYPRIVATEAI_BLOB_CONTAINER", "documents").strip()

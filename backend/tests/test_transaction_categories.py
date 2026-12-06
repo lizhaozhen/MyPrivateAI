@@ -7,6 +7,7 @@ from app.ingestion.parser import ParsedPage
 from app.billing.schemas import AnalysisDraft, SavedStatement, TransactionDraft
 from app.billing.store import list_statements
 from app.billing.transaction_categories import categorize_saved_transactions
+from app.core import database as db_module
 from app.documents import service
 
 
@@ -45,8 +46,8 @@ def _analysis(row):
 
 def test_statement_list_leaves_legacy_json_as_is(tmp_path, monkeypatch):
     monkeypatch.setattr(service, "DATA_DIR", tmp_path)
-    monkeypatch.setattr(service, "DATABASE_PATH", tmp_path / "library.db")
-    with service._database() as db:
+    monkeypatch.setattr(db_module, "DATABASE_PATH", tmp_path / "library.db")
+    with db_module.database(write=True) as db:
         db.execute(
             "INSERT INTO documents VALUES (?, ?, ?, ?, ?, ?)",
             ("legacy", "legacy.pdf", 1000, "parsed", "2026-11-01", "credit_card_statement"),
@@ -63,7 +64,7 @@ def test_statement_list_leaves_legacy_json_as_is(tmp_path, monkeypatch):
     path.write_text(json.dumps(persisted))
     assert list_statements() == []
     assert json.loads(path.read_text()) == persisted
-    with service._database() as db:
+    with db_module.database(write=True) as db:
         assert db.execute("SELECT COUNT(*) FROM credit_card_statements").fetchone()[0] == 0
 
 

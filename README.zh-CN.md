@@ -21,7 +21,7 @@ docker compose up --build
 
 打开 [MyPrivateAI](http://127.0.0.1:5173/)，进入 **Documents**，上传可选中文字的信用卡 PDF。然后到 **Credit Cards** 打开保存的草稿，用 **Manage categories** 建立分类规则。公开演示使用虚构或脱敏 PDF。
 
-原始 PDF 和保存后的记录都在本地 Docker 数据卷。配置 OpenAI 时，后端会发送提取出的页面文字供模型分析。搜索索引和问答使用各自配置的模型服务。 [架构与数据流](docs/ARCHITECTURE_FLOW.zh-CN.md)
+默认情况下，原始 PDF 和保存后的记录都在本地 Docker 数据卷。配置 OpenAI 时，后端会发送提取出的页面文字供模型分析。搜索索引和问答使用各自配置的模型服务。 [架构与数据流](docs/ARCHITECTURE_FLOW.zh-CN.md)
 
 ## 文档
 
@@ -32,4 +32,4 @@ docker compose up --build
 | [开发者指南](docs/DEVELOPMENT.zh-CN.md) | 本地运行、Docker Watch、测试、CI 和故障排查 |
 | [开发优先级](docs/DEVELOPMENT_PLAN.zh-CN.md) | Credit Cards 打磨、评估和演示交付 |
 
-[将前端部署到 Azure](docs/AZURE_FRONTEND.zh-CN.md)
+[将前端部署到 Azure](docs/AZURE_FRONTEND.zh-CN.md) · [将后端部署到 Azure](docs/AZURE_BACKEND.zh-CN.md)

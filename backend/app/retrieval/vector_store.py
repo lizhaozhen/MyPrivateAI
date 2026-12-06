@@ -1,18 +1,16 @@
-"""OpenAI embeddings and a persistent local Chroma collection."""
+"""OpenAI embeddings and local Chroma or PostgreSQL vector search."""
 
 import logging
 import hashlib
-import sqlite3
-from contextlib import closing
 from threading import Lock
 from typing import Any, Dict, List
 
 from fastapi import HTTPException
 
-from app.core.config import (
-    DATABASE_PATH, EMBEDDING_MODEL, EMBEDDING_PROVIDER, VECTOR_DIR,
-)
+from app.core.config import EMBEDDING_MODEL, EMBEDDING_PROVIDER, VECTOR_DIR
+from app.core.database import DatabaseError, database, uses_postgres
 from app.providers.openai_api import create_embeddings
+from app.retrieval import postgres_vectors
 
 COLLECTION_NAME = f"doc_chunks_{EMBEDDING_PROVIDER}_" + hashlib.sha256(
     EMBEDDING_MODEL.encode()
@@ -44,26 +42,19 @@ def _collection() -> Any:
             raise HTTPException(status_code=503, detail="The local vector index is unavailable.") from error
 
 
-def _load_chunks(document_id: str) -> List[sqlite3.Row]:
-    if not DATABASE_PATH.exists():
-        raise HTTPException(status_code=404, detail="Document not found.")
-    with closing(sqlite3.connect(str(DATABASE_PATH))) as connection:
-        connection.row_factory = sqlite3.Row
-        return _fetch_chunks(connection, document_id)
-
-
-def _fetch_chunks(connection: sqlite3.Connection, document_id: str) -> List[sqlite3.Row]:
-    exists = connection.execute(
-        "SELECT 1 FROM documents WHERE id = ?", (document_id,)
-    ).fetchone()
-    if exists is None:
-        raise HTTPException(status_code=404, detail="Document not found.")
-    return connection.execute(
-        "SELECT c.chunk_index, c.page_number, c.start_offset, c.end_offset, c.text, d.filename "
-        "FROM document_chunks c JOIN documents d ON d.id = c.document_id "
-        "WHERE c.document_id = ? ORDER BY c.chunk_index",
-        (document_id,),
-    ).fetchall()
+def _load_chunks(document_id: str) -> list[dict]:
+    with database(snapshot=True) as connection:
+        exists = connection.execute(
+            "SELECT 1 FROM documents WHERE id = :id", {"id": document_id},
+        ).fetchone()
+        if exists is None:
+            raise HTTPException(status_code=404, detail="Document not found.")
+        rows = connection.execute("""
+            SELECT c.chunk_index, c.page_number, c.start_offset, c.end_offset, c.text, d.filename
+            FROM document_chunks c JOIN documents d ON d.id = c.document_id
+            WHERE c.document_id = :id ORDER BY c.chunk_index
+        """, {"id": document_id}).fetchall()
+    return [dict(row) for row in rows]
 
 
 def index_document(document_id: str) -> Dict[str, int]:
@@ -82,12 +73,23 @@ def index_document(document_id: str) -> Dict[str, int]:
 
 
 def _set_document_status(document_id: str, status: str) -> None:
-    with closing(sqlite3.connect(str(DATABASE_PATH))) as connection:
-        connection.execute("UPDATE documents SET status = ? WHERE id = ?", (status, document_id))
-        connection.commit()
+    with database(write=True) as connection:
+        connection.execute(
+            "UPDATE documents SET status = :status WHERE id = :id",
+            {"status": status, "id": document_id},
+        )
 
 
 def get_indexed_document_ids() -> set[str] | None:
+    if uses_postgres():
+        try:
+            return postgres_vectors.indexed_ids(COLLECTION_NAME)
+        except DatabaseError as error:
+            logger.warning(
+                "vector_index_open_failed",
+                extra={"event": "retrieval.index_unavailable", "error_type": type(error).__name__},
+            )
+            return None
     if not VECTOR_DIR.exists():
         return set()
     try:
@@ -100,9 +102,12 @@ def get_indexed_document_ids() -> set[str] | None:
     return {item["document_id"] for item in metadata if item and "document_id" in item}
 
 
-def _upsert_chunks(document_id: str, chunks: List[sqlite3.Row]) -> None:
+def _upsert_chunks(document_id: str, chunks: list[dict]) -> None:
     texts = [row["text"] for row in chunks]
     vectors = create_embeddings(texts)
+    if uses_postgres():
+        postgres_vectors.upsert(document_id, COLLECTION_NAME, chunks, vectors)
+        return
     collection = _collection()
     ids = [f"{document_id}:{row['chunk_index']}" for row in chunks]
     metadata = [
@@ -120,7 +125,7 @@ def _upsert_chunks(document_id: str, chunks: List[sqlite3.Row]) -> None:
 
 
 def delete_document_vectors(document_id: str) -> None:
-    if not VECTOR_DIR.exists():
+    if uses_postgres() or not VECTOR_DIR.exists():
         return
     collection = _collection()
     collection.delete(where={"document_id": document_id})
@@ -129,6 +134,10 @@ def delete_document_vectors(document_id: str) -> None:
 def search_chunks(query: str, limit: int = 5) -> List[Dict[str, Any]]:
     if not query.strip():
         raise HTTPException(status_code=422, detail="Query must not be empty.")
+    if uses_postgres():
+        if not postgres_vectors.indexed_ids(COLLECTION_NAME):
+            return []
+        return postgres_vectors.search(COLLECTION_NAME, create_embeddings([query])[0], limit)
     collection = _collection()
     if collection.count() == 0:
         return []

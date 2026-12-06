@@ -8,6 +8,11 @@ terraform {
   }
 
   required_providers {
+    azapi = {
+      source  = "Azure/azapi"
+      version = "~> 2.14.0"
+    }
+
     azurerm = {
       source  = "hashicorp/azurerm"
       version = "~> 4.66.0"
@@ -20,4 +25,9 @@ provider "azurerm" {
 
   subscription_id                 = var.subscription_id
   resource_provider_registrations = "none"
+}
+
+provider "azapi" {
+  subscription_id            = var.subscription_id
+  skip_provider_registration = true
 }

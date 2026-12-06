@@ -4,6 +4,8 @@
 
 前端使用 React、TypeScript 和 Next.js。Credit Cards 采用固定响应式布局，分类管理独立在 `/credit-cards/categories`。前端通过本地 `/api` 路由调用 FastAPI。Docker Compose 分别运行前后端，端口仅绑定本机回环地址。
 
+下图展示默认的本地模式。Azure 模式使用 Blob Storage 存 PDF，使用带 pgvector 的 PostgreSQL 保存业务数据和向量索引。[后端配置](AZURE_BACKEND.zh-CN.md)
+
 ```mermaid
 flowchart LR
     UI[文档和账单页面] --> API[FastAPI]
@@ -28,8 +30,8 @@ flowchart LR
 | --- | --- | --- |
 | PDF 分析 | `POST /api/documents/analyze`、`POST /api/documents/{id}/analyze` | 保存或复用 PDF，判断文件类型，从支持的文件提取交易草稿。识别为信用卡账单时自动保存草稿。 |
 | 账单 | `GET /api/bills/statements` | 读取草稿，并应用当前的分类清单和描述规则。 |
-| 分类编辑 | `GET /api/bills/categories`、`PUT /api/bills/categories`、`PATCH /api/bills/statements/{id}/transactions/{index}/category` | 分类定义和批量规则存入 SQLite，单笔修改存入交易记录。原始金额和描述保留。 |
-| 文档检索与问答 | `POST /api/documents/{id}/index`、`POST /api/search`、`POST /api/rag/query` | 将 SQLite 的文本切片向量化后写入 Chroma。问答检索相关片段，并在响应中附上原文页码。 |
+| 分类编辑 | `GET /api/bills/categories`、`PUT /api/bills/categories`、`PATCH /api/bills/statements/{id}/transactions/{index}/category` | 分类定义和批量规则存入配置的数据库，单笔修改存入交易记录。原始金额和描述保留。 |
+| 文档检索与问答 | `POST /api/documents/{id}/index`、`POST /api/search`、`POST /api/rag/query` | 本地使用 Chroma，PostgreSQL 模式使用 pgvector 对文本切片建立向量索引。问答检索相关片段，并在响应中附上原文页码。 |
 
 ## 存储与模型调用边界
 

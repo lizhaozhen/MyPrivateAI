@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from app.core import database as db_module
 from app.documents import service
 from app.ingestion.chunking import chunk_pages
 from app.ingestion.parser import ParsedPage, extract_pages
@@ -16,7 +17,7 @@ SAMPLE_PDF = Path(__file__).parent / "fixtures" / "example.pdf"
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(service, "DATA_DIR", tmp_path)
     monkeypatch.setattr(service, "DOCUMENTS_DIR", tmp_path / "documents")
-    monkeypatch.setattr(service, "DATABASE_PATH", tmp_path / "myprivateai.sqlite3")
+    monkeypatch.setattr(db_module, "DATABASE_PATH", tmp_path / "myprivateai.sqlite3")
     with TestClient(app) as test_client:
         yield test_client
 
@@ -47,7 +48,7 @@ def test_upload_parses_pdf_and_persists_chunks(client):
     document = response.json()
     assert document["status"] == "parsed"
     assert (service.DOCUMENTS_DIR / f"{document['id']}.pdf").exists()
-    with sqlite3.connect(service.DATABASE_PATH) as database:
+    with sqlite3.connect(db_module.DATABASE_PATH) as database:
         rows = database.execute(
             "SELECT page_number, text FROM document_chunks WHERE document_id = ?",
             (document["id"],),
@@ -57,7 +58,7 @@ def test_upload_parses_pdf_and_persists_chunks(client):
 
 
 def test_legacy_document_library_adds_type_column(client):
-    with sqlite3.connect(service.DATABASE_PATH) as database:
+    with sqlite3.connect(db_module.DATABASE_PATH) as database:
         database.execute(
             "CREATE TABLE documents (id TEXT PRIMARY KEY, filename TEXT, "
             "size_bytes INTEGER, status TEXT, created_at TEXT)"

@@ -1,25 +1,24 @@
-from pathlib import Path
-
 from fastapi import HTTPException
 
-from app.documents import service
+from app.core.database import database
 from app.documents.schemas import DocumentType
 
 
-def get_saved_pdf(document_id: str) -> tuple[dict[str, object], Path]:
-    with service._database() as connection:
+def get_document(document_id: str) -> dict[str, object]:
+    with database() as connection:
         row = connection.execute(
-            "SELECT * FROM documents WHERE id = ?", (document_id,)
+            "SELECT * FROM documents WHERE id = :id", {"id": document_id},
         ).fetchone()
     if row is None:
         raise HTTPException(status_code=404, detail="Document not found.")
-    return service._row_to_dict(row), service.DOCUMENTS_DIR / (row["id"] + ".pdf")
+    return dict(row)
 
 
 def set_document_type(document_id: str, document_type: DocumentType) -> None:
-    with service._database() as connection:
+    with database(write=True) as connection:
         result = connection.execute(
-            "UPDATE documents SET document_type = ? WHERE id = ?", (document_type, document_id)
+            "UPDATE documents SET document_type = :kind WHERE id = :id",
+            {"kind": document_type, "id": document_id},
         )
         if result.rowcount == 0:
             raise HTTPException(status_code=404, detail="Document not found.")

@@ -33,6 +33,14 @@ terraform -chdir=infra/azure-bootstrap apply
 
 ## 自动应用基础设施变更
 
-在 `main` 推送修改 `infra/azure-bootstrap/**`、`infra/azure-frontend/**` 或基础设施工作流的提交会运行前端 Terraform 工作流。前端尚未配置时，工作流会验证初始化配置。首次填写镜像变量后，也可以手动运行一次。Terraform 计划退出码为 2 时应用这份保存的计划，无变更时跳过 apply，出错时停止。首次部署后的镜像更新由独立的[前端工作流](AZURE_FRONTEND.zh-CN.md)处理。
+在 `main` 推送修改 `infra/azure-bootstrap/**`、`infra/azure-frontend/**` 或基础设施工作流的提交会运行共享的 Terraform 工作流。前端尚未配置时，工作流会验证初始化配置。首次填写镜像变量后，也可以手动运行一次。Terraform 计划退出码为 2 时应用这份保存的计划，无变更时跳过 apply，出错时停止。首次部署后的镜像更新由独立的[前端工作流](AZURE_FRONTEND.zh-CN.md)处理。
+
+基础设施和应用发布共用一个队列，避免镜像更新与 Terraform 同时修改应用。
+
+拉取请求的 CI 会分别用各自锁定的 provider schema 校验 bootstrap 和应用配置。
+
+## 启用后端 CD
+
+Azure 所有者可以在应用 bootstrap 时设置 `enable_backend = true`。启用后，基础设施身份可在现有资源组内为后端发布身份分配 Container Apps Contributor，并为后端发布和运行身份分配 Storage Blob Data Contributor。设置 `AZURE_BACKEND_IMAGE` 后，现有基础设施工作流会部署后端应用和存储。[后端部署步骤](AZURE_BACKEND.zh-CN.md)
 
 [Terraform 的 Azure Blob 状态后端](https://developer.hashicorp.com/terraform/language/backend/azurerm)

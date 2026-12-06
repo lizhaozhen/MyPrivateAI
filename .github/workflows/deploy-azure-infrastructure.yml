@@ -11,7 +11,7 @@ on:
 
 concurrency:
   group: azure-frontend
-  cancel-in-progress: false
+  queue: max
 
 jobs:
   deploy:
@@ -36,6 +36,8 @@ jobs:
       TF_VAR_subscription_id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       STATE_STORAGE_ACCOUNT: ${{ vars.AZURE_TFSTATE_STORAGE_ACCOUNT }}
       STATE_CONTAINER: ${{ vars.AZURE_TFSTATE_CONTAINER }}
+      TF_VAR_backend_model_enabled: ${{ vars.AZURE_BACKEND_MODEL_ENABLED || 'false' }}
+      BACKEND_IMAGE: ${{ vars.AZURE_BACKEND_IMAGE }}
       FRONTEND_IMAGE: ${{ vars.AZURE_FRONTEND_IMAGE }}
       GHCR_USERNAME: ${{ vars.AZURE_GHCR_USERNAME }}
       BACKEND_ORIGIN: ${{ vars.MYPRIVATEAI_API_PROXY_TARGET }}
@@ -53,23 +55,33 @@ jobs:
           terraform validate
           terraform workspace list
       - name: Validate the bootstrap configuration
-        if: env.FRONTEND_IMAGE == ''
+        if: env.FRONTEND_IMAGE == '' && env.BACKEND_IMAGE == ''
         run: |
           terraform -chdir=../azure-bootstrap init -backend=false -input=false
           terraform -chdir=../azure-bootstrap validate
       - name: Plan Azure changes
         id: plan
         run: |
-          if [ -z "$FRONTEND_IMAGE" ] && [ -z "$GHCR_USERNAME" ]; then
-            echo 'OIDC and Azure state are ready. Set the frontend image and GHCR username to deploy.' >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "$FRONTEND_IMAGE" ] && [ -z "$BACKEND_IMAGE" ]; then
+            echo 'OIDC and Azure state are ready. Set an initial app image and GHCR username to deploy.' >> "$GITHUB_STEP_SUMMARY"
             echo 'changes=false' >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if [ -z "$FRONTEND_IMAGE" ] || [ -z "$GHCR_USERNAME" ]; then
-            echo 'Set both AZURE_FRONTEND_IMAGE and AZURE_GHCR_USERNAME.' >&2
+          if [ -n "$BACKEND_IMAGE" ] && [ -z "$FRONTEND_IMAGE" ]; then
+            echo 'Keep AZURE_FRONTEND_IMAGE set when enabling the backend in the shared stack.' >&2
             exit 1
           fi
-          export TF_VAR_frontend_image="$FRONTEND_IMAGE" TF_VAR_ghcr_username="$GHCR_USERNAME"
+          if [ -z "$GHCR_USERNAME" ]; then
+            echo 'Set AZURE_GHCR_USERNAME for the configured images.' >&2
+            exit 1
+          fi
+          export TF_VAR_ghcr_username="$GHCR_USERNAME"
+          if [ -n "$FRONTEND_IMAGE" ]; then
+            export TF_VAR_frontend_image="$FRONTEND_IMAGE"
+          fi
+          if [ -n "$BACKEND_IMAGE" ]; then
+            export TF_VAR_backend_image="$BACKEND_IMAGE"
+          fi
           if [ -n "$BACKEND_ORIGIN" ]; then
             export TF_VAR_backend_origin="$BACKEND_ORIGIN"
           fi
@@ -92,6 +104,14 @@ jobs:
             --retry-delay 3 "$frontend_url" -o "$RUNNER_TEMP/myprivateai-home.html"
           grep -Fq 'MyPrivateAI' "$RUNNER_TEMP/myprivateai-home.html"
           printf 'Frontend URL: %s\n\nGitHub Actions variables\n\n' "$frontend_url" >> "$GITHUB_STEP_SUMMARY"
-          printf '\`\`\`json\n' >> "$GITHUB_STEP_SUMMARY"
+          printf '```json\n' >> "$GITHUB_STEP_SUMMARY"
           terraform output -json github_actions_variables >> "$GITHUB_STEP_SUMMARY"
-          printf '\n\`\`\`\n' >> "$GITHUB_STEP_SUMMARY"
+          printf '\n```\n' >> "$GITHUB_STEP_SUMMARY"
+      - name: Show backend Actions variables
+        if: env.BACKEND_IMAGE != ''
+        run: |
+          printf '\nBackend GitHub Actions variables\n\n' >> "$GITHUB_STEP_SUMMARY"
+          printf '```json\n' >> "$GITHUB_STEP_SUMMARY"
+          terraform output -json backend_actions_variables >> "$GITHUB_STEP_SUMMARY"
+          printf '\n```\n' >> "$GITHUB_STEP_SUMMARY"
+          printf 'Internal backend origin: %s\n' "$(terraform output -raw backend_internal_origin)" >> "$GITHUB_STEP_SUMMARY"

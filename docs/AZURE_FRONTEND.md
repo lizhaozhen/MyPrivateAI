@@ -25,8 +25,8 @@ docker run --rm -p 127.0.0.1:8080:8080 myprivateai-frontend
 
 Open [the frontend](http://127.0.0.1:8080/). On Azure, wake the app by opening its HTTPS URL, then use Portal **Console** or `az containerapp exec --name <app> --resource-group <group>` to inspect the running container.
 
-## Connect the backend later
+## Connect the backend
 
-Deploy FastAPI, the database, and PDF Blob Storage separately. The frontend-only deployment provides the workspace UI. Uploads, analysis, and statement data require the backend. Configure authenticated access before connecting an API with real statements.
+Follow the [backend deployment guide](AZURE_BACKEND.md) to set up FastAPI, PostgreSQL, and PDF Blob Storage. Configure authenticated access to the frontend before connecting it to the backend.
 
-Set the API origin in the GitHub repository variable `MYPRIVATEAI_API_PROXY_TARGET` for the build-time rewrites and in the Terraform variable `backend_origin` for server-side reads. Use a separate backend identity and vault to inject `MYPRIVATEAI_LLM_API_KEY` from Key Vault.
+Set the internal API origin in the GitHub repository variable `MYPRIVATEAI_API_PROXY_TARGET` for the build-time rewrites and in the Terraform variable `backend_origin` for server-side reads.

@@ -10,7 +10,7 @@ on:
 
 concurrency:
   group: azure-frontend
-  cancel-in-progress: false
+  queue: max
 
 jobs:
   release:
