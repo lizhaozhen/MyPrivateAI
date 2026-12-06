@@ -26,3 +26,11 @@ chroma/
 
 **/.next/
 **/next-env.d.ts
+
+# Azure frontend Terraform state
+/infra/azure-frontend/.terraform/
+/infra/azure-frontend/*.tfstate*
+/infra/azure-frontend/*.tfvars
+/infra/azure-frontend/*.tfvars.json
+/infra/azure-frontend/*.tfplan
+/infra/azure-frontend/crash*.log

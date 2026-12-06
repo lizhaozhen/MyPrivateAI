@@ -31,3 +31,5 @@ Original PDFs and saved records live in the local Docker volume. With OpenAI con
 | [PDF and Credit Cards implementation](docs/DOCUMENT_ANALYSIS.md) | Extraction, validation, editing and category rules |
 | [Developer guide](docs/DEVELOPMENT.md) | Native setup, Docker Watch, tests, CI and troubleshooting |
 | [Development priorities](docs/DEVELOPMENT_PLAN.md) | Credit Cards polish, evaluation and demo delivery |
+
+[Deploy the frontend to Azure](docs/AZURE_FRONTEND.md)

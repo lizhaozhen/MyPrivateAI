@@ -31,3 +31,5 @@ docker compose up --build
 | [PDF 与 Credit Cards 实现](docs/DOCUMENT_ANALYSIS.zh-CN.md) | 提取、校验、人工修改和分类规则 |
 | [开发者指南](docs/DEVELOPMENT.zh-CN.md) | 本地运行、Docker Watch、测试、CI 和故障排查 |
 | [开发优先级](docs/DEVELOPMENT_PLAN.zh-CN.md) | Credit Cards 打磨、评估和演示交付 |
+
+[将前端部署到 Azure](docs/AZURE_FRONTEND.zh-CN.md)
