@@ -1,11 +1,18 @@
 locals {
   backend_vault_url = "https://mpai-backend-kv-${substr(sha256(lower(var.subscription_id)), 0, 8)}.vault.azure.net"
-  backend_env = {
-    MYPRIVATEAI_PDF_STORAGE      = "azure"
-    MYPRIVATEAI_BLOB_ACCOUNT_URL = "https://${local.backend_storage_name}.blob.core.windows.net"
-    MYPRIVATEAI_BLOB_CONTAINER   = "documents"
-    AZURE_CLIENT_ID              = try(data.azurerm_user_assigned_identity.backend_runtime[0].client_id, "")
-  }
+  backend_env = merge({
+    MYPRIVATEAI_LLM_PROVIDER       = "openai"
+    MYPRIVATEAI_EMBEDDING_PROVIDER = "openai"
+    MYPRIVATEAI_PDF_STORAGE        = "azure"
+    MYPRIVATEAI_BLOB_ACCOUNT_URL   = "https://${local.backend_storage_name}.blob.core.windows.net"
+    MYPRIVATEAI_BLOB_CONTAINER     = "documents"
+    AZURE_CLIENT_ID                = try(data.azurerm_user_assigned_identity.backend_runtime[0].client_id, "")
+    }, {
+    for name, model in {
+      MYPRIVATEAI_LLM_MODEL       = var.backend_llm_model
+      MYPRIVATEAI_EMBEDDING_MODEL = var.backend_embedding_model
+    } : name => trimspace(model) if trimspace(model) != ""
+  })
   backend_secrets = merge({
     MYPRIVATEAI_DATABASE_URL = "database-url"
     }, var.backend_model_enabled ? {

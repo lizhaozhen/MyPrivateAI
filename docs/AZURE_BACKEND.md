@@ -23,11 +23,23 @@ Open a pull request and wait for CI to pass. CI exercises SQLite and a disposabl
 
 1. Apply the [infrastructure bootstrap](AZURE_INFRASTRUCTURE_CD.md) with `enable_backend = true` in the local bootstrap variables. This creates separate backend deploy and runtime identities and a backend Key Vault. Find the vault name with `terraform -chdir=infra/azure-bootstrap output -raw backend_key_vault_name`.
 2. Create or select an Azure Database for PostgreSQL Flexible Server. Create an application database and a dedicated login with permission to create tables in its schema. Allowlist `vector` in the server parameter `azure.extensions`, then run `CREATE EXTENSION IF NOT EXISTS vector;` in the application database as an administrator. Keep network access limited to the app's outbound IPs in the existing Container Apps environment and any addresses needed for administration. The Container App ARM property `properties.outboundIpAddresses` lists the app's egress IPs. Verify the backend's list after creation and update the firewall if the addresses change. [Enable pgvector on Azure](https://learn.microsoft.com/en-us/azure/postgresql/extensions/how-to-use-pgvector) · [Azure Container Apps networking](https://learn.microsoft.com/en-us/azure/container-apps/networking)
-3. In the backend Key Vault, set `database-url` to the application's PostgreSQL URL and `ghcr-pull-token` to a classic PAT with `read:packages` for the account configured in `AZURE_GHCR_USERNAME`. That account needs read access to the backend GHCR package. Use TLS hostname verification for the PostgreSQL URL, for example `postgresql://USER:PASSWORD@SERVER.postgres.database.azure.com:5432/DATABASE?sslmode=verify-full&sslrootcert=/etc/ssl/certs/ca-certificates.crt`. Percent-encode special characters in the username and password. For model access, set `llm-api-key` in the same vault and set the nonsecret Actions variable `AZURE_BACKEND_MODEL_ENABLED` to `true`. [Azure PostgreSQL TLS configuration](https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/how-to-connect-tls-ssl)
+3. In the backend Key Vault, set `database-url` to the application's PostgreSQL URL and `ghcr-pull-token` to a classic PAT with `read:packages` for the account configured in `AZURE_GHCR_USERNAME`. That account needs read access to the backend GHCR package. Use TLS hostname verification for the PostgreSQL URL, for example `postgresql://USER:PASSWORD@SERVER.postgres.database.azure.com:5432/DATABASE?sslmode=verify-full&sslrootcert=/etc/ssl/certs/ca-certificates.crt`. Percent-encode special characters in the username and password. [Azure PostgreSQL TLS configuration](https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/how-to-connect-tls-ssl)
 4. On GitHub, run **Deploy Azure backend** on `main` with `AZURE_BACKEND_APP` unset to build, test and publish the initial backend image. Copy the digest reference in the run summary into the repository Actions variable `AZURE_BACKEND_IMAGE`. Keep the existing `AZURE_FRONTEND_IMAGE` and `AZURE_GHCR_USERNAME` configured.
 5. Run **Deploy Azure infrastructure** on `main`. Terraform creates the internal backend Container App in the existing environment, a Storage Account with private `documents` and `build-sources` containers, and the required scoped role assignments. Allow time for Azure RBAC to propagate. Add the four backend Actions variables printed in the run summary. Then run **Deploy Azure backend** again on `main` to archive the Dockerfile and verify the configured deployment.
 
 The backend uses one Consumption replica with 0.5 vCPU and 1 GiB RAM. Keep the origin internal. Connecting a public frontend proxy makes the backend routes reachable through that proxy. Configure authenticated access to the frontend before setting `MYPRIVATEAI_API_PROXY_TARGET` to the internal origin.
+
+## Configure production OpenAI
+
+Set the nonsecret values in GitHub **Settings → Secrets and variables → Actions → Variables**.
+
+| Variable | Value |
+| --- | --- |
+| `AZURE_BACKEND_LLM_MODEL` | `gpt-6-luna` for analysis and answer generation |
+| `AZURE_BACKEND_EMBEDDING_MODEL` | `text-embedding-3-small` for document indexing and search |
+| `AZURE_BACKEND_MODEL_ENABLED` | Set to `true` after saving `llm-api-key` in the backend Key Vault |
+
+An empty model variable uses the backend image default. Create `llm-api-key` directly in the backend Key Vault with the production OpenAI API key. Terraform injects the reference as `MYPRIVATEAI_LLM_API_KEY`, and the Container App resolves it with its runtime identity. Run **Deploy Azure infrastructure** on `main` after saving the variables. Once deployed, call `GET /api/health` internally to check `model_provider` and `model_configuration_complete`. Use a synthetic PDF to verify the model call. [OpenAI model catalog](https://developers.openai.com/api/docs/models)
 
 ## Subsequent releases
 
