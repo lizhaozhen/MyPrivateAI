@@ -12,7 +12,7 @@
 
 1. 用 Azure CLI 登录并选择订阅。按需注册 `Microsoft.App`、`Microsoft.KeyVault` 和 `Microsoft.ManagedIdentity`。执行 Terraform 的账户需要有创建资源和分配 Azure 角色的权限。
 2. 在 `infra/azure-frontend` 创建 `terraform.tfvars`，填写 `subscription_id`、全局唯一的 `key_vault_name`，以及 GitHub OIDC 的 `github_oidc_subject = "repo:lizhaozhen@3349789/MyPrivateAI@1473828595:ref:refs/heads/main"`。这个仓库使用 GitHub 的[固定 ID 格式](https://docs.github.com/en/actions/reference/security/oidc#immutable-subject-claims)。部署其他仓库时，填写 GitHub 为该仓库 `main` 分支签发的完整 subject。运行 `terraform init`、`terraform plan` 和 `terraform apply`，创建环境、Key Vault 和身份。Terraform 本地状态文件保存在版本控制之外。
-3. 把工作流放到 GitHub 的 `main` 分支，保持仓库 Actions 变量 `AZURE_FRONTEND_APP` 未设置，手动运行 **Deploy Azure frontend**。工作流构建、检查并发布私有 GHCR 镜像。从运行摘要复制带摘要的镜像地址。
+3. 把工作流放到 GitHub 的 `main` 分支，保持仓库 Actions 变量 `AZURE_FRONTEND_APP` 未设置，手动运行 **Deploy Azure frontend**。工作流构建镜像，等容器首页可访问后将镜像发布到私有 GHCR。从运行摘要复制带摘要的镜像地址。
 4. 用有权读取镜像的 GitHub 账户创建带 `read:packages` 权限的经典个人访问令牌。在 Azure 门户把令牌值直接写入 Key Vault 的 `ghcr-pull-token`。在 `terraform.tfvars` 中将该 GitHub 用户名填入 `ghcr_username`，将镜像地址填入 `frontend_image`。再次运行 `terraform plan` 和 `terraform apply`。
 5. 运行 `terraform output -json github_actions_variables`，将五个输出填为 GitHub 仓库的 Actions 变量。再次运行工作流，或合并前端改动到 `main`。GitHub 通过 OIDC 登录 Azure，按镜像摘要部署，等新版本就绪并验证 HTTPS 首页。网址可以从运行摘要或 `terraform output -raw frontend_url` 获取。
 

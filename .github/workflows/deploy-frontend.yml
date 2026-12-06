@@ -43,7 +43,7 @@ jobs:
           container="$(docker run -d -p 127.0.0.1:8080:8080 "$FRONTEND_IMAGE")"
           trap 'docker logs "$container"; docker rm -f "$container"' EXIT
           curl --fail --silent --show-error --max-time 10 --retry 15 \
-            --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/ -o /tmp/myprivateai-home
+            --retry-delay 2 --retry-all-errors http://127.0.0.1:8080/ -o /tmp/myprivateai-home
           grep -Fq 'MyPrivateAI' /tmp/myprivateai-home
       - name: Publish private image
         id: image
