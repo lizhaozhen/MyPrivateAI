@@ -37,6 +37,8 @@ On `main`, a push that changes `infra/azure-bootstrap/**`, `infra/azure-frontend
 
 Infrastructure and app releases share a deployment queue so that image updates and Terraform changes run one at a time.
 
+Pull request CI validates the bootstrap and application stacks independently against their pinned provider schemas.
+
 ## Enable backend delivery
 
 The Azure owner can opt in with `enable_backend = true` when applying bootstrap. In that configuration the infrastructure identity can assign Container Apps Contributor to the separate backend delivery identity, and Storage Blob Data Contributor to the backend delivery and runtime identities within the existing resource group. Setting `AZURE_BACKEND_IMAGE` adds the backend app and storage to the shared infrastructure workflow. [Backend deployment steps](AZURE_BACKEND.md)

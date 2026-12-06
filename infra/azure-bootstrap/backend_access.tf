@@ -84,7 +84,7 @@ resource "azapi_resource" "backend_vault" {
 resource "azapi_resource" "backend_permissions" {
   for_each = local.backend_enabled ? toset(keys(local.backend_permissions)) : toset([])
 
-  type      = "Microsoft.Authorization/roleAssignments@2022-01-01"
+  type      = "Microsoft.Authorization/roleAssignments@2022-04-01"
   parent_id = local.backend_permissions[each.key].scope
   name      = uuidv5("url", "${local.backend_permissions[each.key].scope}/${local.backend_permissions[each.key].principal}/${local.backend_permissions[each.key].role}")
 

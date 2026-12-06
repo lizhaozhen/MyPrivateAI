@@ -37,6 +37,8 @@ terraform -chdir=infra/azure-bootstrap apply
 
 基础设施和应用发布共用一个队列，避免镜像更新与 Terraform 同时修改应用。
 
+拉取请求的 CI 会分别用各自锁定的 provider schema 校验 bootstrap 和应用配置。
+
 ## 启用后端 CD
 
 Azure 所有者可以在应用 bootstrap 时设置 `enable_backend = true`。启用后，基础设施身份可在现有资源组内为后端发布身份分配 Container Apps Contributor，并为后端发布和运行身份分配 Storage Blob Data Contributor。设置 `AZURE_BACKEND_IMAGE` 后，现有基础设施工作流会部署后端应用和存储。[后端部署步骤](AZURE_BACKEND.zh-CN.md)
