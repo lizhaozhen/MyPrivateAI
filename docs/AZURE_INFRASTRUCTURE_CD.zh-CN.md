@@ -27,12 +27,12 @@ terraform -chdir=infra/azure-bootstrap plan
 terraform -chdir=infra/azure-bootstrap apply
 ```
 
-基础设施身份能写入 `tfstate`，也能管理专用的前端资源组。它只能把 **Container Apps Contributor** 角色分配给独立的前端发布身份。初始化资源组保存托管身份和私有镜像仓库用的 Key Vault。容器托管身份可以读取这个保管库，Azure Owner 在这里存放镜像读取令牌。
+基础设施身份能写入 `tfstate`，也能管理专用的前端资源组。它只能把 **Container Apps Contributor** 角色分配给独立的前端发布身份。初始化资源组保存托管身份和采用 RBAC 的私有镜像 Key Vault。容器托管身份可以读取这个保管库，Azure Owner 在这里存放镜像读取令牌。
 
 用 `terraform -chdir=infra/azure-bootstrap output github_infrastructure_variables` 获取 GitHub 仓库的 Actions **Variables**。工作流靠这些标识符通过 OIDC 连接 Azure Blob 状态后端。初次运行时，若镜像变量留空，工作流会检查状态连接和 Terraform 配置。Terraform 使用仓库锁定的 provider 版本，Linux runner 所需的校验值会记录在 runner 上。
 
 ## 自动应用基础设施变更
 
-在 `main` 推送修改 `infra/azure-frontend/**` 或基础设施工作流的提交会运行 Terraform。首次填写镜像变量后，也可以手动运行一次。Terraform 计划退出码为 2 时应用这份保存的计划，无变更时跳过 apply，出错时停止。首次部署后的镜像更新由独立的[前端工作流](AZURE_FRONTEND.zh-CN.md)处理。
+在 `main` 推送修改 `infra/azure-bootstrap/**`、`infra/azure-frontend/**` 或基础设施工作流的提交会运行前端 Terraform 工作流。前端尚未配置时，工作流会验证初始化配置。首次填写镜像变量后，也可以手动运行一次。Terraform 计划退出码为 2 时应用这份保存的计划，无变更时跳过 apply，出错时停止。首次部署后的镜像更新由独立的[前端工作流](AZURE_FRONTEND.zh-CN.md)处理。
 
 [Terraform 的 Azure Blob 状态后端](https://developer.hashicorp.com/terraform/language/backend/azurerm)

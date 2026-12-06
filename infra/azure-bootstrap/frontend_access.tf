@@ -73,6 +73,7 @@ resource "azapi_resource" "frontend_vault" {
 
   body = {
     properties = {
+      accessPolicies          = []
       tenantId                = data.azapi_client_config.owner.tenant_id
       sku                     = { family = "A", name = "standard" }
       enableRbacAuthorization = true

@@ -5,6 +5,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'infra/azure-bootstrap/**'
       - 'infra/azure-frontend/**'
       - '.github/workflows/deploy-azure-infrastructure.yml'
 

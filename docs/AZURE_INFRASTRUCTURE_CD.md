@@ -27,12 +27,12 @@ terraform -chdir=infra/azure-bootstrap plan
 terraform -chdir=infra/azure-bootstrap apply
 ```
 
-The infrastructure identity writes Terraform state in `tfstate` and manages the dedicated frontend resource group. Its role delegation is restricted to assigning **Container Apps Contributor** to the separate frontend delivery identity. The bootstrap resource group keeps the managed identities and the Key Vault for the private registry. The identity assigned to the container reads from that vault, and the Azure owner stores the registry token there.
+The infrastructure identity writes Terraform state in `tfstate` and manages the dedicated frontend resource group. Its role delegation is restricted to assigning **Container Apps Contributor** to the separate frontend delivery identity. The bootstrap resource group keeps the managed identities and the RBAC-enabled Key Vault for the private registry. The identity assigned to the container reads from that vault, and the Azure owner stores the registry token there.
 
 Use `terraform -chdir=infra/azure-bootstrap output github_infrastructure_variables` for the GitHub repository's Actions **Variables**. These identifiers let the workflow connect to the Azure Blob backend with OIDC. Its first run checks state and configuration while the frontend image variables are empty. Terraform uses the checked-in provider versions and records any runner-specific checksum locally on the Linux runner.
 
 ## Automatic infrastructure changes
 
-On `main`, a push that changes `infra/azure-frontend/**` or the infrastructure workflow runs Terraform. A manual run is also available for the first deployment after saving the image variables. Terraform applies its saved plan when the detailed exit code is 2, skips apply on a no-change result, and stops on errors. The frontend app's separate [delivery workflow](AZURE_FRONTEND.md) handles new image versions after the first deployment.
+On `main`, a push that changes `infra/azure-bootstrap/**`, `infra/azure-frontend/**`, or the infrastructure workflow runs the frontend Terraform workflow. The workflow validates bootstrap changes before the frontend is configured. A manual run is also available for the first deployment after saving the image variables. Terraform applies its saved plan when the detailed exit code is 2, skips apply on a no-change result, and stops on errors. The frontend app's separate [delivery workflow](AZURE_FRONTEND.md) handles new image versions after the first deployment.
 
 [Terraform state backend for Azure Blob Storage](https://developer.hashicorp.com/terraform/language/backend/azurerm)
