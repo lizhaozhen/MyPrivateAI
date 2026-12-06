@@ -6,3 +6,6 @@ pymupdf
 chromadb
 httpx
 tzdata
+psycopg[binary]>=3,<4
+azure-identity>=1,<2
+azure-storage-blob>=12,<13

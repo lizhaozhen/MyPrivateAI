@@ -26,7 +26,7 @@ npm run dev
 
 在后端目录运行 `python -m pytest -q`，在前端目录运行 `npm run build`。界面改动要从应用正常入口走一遍对应流程。对应的中英文文档在同一次改动里同步更新。
 
-[GitHub Actions](../.github/workflows/ci.yml) 在推送或提交拉取请求时运行检查并构建 Docker 镜像。自动部署和镜像发布待实现。测试使用虚构 PDF 和模拟模型响应。真实模型的准确率需要单独评估。
+[GitHub Actions](../.github/workflows/ci.yml) 在推送或提交拉取请求时运行检查并构建 Docker 镜像。[前端](AZURE_FRONTEND.zh-CN.md)和[后端](AZURE_BACKEND.zh-CN.md)分别通过各自的工作流发布镜像和部署到 Azure。测试使用虚构 PDF 和模拟模型响应。真实模型的准确率需要单独评估。
 
 ## 故障排查
 

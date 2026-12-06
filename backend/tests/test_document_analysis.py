@@ -5,6 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.billing import extraction, upload
+from app.core import database as db_module
 from app.documents import service
 from app.main import app
 
@@ -15,7 +16,7 @@ ROW = "28 Nov 2026  HARBOUR INTERNET  79.00"
 def isolated_library(tmp_path, monkeypatch):
     monkeypatch.setattr(service, "DATA_DIR", tmp_path)
     monkeypatch.setattr(service, "DOCUMENTS_DIR", tmp_path / "documents")
-    monkeypatch.setattr(service, "DATABASE_PATH", tmp_path / "myprivateai.sqlite3")
+    monkeypatch.setattr(db_module, "DATABASE_PATH", tmp_path / "myprivateai.sqlite3")
     monkeypatch.setattr(service, "get_indexed_document_ids", lambda: set())
     monkeypatch.setattr(upload, "LLM_PROVIDER", "openai")
 
@@ -183,13 +184,13 @@ def test_analyse_saves_updates_and_cascades_on_document_delete(monkeypatch):
         statement, = client.get("/api/bills/statements").json()
         assert statement["analysis"] == analysed["analysis"]
         assert statement["analysis"]["summary"]["closing_balance_cents"] == 8900
-        with service._database() as db:
+        with db_module.database(write=True) as db:
             assert db.execute("SELECT COUNT(*) FROM credit_card_transactions").fetchone()[0] == 1
         assert not (service.DATA_DIR / "finance" / "statements").exists()
 
         monkeypatch.setattr(service, "delete_document_vectors", lambda _: None)
         assert client.delete(f"/api/documents/{document_id}").status_code == 204
         assert client.get("/api/bills/statements").json() == []
-    with service._database() as db:
+    with db_module.database(write=True) as db:
         assert db.execute("SELECT COUNT(*) FROM credit_card_statements").fetchone()[0] == 0
         assert db.execute("SELECT COUNT(*) FROM credit_card_transactions").fetchone()[0] == 0

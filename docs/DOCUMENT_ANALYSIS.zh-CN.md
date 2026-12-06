@@ -12,7 +12,7 @@
 | 校验与保存 | [分析与对账](../backend/app/billing/extraction.py) · [账单存储](../backend/app/billing/store.py) | 后端校验模型输出格式，核对每笔摘录是否出现在原页。有期初和期末余额时，计算「期末余额 −（期初余额＋交易净额）」。识别出的信用卡账单自动保存为待核对草稿，同一文档再次分析会更新原记录。 |
 | 展示 | [Documents 预览](../frontend/src/DocumentAnalysisPreview.tsx) · [Credit Cards 看板](../frontend/src/BillingDashboard.tsx) | Documents 显示本次分析，Credit Cards 通过 `GET /api/bills/statements` 加载已保存的信用卡账单，展示余额、到期日、消费分类汇总和明细。 |
 
-Docker 中，PDF 放在 `/data/documents/<document_id>.pdf`，文件类型和索引状态保存在 `/data/myprivateai.sqlite3`，信用卡账单草稿和交易分别存在同一个 SQLite 文件的 `credit_card_statements` 和 `credit_card_transactions` 表。Credit Cards 直接从 SQLite 读取账单。已有的旧文件 `/data/finance/statements/<document_id>.json` 保留到对应文档被删除为止。删除文档时，账单和交易记录由数据库级联删除。分析失败时，已保存的 PDF 仍在 Documents，界面显示失败原因。当前支持带可选中文字的 PDF，扫描件需要另外接入 OCR。使用 OpenAI 时，分析接口将相关页面的提取文字发送给配置的模型。
+默认 Docker 存储下，PDF 放在 `/data/documents/<document_id>.pdf`，文件类型和索引状态保存在 `/data/myprivateai.sqlite3`，信用卡账单草稿和交易分别存在同一个 SQLite 文件的 `credit_card_statements` 和 `credit_card_transactions` 表。配置 Azure 存储后，Blob Storage 保存 PDF，PostgreSQL 保存相同的账单和交易表。已有的旧文件 `/data/finance/statements/<document_id>.json` 保留到对应文档被删除为止。删除文档时，账单和交易记录由数据库级联删除。分析失败时，已保存的 PDF 仍在 Documents，界面显示失败原因。当前支持带可选中文字的 PDF，扫描件需要另外接入 OCR。使用 OpenAI 时，分析接口将相关页面的提取文字发送给配置的模型。 [后端配置](AZURE_BACKEND.zh-CN.md)
 
 现有[接口测试](../backend/tests/test_document_analysis.py)使用虚构 PDF 和模拟模型响应，覆盖分析、原文匹配、对账差额、文件类型持久化、Credit Cards 落盘与读回，以及重复分析更新同一份记录。对账差额为零只说明总额吻合，逐笔准确性仍需和 PDF 核对。
 
@@ -33,7 +33,7 @@ Docker 中，PDF 放在 `/data/documents/<document_id>.pdf`，文件类型和索
 | 购物 | 衣服、电子产品和能明确识别的日用零售商品 |
 | 其他 | 无法辨认用途或不属于上述分类的消费 |
 
-新分析的分类与交易一起写入 SQLite。Credit Cards 用一张表显示日期、描述、分类和金额。**By category** 在同一张表里加分组标题，每组末尾显示 Total。小计按该组交易的有符号整数分加总，退款冲减对应小计。**By time** 按日期倒序。切换视图时，`/credit-cards` 的 URL 会记录视图和选中的账单，刷新后会恢复两者。独立的 Purchases by category 概览统计消费。退款和还款也显示在交易明细里。读取旧账单时会将已有分类合并到新分类，缺少分类的旧交易用本地规则补算。想让 AI 重新判断已有账单，可以在 Documents 对原文件点 **Analyse**。
+新分析的分类与交易一起写入配置的数据库。Credit Cards 用一张表显示日期、描述、分类和金额。**By category** 在同一张表里加分组标题，每组末尾显示 Total。小计按该组交易的有符号整数分加总，退款冲减对应小计。**By time** 按日期倒序。切换视图时，`/credit-cards` 的 URL 会记录视图和选中的账单，刷新后会恢复两者。独立的 Purchases by category 概览统计消费。退款和还款也显示在交易明细里。读取旧账单时会将已有分类合并到新分类，缺少分类的旧交易用本地规则补算。想让 AI 重新判断已有账单，可以在 Documents 对原文件点 **Analyse**。
 
 [分类测试](../backend/tests/test_transaction_categories.py)验证 AI 收到分类清单、返回类别的校验、旧账单文件保留，以及分类前后的金额和对账差额一致。
 
@@ -43,7 +43,7 @@ Credit Cards 的交易明细在 **By time** 和 **By category** 都可用下拉�
 
 ### 分类管理和描述规则
 
-Credit Cards 用固定响应式布局显示账单摘要、消费分类小计和交易明细。点 **Manage categories** 会打开独立页面 `/credit-cards/categories`，点 **Back to statements** 返回。初始分类来自后端默认 JSON，用户保存过的分类清单和描述规则存入本地 SQLite 的 `billing_categories` 表。分类使用固定 ID，改名不会改变 ID。可新增、改名或删除分类，Others 作为兜底分类保留。删除分类后，仍在该分类下且未移走的交易显示为 Others。
+Credit Cards 用固定响应式布局显示账单摘要、消费分类小计和交易明细。点 **Manage categories** 会打开独立页面 `/credit-cards/categories`，点 **Back to statements** 返回。初始分类来自后端默认 JSON，用户保存过的分类清单和描述规则存入 `billing_categories` 表。分类使用固定 ID，改名不会改变 ID。可新增、改名或删除分类，Others 作为兜底分类保留。删除分类后，仍在该分类下且未移走的交易显示为 Others。
 
 把描述拖到另一分类，或用描述旁的下拉框选择目标，再点 **Apply changes**。一次操作会更新所有已保存账单里描述相同的消费和退款，包括之前的单笔分类。匹配忽略大小写和多余空格。以前被分到不同类别的同一描述会出现在 **Mixed categories**，等用户决定是否统一。之后的新账单仍使用 AI 提取和建议分类，AI 收到用户当前的分类清单，匹配的描述规则会覆盖 AI 建议。批量应用后再单独编辑某笔交易，新的单笔分类保留。
 

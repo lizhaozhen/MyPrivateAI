@@ -1,0 +1,36 @@
+# Backend storage and Azure delivery
+
+[简体中文](AZURE_BACKEND.zh-CN.md)
+
+## Choose storage and database independently
+
+| Setting | Local default | Azure |
+| --- | --- | --- |
+| `MYPRIVATEAI_PDF_STORAGE` | `local`, PDFs under `MYPRIVATEAI_DATA_DIR/documents` | `azure`, with `MYPRIVATEAI_BLOB_ACCOUNT_URL` and `MYPRIVATEAI_BLOB_CONTAINER` |
+| `MYPRIVATEAI_DATABASE_URL` | Empty, using SQLite for documents and bills and Chroma for embeddings | A PostgreSQL connection URL, using Azure Database for PostgreSQL Flexible Server with pgvector |
+
+Set the options in the backend environment and restart the app. Docker Compose forwards them, as shown in [the example configuration](../.env.example). For native development with Azure Blob, sign in with `az login` using an identity with **Storage Blob Data Contributor** on the documents container. Container Apps uses its assigned managed identity. Compose can use an Azure service principal through the SDK environment variables shown in the example.
+
+In FastAPI, `Depends(get_pdf_storage)` fills the storage parameter on document routes. The factory selects an implementation of the `PdfStorage` protocol. This is the equivalent of injecting an interface into a C# endpoint. FastAPI tests can swap the factory via `app.dependency_overrides`. Repository functions use the shared `database()` transaction context, which selects SQLite or psycopg from the configured URL.
+
+Uploads always parse a temporary PDF. Reanalysis reads the original from the selected store. PostgreSQL persists document metadata, text chunks, statements, categories, and embeddings. Switching providers opens the configured stores. Existing records require a separate migration, with PDFs and database records moved together. Reindex documents after changing embedding providers or migrating an existing Chroma library to PostgreSQL.
+
+## Verify the pull request
+
+Open a pull request and wait for CI to pass. CI exercises SQLite and a disposable pgvector database, builds the Docker images, and validates both Terraform stacks with the remote state backend disabled.
+
+## First Azure deployment
+
+1. Apply the [infrastructure bootstrap](AZURE_INFRASTRUCTURE_CD.md) with `enable_backend = true` in the local bootstrap variables. This creates separate backend deploy and runtime identities and a backend Key Vault. Find the vault name with `terraform -chdir=infra/azure-bootstrap output -raw backend_key_vault_name`.
+2. Create or select an Azure Database for PostgreSQL Flexible Server. Create an application database and a dedicated login with permission to create tables in its schema. Allowlist `vector` in the server parameter `azure.extensions`, then run `CREATE EXTENSION IF NOT EXISTS vector;` in the application database as an administrator. Keep network access limited to the app's outbound IPs in the existing Container Apps environment and any addresses needed for administration. The Container App ARM property `properties.outboundIpAddresses` lists the app's egress IPs. Verify the backend's list after creation and update the firewall if the addresses change. [Enable pgvector on Azure](https://learn.microsoft.com/en-us/azure/postgresql/extensions/how-to-use-pgvector) · [Azure Container Apps networking](https://learn.microsoft.com/en-us/azure/container-apps/networking)
+3. In the backend Key Vault, set `database-url` to the application's PostgreSQL URL and `ghcr-pull-token` to a classic PAT with `read:packages` for the account configured in `AZURE_GHCR_USERNAME`. That account needs read access to the backend GHCR package. Use TLS hostname verification for the PostgreSQL URL, for example `postgresql://USER:PASSWORD@SERVER.postgres.database.azure.com:5432/DATABASE?sslmode=verify-full&sslrootcert=/etc/ssl/certs/ca-certificates.crt`. Percent-encode special characters in the username and password. For model access, set `llm-api-key` in the same vault and set the nonsecret Actions variable `AZURE_BACKEND_MODEL_ENABLED` to `true`. [Azure PostgreSQL TLS configuration](https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/how-to-connect-tls-ssl)
+4. On GitHub, run **Deploy Azure backend** on `main` with `AZURE_BACKEND_APP` unset to build, test and publish the initial backend image. Copy the digest reference in the run summary into the repository Actions variable `AZURE_BACKEND_IMAGE`. Keep the existing `AZURE_FRONTEND_IMAGE` and `AZURE_GHCR_USERNAME` configured.
+5. Run **Deploy Azure infrastructure** on `main`. Terraform creates the internal backend Container App in the existing environment, a Storage Account with private `documents` and `build-sources` containers, and the required scoped role assignments. Allow time for Azure RBAC to propagate. Add the four backend Actions variables printed in the run summary. Then run **Deploy Azure backend** again on `main` to archive the Dockerfile and verify the configured deployment.
+
+The backend uses one Consumption replica with 0.5 vCPU and 1 GiB RAM. Keep the origin internal. Connecting a public frontend proxy makes the backend routes reachable through that proxy. Configure authenticated access to the frontend before setting `MYPRIVATEAI_API_PROXY_TARGET` to the internal origin.
+
+## Subsequent releases
+
+Changes to `backend/**`, the root Docker build ignore file, or either backend workflow on `main` trigger backend CD. It runs the tests with a disposable pgvector database and a test double for the Blob client, smoke-tests upload and deletion in the Docker image, and publishes the private image to GHCR. GitHub Actions then uses Azure OIDC to upload `backend/Dockerfile` to `build-sources/backend/<commit>/Dockerfile` and deploy the image by digest. The runtime identity can access the documents container. The delivery identity can access the build-sources container and update the backend app.
+
+The revision must pass `GET /api/ready`, which checks database and PDF storage access. `GET /api/health` reports app and model configuration. Terraform owns deployment configuration, while the backend delivery workflow updates the image.

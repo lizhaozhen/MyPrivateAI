@@ -1,7 +1,4 @@
-import sqlite3
 from collections import Counter
-from collections.abc import Iterator
-from contextlib import contextmanager
 
 from fastapi import HTTPException
 
@@ -10,23 +7,17 @@ from app.billing.category_settings import CategorySettings, read_settings
 from app.billing.schemas import (
     AnalysisDraft, SavedStatement, TransactionCategoryUpdate, TransactionIdentity,
 )
-from app.billing.statement_repository import ensure_tables, read_statement, write_statement
+from app.billing.statement_repository import read_statement, write_statement
+from app.core.database import database, for_update
 from app.billing.transaction_categories import categorize_saved_transactions
 from app.documents import service
 from app.documents.schemas import DocumentResponse
 
 
-@contextmanager
-def _statement_database() -> Iterator[sqlite3.Connection]:
-    with service._database() as connection:
-        connection.execute("BEGIN IMMEDIATE")
-        ensure_tables(connection)
-        yield connection
-
-
 def save_statement(document: DocumentResponse, analysis: AnalysisDraft) -> AnalysisDraft:
-    with _statement_database() as connection:
-        if connection.execute("SELECT 1 FROM documents WHERE id = ?", (document.id,)).fetchone() is None:
+    with database(write=True) as connection:
+        query = for_update(connection, "SELECT 1 FROM documents WHERE id = :id")
+        if connection.execute(query, {"id": document.id}).fetchone() is None:
             raise HTTPException(404, "Document not found.")
         previous = read_statement(connection, document.id)
         statement = SavedStatement(
@@ -39,9 +30,7 @@ def save_statement(document: DocumentResponse, analysis: AnalysisDraft) -> Analy
 
 
 def list_statements() -> list[SavedStatement]:
-    with service._database() as connection:
-        ensure_tables(connection)
-        connection.execute("BEGIN")
+    with database(snapshot=True) as connection:
         settings = read_settings(connection)
         documents = connection.execute(
             """SELECT d.id FROM documents d JOIN credit_card_statements s ON s.document_id = d.id
@@ -82,15 +71,13 @@ def _preserve_overrides(analysis: AnalysisDraft, previous: SavedStatement | None
 def update_category(
     document_id: str, index: int, update: TransactionCategoryUpdate,
 ) -> SavedStatement:
-    with _statement_database() as connection:
+    with database(write=True) as connection:
         settings = read_settings(connection)
         if update.category not in settings.categories:
             raise HTTPException(422, "Choose a valid transaction category.")
-        row = connection.execute(
-            "SELECT id FROM documents WHERE id = ? AND document_type = 'credit_card_statement'",
-            (document_id,),
-        ).fetchone()
-        statement = read_statement(connection, row["id"]) if row is not None else None
+        query = for_update(connection, "SELECT id FROM documents WHERE id = :id AND document_type = 'credit_card_statement'")
+        row = connection.execute(query, {"id": document_id}).fetchone()
+        statement = read_statement(connection, row["id"]) if row else None
         if statement is None:
             raise HTTPException(404, "Saved statement not found.")
         rows = statement.analysis.transactions
@@ -102,9 +89,9 @@ def update_category(
                                                          "category_override_revision": settings.revision})
         connection.execute(
             """UPDATE credit_card_transactions
-               SET category = ?, category_overridden = 1, category_override_revision = ?
-               WHERE document_id = ? AND row_index = ?""",
-            (update.category, settings.revision, document_id, index),
+               SET category = :category, category_overridden = 1, category_override_revision = :revision
+               WHERE document_id = :id AND row_index = :index""",
+            {"category": update.category, "revision": settings.revision, "id": document_id, "index": index},
         )
     return _with_categories(statement, settings)
 

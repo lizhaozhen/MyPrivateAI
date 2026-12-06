@@ -4,6 +4,8 @@
 
 The React/TypeScript frontend uses Next.js. Credit Cards has a fixed responsive statement view and a separate category management page at `/credit-cards/categories`. It calls the FastAPI backend through local `/api` routes. Docker Compose runs the two services separately and publishes them on loopback.
 
+The diagram shows the local defaults. Azure uses Blob Storage for PDFs and PostgreSQL with pgvector for persisted records and search. [Backend configuration](AZURE_BACKEND.md)
+
 ```mermaid
 flowchart LR
     UI[Documents and Credit Cards] --> API[FastAPI]
@@ -28,8 +30,8 @@ flowchart LR
 | --- | --- | --- |
 | PDF analysis | `POST /api/documents/analyze`, `POST /api/documents/{id}/analyze` | Saves or reuses the PDF, detects document type and extracts transaction drafts from supported documents. Credit card statement drafts are saved automatically. |
 | Credit Cards | `GET /api/bills/statements` | Reads saved drafts and applies the current category catalogue and description rules. |
-| Category editing | `GET /api/bills/categories`, `PUT /api/bills/categories`, `PATCH /api/bills/statements/{id}/transactions/{index}/category` | Saves category definitions and bulk rules in SQLite, and individual overrides in the transaction rows. Edits retain original amounts and descriptions. |
-| Document search and Q&A | `POST /api/documents/{id}/index`, `POST /api/search`, `POST /api/rag/query` | Embeds SQLite text chunks into Chroma. Q&A retrieves matching passages and includes page references in the response. |
+| Category editing | `GET /api/bills/categories`, `PUT /api/bills/categories`, `PATCH /api/bills/statements/{id}/transactions/{index}/category` | Saves category definitions and bulk rules in the configured database, and individual overrides in the transaction rows. Edits retain original amounts and descriptions. |
+| Document search and Q&A | `POST /api/documents/{id}/index`, `POST /api/search`, `POST /api/rag/query` | Indexes text chunks in Chroma locally or pgvector on PostgreSQL. Q&A retrieves matching passages and includes page references in the response. |
 
 ## Storage and processing boundaries
 

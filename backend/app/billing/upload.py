@@ -1,4 +1,5 @@
-import sqlite3
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 
 from fastapi import HTTPException, UploadFile
@@ -9,24 +10,32 @@ from app.billing.extraction import analyze_pages
 from app.billing.schemas import DocumentAnalysisResponse
 from app.billing.store import save_statement
 from app.core.config import LLM_BASE_URL, LLM_PROVIDER
+from app.core.database import DatabaseError
 from app.documents.schemas import DocumentResponse
-from app.documents.metadata import get_saved_pdf, set_document_type
+from app.documents.metadata import get_document, set_document_type
 from app.documents.service import store_pdf_with_pages
+from app.documents.storage import PdfStorage
 from app.ingestion.parser import ParsedPage, extract_pages
 
 LOCAL_MODEL_HOSTS = {"localhost", "127.0.0.1", "::1", "host.docker.internal"}
 
 
-async def analyze_upload(upload: UploadFile) -> DocumentAnalysisResponse:
-    metadata, pages = await store_pdf_with_pages(upload)
+async def analyze_upload(upload: UploadFile, storage: PdfStorage) -> DocumentAnalysisResponse:
+    metadata, pages = await store_pdf_with_pages(upload, storage)
     return await _analyze(DocumentResponse.model_validate(metadata), pages)
 
 
-async def analyze_saved_pdf(document_id: str) -> DocumentAnalysisResponse:
-    metadata, path = await run_in_threadpool(get_saved_pdf, document_id)
+def _read_saved_pages(document_id: str, storage: PdfStorage) -> list[ParsedPage]:
+    with TemporaryDirectory() as scratch:
+        path = storage.materialize(f"{document_id}.pdf", Path(scratch) / "document.pdf")
+        return extract_pages(path)
+
+
+async def analyze_saved_pdf(document_id: str, storage: PdfStorage) -> DocumentAnalysisResponse:
+    metadata = await run_in_threadpool(get_document, document_id)
     document = DocumentResponse.model_validate(metadata)
     try:
-        pages = await run_in_threadpool(extract_pages, path)
+        pages = await run_in_threadpool(_read_saved_pages, document.id, storage)
     except (OSError, ValueError):
         return DocumentAnalysisResponse(document=document, analysis_error="Could not read the saved PDF.")
     return await _analyze(document, pages)
@@ -46,7 +55,7 @@ async def _analyze(document: DocumentResponse, pages: list[ParsedPage]) -> Docum
     if document_type == "credit_card_statement":
         try:
             analysis = await run_in_threadpool(save_statement, document, analysis)
-        except (OSError, sqlite3.Error):
+        except (OSError, DatabaseError):
             return DocumentAnalysisResponse(
                 document=document, analysis=analysis,
                 analysis_error="Could not save the statement to Bills.",

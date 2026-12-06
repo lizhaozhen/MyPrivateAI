@@ -1,0 +1,36 @@
+# 后端存储与 Azure 发布
+
+[English](AZURE_BACKEND.md)
+
+## 独立选择文件存储和数据库
+
+| 配置项 | 本地默认配置 | Azure |
+| --- | --- | --- |
+| `MYPRIVATEAI_PDF_STORAGE` | `local`，PDF 存到 `MYPRIVATEAI_DATA_DIR/documents` | `azure`，设置 `MYPRIVATEAI_BLOB_ACCOUNT_URL` 和 `MYPRIVATEAI_BLOB_CONTAINER` |
+| `MYPRIVATEAI_DATABASE_URL` | 留空，文档和账单使用 SQLite，向量使用 Chroma | 填写 PostgreSQL 连接 URL，使用启用了 pgvector 的 Azure Database for PostgreSQL Flexible Server |
+
+在后端环境中改配置，重启应用即可切换。Docker Compose 会传入这些变量，见[配置示例](../.env.example)。本机开发需要连接 Azure Blob 时，可以用具备文档容器 **Storage Blob Data Contributor** 权限的身份执行 `az login`。Container Apps 使用分配给它的托管身份。Azure 之外的 Compose 环境可以通过示例中的 SDK 环境变量使用 Azure 服务主体。
+
+FastAPI 的文档路由用 `Depends(get_pdf_storage)` 填充存储参数。工厂函数选择一个实现 `PdfStorage` 协议的对象，相当于 C# 端点注入一个接口类型。FastAPI 测试可以通过 `app.dependency_overrides` 替换这个工厂。数据库操作共用 `database()` 事务上下文，由配置的 URL 决定使用 SQLite 还是 psycopg。
+
+上传时会创建临时文件用于解析。重新分析时从当前存储读取原始 PDF。PostgreSQL 保存文档元数据、文本分块、账单、分类和向量。切换驱动会使用新配置的存储。已有数据需要单独迁移，PDF 和对应数据库记录要一起迁移。变更向量模型供应商，或将现有 Chroma 文档库迁移到 PostgreSQL 后，需要重新索引。
+
+## 合并前验证
+
+创建拉取请求并等待 CI 通过。CI 会运行 SQLite 和临时 pgvector 数据库测试，构建 Docker 镜像，并在关闭远程状态后端的情况下校验两套 Terraform 配置。
+
+## 首次部署 Azure 后端
+
+1. 在本地 bootstrap 变量中设置 `enable_backend = true`，执行 [Azure 基础设施 bootstrap](AZURE_INFRASTRUCTURE_CD.zh-CN.md)。它会创建独立的后端发布身份、运行身份和后端 Key Vault。执行 `terraform -chdir=infra/azure-bootstrap output -raw backend_key_vault_name` 可以取得 Vault 名称。
+2. 创建或选择 Azure Database for PostgreSQL Flexible Server。创建应用数据库及专用登录角色，并允许该角色在应用 schema 中建表。将 `vector` 加入服务参数 `azure.extensions` 的允许列表，再以管理员身份在应用数据库执行 `CREATE EXTENSION IF NOT EXISTS vector;`。将防火墙限制在现有 Container Apps 环境中的应用出站 IP 及必要的管理 IP。Container App 的 ARM 属性 `properties.outboundIpAddresses` 会列出应用出站地址。后端创建后核对它的出站地址，如有变化就更新防火墙。[在 Azure 启用 pgvector](https://learn.microsoft.com/en-us/azure/postgresql/extensions/how-to-use-pgvector) · [Azure Container Apps 网络](https://learn.microsoft.com/en-us/azure/container-apps/networking)
+3. 在后端 Key Vault 中添加 `database-url` 作为应用的 PostgreSQL 连接 URL，并添加 `ghcr-pull-token` 作为具有 `read:packages` 权限的 GitHub classic PAT。PAT 所属账户需与 `AZURE_GHCR_USERNAME` 一致，并拥有后端 GHCR 软件包的读取权限。PostgreSQL URL 使用 TLS 主机名验证，例如 `postgresql://USER:PASSWORD@SERVER.postgres.database.azure.com:5432/DATABASE?sslmode=verify-full&sslrootcert=/etc/ssl/certs/ca-certificates.crt`。用户名和密码中的特殊字符需要做 URL 百分号编码。启用模型时，在同一个 Vault 中设置 `llm-api-key`，并将 Actions 非密钥变量 `AZURE_BACKEND_MODEL_ENABLED` 设为 `true`。[Azure PostgreSQL TLS 配置](https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/how-to-connect-tls-ssl)
+4. 保持 `AZURE_BACKEND_APP` 未设置，在 GitHub 的 `main` 分支运行 **Deploy Azure backend**，构建、测试并发布初始后端镜像。将运行摘要中的镜像摘要引用写入仓库 Actions 变量 `AZURE_BACKEND_IMAGE`。保留现有的 `AZURE_FRONTEND_IMAGE` 和 `AZURE_GHCR_USERNAME`。
+5. 在 `main` 运行 **Deploy Azure infrastructure**。Terraform 会在现有环境中创建内部后端 Container App、包含私有 `documents` 和 `build-sources` 容器的 Storage Account，以及所需的作用域权限。等待 Azure RBAC 生效，将运行摘要中的四个后端变量加入仓库 Actions 变量。然后再运行一次 **Deploy Azure backend**，归档 Dockerfile 并验证配置后的部署。
+
+后端使用一个 0.5 vCPU、1 GiB 内存的 Consumption 副本。保持后端地址仅在内部可用。公开前端一旦代理后端请求，外部就可以通过代理访问后端路由。请先为前端启用身份验证，再将 `MYPRIVATEAI_API_PROXY_TARGET` 指向内部地址。
+
+## 后续发布
+
+`main` 上的 `backend/**`、根目录 Docker 构建忽略文件或任一后端工作流变更会触发后端 CD。工作流使用临时 pgvector 数据库和 Blob 客户端替身运行测试，在 Docker 镜像中验证上传和删除，再将私有镜像发布到 GHCR。随后，GitHub Actions 使用 Azure OIDC，将 `backend/Dockerfile` 上传到 `build-sources/backend/<提交 SHA>/Dockerfile`，并按镜像摘要部署。运行身份可以访问文档容器，发布身份可以访问构建归档容器和更新后端应用。
+
+修订版本必须通过 `GET /api/ready`，它会检查数据库和 PDF 存储是否可用。`GET /api/health` 报告应用和模型配置。Terraform 管理部署配置，后端 CD 工作流更新镜像。

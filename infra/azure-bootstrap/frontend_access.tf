@@ -2,21 +2,27 @@ data "azapi_client_config" "owner" {}
 
 locals {
   frontend_deployment_role = "358470bc-b998-42bd-ab17-a7e34c199c0f"
-  frontend_role_condition  = var.github_oidc_subject == null ? null : <<-CONDITION
-    (
-      (!(ActionMatches{'Microsoft.Authorization/roleAssignments/write'})) OR
-      (
-        @Request[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {${local.frontend_deployment_role}}
-        AND @Request[Microsoft.Authorization/roleAssignments:PrincipalId] ForAnyOfAnyValues:GuidEquals {${azapi_resource.frontend_identity["deploy"].output.principal_id}}
-      )
-    ) AND (
-      (!(ActionMatches{'Microsoft.Authorization/roleAssignments/delete'})) OR
-      (
-        @Resource[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {${local.frontend_deployment_role}}
-        AND @Resource[Microsoft.Authorization/roleAssignments:PrincipalId] ForAnyOfAnyValues:GuidEquals {${azapi_resource.frontend_identity["deploy"].output.principal_id}}
-      )
+  app_deploy_principals = var.github_oidc_subject == null ? [] : concat(
+    [azapi_resource.frontend_identity["deploy"].output.principal_id],
+    local.backend_enabled ? [azapi_resource.backend_identity["deploy"].output.principal_id] : [],
+  )
+  blob_principals = [
+    for identity in azapi_resource.backend_identity : identity.output.principal_id
+  ]
+  role_delegations = concat(
+    [{ role = local.frontend_deployment_role, principals = local.app_deploy_principals }],
+    local.backend_enabled ? [{ role = local.blob_data_role, principals = local.blob_principals }] : [],
+  )
+  frontend_role_condition = var.github_oidc_subject == null ? null : join(" AND ", [
+    for operation, attribute in { write = "Request", delete = "Resource" } : format(
+      "((!(ActionMatches{'Microsoft.Authorization/roleAssignments/%s'})) OR (%s))",
+      operation,
+      join(" OR ", [for delegation in local.role_delegations : format(
+        "(@%s[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {%s} AND @%s[Microsoft.Authorization/roleAssignments:PrincipalId] ForAnyOfAnyValues:GuidEquals {%s})",
+        attribute, delegation.role, attribute, join(", ", delegation.principals),
+      )]),
     )
-  CONDITION
+  ])
 
   frontend_permissions = {
     infrastructure = {

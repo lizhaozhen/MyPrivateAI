@@ -27,3 +27,22 @@ variable "backend_origin" {
   default     = null
   description = "Optional FastAPI origin. Leave unset for the frontend-only deployment."
 }
+
+variable "backend_image" {
+  type        = string
+  default     = null
+  description = "Initial private backend GHCR image by digest."
+
+  validation {
+    condition = var.backend_image == null ? true : can(regex(
+      "^ghcr\\.io/[a-z0-9._/-]+@sha256:[a-f0-9]{64}$", var.backend_image
+    ))
+    error_message = "Specify a GHCR image reference ending in @sha256:<64 lowercase hex digits>."
+  }
+}
+
+variable "backend_model_enabled" {
+  type        = bool
+  default     = false
+  description = "Load the optional llm-api-key secret from the backend vault."
+}

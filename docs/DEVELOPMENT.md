@@ -26,7 +26,7 @@ npm run dev
 
 Run backend tests with `python -m pytest -q` from the backend directory and the production build with `npm run build` from the frontend directory. For UI changes, open the normal application entry and exercise the changed workflow. Update the corresponding Chinese and English documentation in the same change.
 
-[GitHub Actions](../.github/workflows/ci.yml) runs these checks and builds the Docker images on pushes and pull requests. Deployment and image publishing are pending. Tests use synthetic PDFs and mocked provider responses. Any claim about real-model accuracy needs a separate evaluation.
+[GitHub Actions](../.github/workflows/ci.yml) runs these checks and builds the Docker images on pushes and pull requests. Separate delivery workflows publish and deploy the [frontend](AZURE_FRONTEND.md) and [backend](AZURE_BACKEND.md) on Azure. Tests use synthetic PDFs and mocked provider responses. Any claim about real-model accuracy needs a separate evaluation.
 
 ## Troubleshooting
 

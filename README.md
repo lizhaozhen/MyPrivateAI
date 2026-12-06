@@ -21,7 +21,7 @@ docker compose up --build
 
 Open [MyPrivateAI](http://127.0.0.1:5173/), go to **Documents**, and upload a text-based credit card statement. In **Credit Cards**, open the saved draft and use **Manage categories** to define reusable rules. Use fictional or redacted PDFs for a public demo.
 
-Original PDFs and saved records live in the local Docker volume. With OpenAI configured, the backend sends extracted page text for analysis. Search indexing and Q&A use their configured providers. [Architecture and data flow](docs/ARCHITECTURE_FLOW.en.md)
+By default, original PDFs and saved records live in the local Docker volume. With OpenAI configured, the backend sends extracted page text for analysis. Search indexing and Q&A use their configured providers. [Architecture and data flow](docs/ARCHITECTURE_FLOW.en.md)
 
 ## Documentation
 
@@ -32,4 +32,4 @@ Original PDFs and saved records live in the local Docker volume. With OpenAI con
 | [Developer guide](docs/DEVELOPMENT.md) | Native setup, Docker Watch, tests, CI and troubleshooting |
 | [Development priorities](docs/DEVELOPMENT_PLAN.md) | Credit Cards polish, evaluation and demo delivery |
 
-[Deploy the frontend to Azure](docs/AZURE_FRONTEND.md)
+[Deploy the frontend to Azure](docs/AZURE_FRONTEND.md) · [Deploy the backend to Azure](docs/AZURE_BACKEND.md)

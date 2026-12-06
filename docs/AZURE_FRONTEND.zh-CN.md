@@ -25,8 +25,8 @@ docker run --rm -p 127.0.0.1:8080:8080 myprivateai-frontend
 
 打开[前端页面](http://127.0.0.1:8080/)。在 Azure 上，先访问 HTTPS 地址唤醒应用，再用门户的 **Console** 或 `az containerapp exec --name <app> --resource-group <group>` 进入正在运行的容器。
 
-## 后续接入后端
+## 连接后端
 
-FastAPI、数据库和 PDF 的 Blob Storage 分开部署。仅部署前端时可以访问工作区界面，上传、分析和账单数据需要后端。连接含真实账单的 API 前，先配置登录和访问权限。
+按[后端部署指南](AZURE_BACKEND.zh-CN.md)设置 FastAPI、PostgreSQL 和 PDF Blob Storage。先为前端启用身份验证，再连接后端。
 
-在 GitHub 仓库变量 `MYPRIVATEAI_API_PROXY_TARGET` 和 Terraform 变量 `backend_origin` 中填写同一个后端地址。前者用于构建时配置 API 转发，后者用于运行时的服务端读取。后端使用单独的 Azure 身份和 Key Vault 来注入 `MYPRIVATEAI_LLM_API_KEY`。
+将内部 API 地址设置在 GitHub 仓库变量 `MYPRIVATEAI_API_PROXY_TARGET` 中用于构建时的转发规则，同时通过 Terraform 变量 `backend_origin` 配置服务端读取。

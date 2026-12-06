@@ -5,6 +5,7 @@ import httpx
 from fastapi.testclient import TestClient
 
 from app.providers import openai_api
+from app.core import database as db_module
 from app.documents import service
 from app.main import app
 from app.retrieval import vector_store
@@ -16,8 +17,7 @@ SAMPLE_PDF = Path(__file__).parent / "fixtures" / "example.pdf"
 def rag_client(tmp_path, monkeypatch):
     monkeypatch.setattr(service, "DATA_DIR", tmp_path)
     monkeypatch.setattr(service, "DOCUMENTS_DIR", tmp_path / "documents")
-    monkeypatch.setattr(service, "DATABASE_PATH", tmp_path / "myprivateai.sqlite3")
-    monkeypatch.setattr(vector_store, "DATABASE_PATH", tmp_path / "myprivateai.sqlite3")
+    monkeypatch.setattr(db_module, "DATABASE_PATH", tmp_path / "myprivateai.sqlite3")
     monkeypatch.setattr(vector_store, "VECTOR_DIR", tmp_path / "vectors")
     with TestClient(app) as client:
         yield client
@@ -116,7 +116,7 @@ def test_old_index_status_resets_when_active_collection_has_no_vectors(rag_clien
         "/api/documents", files={"file": ("example.pdf", SAMPLE_PDF.read_bytes(), "application/pdf")}
     )
     document_id = uploaded.json()["id"]
-    with service._database() as connection:
+    with db_module.database(write=True) as connection:
         connection.execute("UPDATE documents SET status = 'indexed' WHERE id = ?", (document_id,))
     monkeypatch.setattr(service, "get_indexed_document_ids", lambda: set())
 

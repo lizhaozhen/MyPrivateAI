@@ -33,6 +33,12 @@ Use `terraform -chdir=infra/azure-bootstrap output github_infrastructure_variabl
 
 ## Automatic infrastructure changes
 
-On `main`, a push that changes `infra/azure-bootstrap/**`, `infra/azure-frontend/**`, or the infrastructure workflow runs the frontend Terraform workflow. The workflow validates bootstrap changes before the frontend is configured. A manual run is also available for the first deployment after saving the image variables. Terraform applies its saved plan when the detailed exit code is 2, skips apply on a no-change result, and stops on errors. The frontend app's separate [delivery workflow](AZURE_FRONTEND.md) handles new image versions after the first deployment.
+On `main`, a push that changes `infra/azure-bootstrap/**`, `infra/azure-frontend/**`, or the infrastructure workflow runs the shared Terraform workflow. The workflow validates bootstrap changes before the frontend is configured. A manual run is also available for the first deployment after saving the image variables. Terraform applies its saved plan when the detailed exit code is 2, skips apply on a no-change result, and stops on errors. The frontend app's separate [delivery workflow](AZURE_FRONTEND.md) handles new image versions after the first deployment.
+
+Infrastructure and app releases share a deployment queue so that image updates and Terraform changes run one at a time.
+
+## Enable backend delivery
+
+The Azure owner can opt in with `enable_backend = true` when applying bootstrap. In that configuration the infrastructure identity can assign Container Apps Contributor to the separate backend delivery identity, and Storage Blob Data Contributor to the backend delivery and runtime identities within the existing resource group. Setting `AZURE_BACKEND_IMAGE` adds the backend app and storage to the shared infrastructure workflow. [Backend deployment steps](AZURE_BACKEND.md)
 
 [Terraform state backend for Azure Blob Storage](https://developer.hashicorp.com/terraform/language/backend/azurerm)
