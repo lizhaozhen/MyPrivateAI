@@ -27,6 +27,6 @@ docker run --rm -p 127.0.0.1:8080:8080 myprivateai-frontend
 
 ## 连接后端
 
-按[后端部署指南](AZURE_BACKEND.zh-CN.md)设置 FastAPI、PostgreSQL 和 PDF Blob Storage。先为前端启用身份验证，再连接后端。
+按[后端部署指南](AZURE_BACKEND.zh-CN.md)设置 FastAPI、PostgreSQL 和 PDF Blob Storage。连接后端前，先配置客户会话和公开来源。 [账号配置](USER_ACCOUNTS.zh-CN.md)
 
 将内部 API 地址设置在 GitHub 仓库变量 `MYPRIVATEAI_API_PROXY_TARGET` 中用于构建时的转发规则，同时通过 Terraform 变量 `backend_origin` 配置服务端读取。

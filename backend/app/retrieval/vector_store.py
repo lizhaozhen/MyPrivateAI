@@ -42,10 +42,11 @@ def _collection() -> Any:
             raise HTTPException(status_code=503, detail="The local vector index is unavailable.") from error
 
 
-def _load_chunks(document_id: str) -> list[dict]:
+def _load_chunks(customer_id: str, document_id: str) -> list[dict]:
     with database(snapshot=True) as connection:
         exists = connection.execute(
-            "SELECT 1 FROM documents WHERE id = :id", {"id": document_id},
+            "SELECT 1 FROM documents WHERE id = :id AND customer_id = :owner",
+            {"id": document_id, "owner": customer_id},
         ).fetchone()
         if exists is None:
             raise HTTPException(status_code=404, detail="Document not found.")
@@ -57,33 +58,33 @@ def _load_chunks(document_id: str) -> list[dict]:
     return [dict(row) for row in rows]
 
 
-def index_document(document_id: str) -> Dict[str, int]:
-    chunks = _load_chunks(document_id)
-    _set_document_status(document_id, "indexing")
+def index_document(customer_id: str, document_id: str) -> Dict[str, int]:
+    chunks = _load_chunks(customer_id, document_id)
+    _set_document_status(customer_id, document_id, "indexing")
     try:
         if not chunks:
             raise HTTPException(status_code=422, detail="Document has no text chunks to index.")
         _upsert_chunks(document_id, chunks)
     except Exception:
-        _set_document_status(document_id, "index_failed")
+        _set_document_status(customer_id, document_id, "index_failed")
         raise
-    _set_document_status(document_id, "indexed")
+    _set_document_status(customer_id, document_id, "indexed")
     logger.info("document_indexed", extra={"event": "document.indexed", "chunk_count": len(chunks)})
     return {"indexed_chunks": len(chunks)}
 
 
-def _set_document_status(document_id: str, status: str) -> None:
+def _set_document_status(customer_id: str, document_id: str, status: str) -> None:
     with database(write=True) as connection:
         connection.execute(
-            "UPDATE documents SET status = :status WHERE id = :id",
-            {"status": status, "id": document_id},
+            "UPDATE documents SET status = :status WHERE id = :id AND customer_id = :owner",
+            {"status": status, "id": document_id, "owner": customer_id},
         )
 
 
-def get_indexed_document_ids() -> set[str] | None:
+def get_indexed_document_ids(customer_id: str, document_ids: list[str]) -> set[str] | None:
     if uses_postgres():
         try:
-            return postgres_vectors.indexed_ids(COLLECTION_NAME)
+            return postgres_vectors.indexed_ids(COLLECTION_NAME, customer_id)
         except DatabaseError as error:
             logger.warning(
                 "vector_index_open_failed",
@@ -98,7 +99,8 @@ def get_indexed_document_ids() -> set[str] | None:
         if error.status_code != 503:
             raise
         return None
-    metadata = collection.get(include=["metadatas"]).get("metadatas") or []
+    scope = {"document_id": {"$in": document_ids}}
+    metadata = collection.get(where=scope, include=["metadatas"]).get("metadatas") or []
     return {item["document_id"] for item in metadata if item and "document_id" in item}
 
 
@@ -131,19 +133,29 @@ def delete_document_vectors(document_id: str) -> None:
     collection.delete(where={"document_id": document_id})
 
 
-def search_chunks(query: str, limit: int = 5) -> List[Dict[str, Any]]:
+def search_chunks(customer_id: str, query: str, limit: int = 5) -> List[Dict[str, Any]]:
     if not query.strip():
         raise HTTPException(status_code=422, detail="Query must not be empty.")
     if uses_postgres():
-        if not postgres_vectors.indexed_ids(COLLECTION_NAME):
+        if not postgres_vectors.indexed_ids(COLLECTION_NAME, customer_id):
             return []
-        return postgres_vectors.search(COLLECTION_NAME, create_embeddings([query])[0], limit)
+        vector = create_embeddings([query])[0]
+        return postgres_vectors.search(COLLECTION_NAME, customer_id, vector, limit)
+    if not VECTOR_DIR.exists():
+        return []
+    with database() as connection:
+        documents = connection.execute(
+            "SELECT id FROM documents WHERE customer_id = :owner", {"owner": customer_id}
+        ).fetchall()
+    if not documents:
+        return []
     collection = _collection()
-    if collection.count() == 0:
+    scope = {"document_id": {"$in": [row["id"] for row in documents]}}
+    if not collection.get(where=scope, limit=1, include=[]).get("ids"):
         return []
     vector = create_embeddings([query])[0]
     result = collection.query(
-        query_embeddings=[vector], n_results=min(limit, collection.count()),
+        query_embeddings=[vector], n_results=limit, where=scope,
         include=["documents", "metadatas", "distances"],
     )
     return _flatten_result(result)

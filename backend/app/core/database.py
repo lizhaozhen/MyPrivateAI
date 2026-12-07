@@ -8,6 +8,7 @@ from functools import lru_cache
 
 from app.core.config import DATABASE_PATH, DATABASE_URL
 from app.core.database_schema import ensure_billing_tables, ensure_document_tables, ensure_vector_table
+from app.customers.schema import ensure_customer_tables
 
 _PARAMETERS = re.compile(r"(?<!:):([a-zA-Z_]\w*)")
 
@@ -62,20 +63,26 @@ def _connect():
 
 @lru_cache(maxsize=16)
 def _initialize(target, postgres: bool) -> None:
-    with _transaction(write=True) as connection:
+    with _transaction(write=True, schema_change=True) as connection:
         if postgres:
             # Multiple Azure revisions can start while sharing the same database.
             connection.execute("SELECT pg_advisory_xact_lock(784568524)")
+        ensure_customer_tables(connection)
         ensure_document_tables(connection)
         if postgres:
             ensure_vector_table(connection)
         ensure_billing_tables(connection)
+        if not postgres and connection.execute("PRAGMA foreign_key_check").fetchone() is not None:
+            raise DatabaseError("A schema migration would violate a foreign key.")
 
 
 @contextmanager
-def _transaction(*, write: bool = False, snapshot: bool = False) -> Iterator[DatabaseConnection]:
+def _transaction(*, write: bool = False, snapshot: bool = False,
+                 schema_change: bool = False) -> Iterator[DatabaseConnection]:
     raw, error_type = _connect()
     try:
+        if schema_change and not uses_postgres():
+            raw.execute("PRAGMA foreign_keys = OFF")
         with raw:
             if uses_postgres():
                 if snapshot:

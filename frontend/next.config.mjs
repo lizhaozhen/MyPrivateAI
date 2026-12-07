@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const config = {
   ...(process.env.MYPRIVATEAI_NEXT_STANDALONE === '1' ? { output: 'standalone' } : {}),
+  logging: { incomingRequests: { ignore: [/^\/api\/auth\/callback(?:\?|$)/] } },
   async redirects() {
     return [{ source: '/bills/:path*', destination: '/credit-cards/:path*', permanent: true }]
   },

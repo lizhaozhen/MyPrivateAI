@@ -1,4 +1,5 @@
 import { useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react'
+import { prepareGuestSession } from './customerSession'
 import type { DocumentAnalysis } from './documentAnalysis'
 
 export type Health = {
@@ -49,7 +50,7 @@ export type WorkspaceSnapshot = {
   documents: Document[] | null
 }
 
-export function useWorkspace(initial: WorkspaceSnapshot) {
+export function useWorkspace(initial: WorkspaceSnapshot, refresh: () => void, hosted: boolean) {
   const { health } = initial
   const error = health === null
   const [documents, setDocuments] = useState<Document[]>(initial.documents ?? [])
@@ -59,13 +60,14 @@ export function useWorkspace(initial: WorkspaceSnapshot) {
   const [answer, setAnswer] = useState<Answer | null>(null)
   const [analysis, setAnalysis] = useState<DocumentAnalysis | null>(null)
   const actions = createActions({
-    setDocuments, setBusy, setMessage, setMessageIsError, setAnswer, setAnalysis,
+    setDocuments, setBusy, setMessage, setMessageIsError, setAnswer, setAnalysis, refresh,
   })
 
-  return { health, error, documents, busy, message, messageIsError, answer, analysis, ...actions }
+  return { health, hosted, error, documents, busy, message, messageIsError, answer, analysis, ...actions }
 }
 
 type ActionsState = {
+  refresh: () => void
   setDocuments: Dispatch<SetStateAction<Document[]>>
   setBusy: (busy: boolean) => void
   setMessage: (message: string) => void
@@ -121,7 +123,9 @@ function createActions(state: ActionsState) {
 function runAnalysis(state: ActionsState, url: string, form?: FormData) {
   state.setAnalysis(null)
   return runAction(state, form ? 'Uploading and analysing the PDF…' : 'Analysing the saved PDF…', async () => {
+    if (form) await prepareGuestSession()
     const result = await post<DocumentAnalysis>(url, form ? { body: form } : {})
+    if (form) state.refresh()
     const { document, analysis_error } = result
     state.setDocuments((items) => {
       const known = items.some((item) => item.id === document.id)

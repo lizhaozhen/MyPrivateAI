@@ -5,6 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core import database as db_module
+from app.customers.legacy import assign_legacy_data
 from app.documents import service
 from app.ingestion.chunking import chunk_pages
 from app.ingestion.parser import ParsedPage, extract_pages
@@ -57,7 +58,7 @@ def test_upload_parses_pdf_and_persists_chunks(client):
     assert any("annual premium" in row[1] for row in rows)
 
 
-def test_legacy_document_library_adds_type_column(client):
+def test_legacy_document_library_adds_type_column_and_requires_assignment(client, new_customer):
     with sqlite3.connect(db_module.DATABASE_PATH) as database:
         database.execute(
             "CREATE TABLE documents (id TEXT PRIMARY KEY, filename TEXT, "
@@ -67,6 +68,16 @@ def test_legacy_document_library_adds_type_column(client):
             "INSERT INTO documents VALUES ('legacy', 'old.pdf', 24, 'parsed', "
             "'2026-11-28T00:00:00Z')"
         )
-    document, = client.get("/api/documents").json()
+        database.execute("CREATE TABLE billing_categories (id INTEGER PRIMARY KEY, settings TEXT NOT NULL)")
+        database.execute("INSERT INTO billing_categories VALUES (1, ?)", (
+            '{"revision":7,"categories":{"others":"Other spending"},"rules":{}}',
+        ))
+    assert client.get("/api/documents").json() == []
+    assert client.get("/api/bills/categories").json()["revision"] == 0
+    owner, cookies = new_customer()
+    assert assign_legacy_data(owner) == 1
+    with TestClient(app, cookies=cookies) as signed_in:
+        document, = signed_in.get("/api/documents").json()
+        assert signed_in.get("/api/bills/categories").json()["revision"] == 7
     assert document["id"] == "legacy"
     assert document["document_type"] is None

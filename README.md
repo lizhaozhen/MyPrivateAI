@@ -27,6 +27,7 @@ By default, original PDFs and saved records live in the local Docker volume. Wit
 
 | Document | What it covers |
 | --- | --- |
+| [Guest and OIDC accounts](docs/USER_ACCOUNTS.md) | Guest sessions, registration, hosting and legacy data |
 | [Architecture](docs/ARCHITECTURE_FLOW.en.md) | Components, API paths, storage and model boundaries |
 | [PDF and Credit Cards implementation](docs/DOCUMENT_ANALYSIS.md) | Extraction, validation, editing and category rules |
 | [Developer guide](docs/DEVELOPMENT.md) | Native setup, Docker Watch, tests, CI and troubleshooting |

@@ -1,3 +1,4 @@
+import { HostedNotice } from './AccountControls'
 import { DocumentAnalysisPreview } from './DocumentAnalysisPreview'
 import { Library, QuestionPanel, SetupCard } from './WorkspaceParts'
 import type { SectionId } from './routes'
@@ -55,6 +56,7 @@ function ModuleCard({ title, icon, status, description, onClick }: {
 function Documents({ workspace }: { workspace: Workspace }) {
   return <div className="py-8">
     <p className="mb-6 max-w-2xl text-sm leading-6 text-muted">Upload a PDF to identify its type and preview extracted bill details. Index a saved PDF to ask questions about it.</p>
+    {workspace.hosted && <HostedNotice />}
     <SetupCard health={workspace.health} error={workspace.error} busy={workspace.busy} onUpload={workspace.uploadDocument} />
     {workspace.message && <p className={`mt-3 text-xs ${workspace.messageIsError ? 'text-red-700' : 'text-muted'}`} role="status">{workspace.message}</p>}
     {workspace.analysis && <DocumentAnalysisPreview result={workspace.analysis} />}

@@ -1,9 +1,11 @@
 import Link from 'next/link'
 import { sectionPaths, type SectionId } from './routes'
 import type { ReactNode } from 'react'
+import { AccountControls, AccountFeedback, HostedNotice } from './AccountControls'
+import type { CustomerSession } from './customerSession'
 import type { Health } from './workspace'
 
-type Props = { active: SectionId; health: Health | null; children: ReactNode }
+type Props = { active: SectionId; health: Health | null; session: CustomerSession | null; children: ReactNode }
 
 const groups: { title: string; items: { id: SectionId; label: string; icon: string }[] }[] = [
   { title: 'WORKSPACE', items: [{ id: 'overview', label: 'Overview', icon: '⌂' }, { id: 'documents', label: 'Documents', icon: '▤' }] },
@@ -11,7 +13,7 @@ const groups: { title: string; items: { id: SectionId; label: string; icon: stri
   { title: 'WORK', items: [{ id: 'jobs', label: 'Jobs', icon: '↗' }, { id: 'tasks', label: 'Tasks', icon: '✓' }] },
 ]
 
-export function WorkspaceShell({ active, health, children }: Props) {
+export function WorkspaceShell({ active, health, session, children }: Props) {
   const provider = health?.model_provider.toUpperCase() ?? 'MODEL SETUP'
   return (
     <div className="min-h-screen md:flex">
@@ -25,8 +27,13 @@ export function WorkspaceShell({ active, health, children }: Props) {
         </div>
       </aside>
       <main className="min-w-0 flex-1 px-5 pb-12 md:ml-[238px] md:px-10">
-        <PageHeader active={active} health={health} />
-        <div className="mx-auto max-w-[1050px]">{children}</div>
+        <PageHeader active={active} health={health} session={session} />
+        <div className="mx-auto max-w-[1050px]">
+          {session?.hosted && session.kind !== 'registered' && active !== 'documents' &&
+            <div className="mt-3"><HostedNotice /></div>}
+          <AccountFeedback />
+          {children}
+        </div>
       </main>
     </div>
   )
@@ -53,11 +60,14 @@ function NavGroup({ title, items, active }: {
   </section>
 }
 
-function PageHeader({ active, health }: { active: SectionId; health: Health | null }) {
+function PageHeader({ active, health, session }: Pick<Props, 'active' | 'health' | 'session'>) {
   const label = groups.flatMap((group) => group.items).find((item) => item.id === active)?.label ?? 'Overview'
   const status = health?.model_configuration_complete ? `${health.model_scope} · ${health.model_provider}` : 'Model not configured'
   return <header className="flex h-[82px] items-center justify-between border-b border-divider">
     <h1 className="m-0 text-lg font-semibold tracking-tight">{label}</h1>
-    <span className="font-mono text-[9px] uppercase tracking-wider text-muted">{status}</span>
+    <div className="flex items-center gap-4">
+      <span className="hidden font-mono text-[9px] uppercase tracking-wider text-muted sm:block">{status}</span>
+      <AccountControls session={session} />
+    </div>
   </header>
 }

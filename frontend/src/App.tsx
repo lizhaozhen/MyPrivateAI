@@ -2,6 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
+import type { CustomerSession } from './customerSession'
 import { WorkspaceContent } from './WorkspaceContent'
 import { WorkspaceShell } from './WorkspaceShell'
 import { sectionForPath, sectionPaths, type SectionId } from './routes'
@@ -9,12 +10,15 @@ import { useWorkspace, type WorkspaceSnapshot } from './workspace'
 
 const WorkspaceContext = createContext<ReturnType<typeof useWorkspace> | null>(null)
 
-export default function App({ children, initial }: { children: ReactNode; initial: WorkspaceSnapshot }) {
+export default function App({ children, initial, session }: {
+  children: ReactNode; initial: WorkspaceSnapshot; session: CustomerSession | null
+}) {
   const pathname = usePathname()
-  const workspace = useWorkspace(initial)
+  const router = useRouter()
+  const workspace = useWorkspace(initial, router.refresh, session?.hosted ?? false)
   return (
     <WorkspaceContext.Provider value={workspace}>
-      <WorkspaceShell active={sectionForPath(pathname)} health={workspace.health}>
+      <WorkspaceShell active={sectionForPath(pathname)} health={workspace.health} session={session}>
         {children}
       </WorkspaceShell>
     </WorkspaceContext.Provider>

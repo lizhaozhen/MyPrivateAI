@@ -27,6 +27,6 @@ Open [the frontend](http://127.0.0.1:8080/). On Azure, wake the app by opening i
 
 ## Connect the backend
 
-Follow the [backend deployment guide](AZURE_BACKEND.md) to set up FastAPI, PostgreSQL, and PDF Blob Storage. Configure authenticated access to the frontend before connecting it to the backend.
+Follow the [backend deployment guide](AZURE_BACKEND.md) to set up FastAPI, PostgreSQL, and PDF Blob Storage. Configure customer sessions and the public origin before connecting the backend. [Account setup](USER_ACCOUNTS.md)
 
 Set the internal API origin in the GitHub repository variable `MYPRIVATEAI_API_PROXY_TARGET` for the build-time rewrites and in the Terraform variable `backend_origin` for server-side reads.

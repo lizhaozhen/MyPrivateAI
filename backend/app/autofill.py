@@ -64,8 +64,8 @@ def _parse_suggestions(answer: str, valid_ids: set[str]) -> List[AutofillSuggest
     return suggestions
 
 
-def suggest_values(fields: List[AutofillField]) -> Dict[str, Any]:
-    chunks = search_chunks(_search_query(fields), 8)
+def suggest_values(customer_id: str, fields: List[AutofillField]) -> Dict[str, Any]:
+    chunks = search_chunks(customer_id, _search_query(fields), 8)
     if not chunks:
         return {"suggestions": [], "citations": [], "message": "No indexed profile documents found."}
     suggestions = _parse_suggestions(

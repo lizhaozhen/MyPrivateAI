@@ -95,8 +95,22 @@ def test_cloud_document_and_billing_round_trip(cloud_api, monkeypatch):
     assert results[0]["distance"] == pytest.approx(0)
     assert client.get("/api/documents").json()[0]["status"] == "indexed"
 
+    _verify_other_customer_cannot_read(client, document_id, pdf)
+
     assert client.delete(f"/api/documents/{document_id}").status_code == 204
     assert name not in blobs.objects
     assert client.get("/api/documents").json() == []
     assert client.get("/api/bills/statements").json() == []
     assert client.post("/api/search", json={"query": "annual premium"}).json() == {"results": []}
+
+
+def _verify_other_customer_cannot_read(owner, document_id, pdf):
+    with TestClient(app) as other:
+        uploaded = other.post("/api/documents", files={"file": ("other.pdf", pdf, "application/pdf")})
+        assert uploaded.status_code == 201
+        assert other.get("/api/bills/statements").json() == []
+        assert owner.get("/api/bills/categories").json()["revision"] == 1
+        assert other.get("/api/bills/categories").json()["revision"] == 0
+        assert other.post("/api/search", json={"query": "annual premium"}).json() == {"results": []}
+        assert other.delete(f"/api/documents/{document_id}").status_code == 404
+        assert other.delete(f"/api/documents/{uploaded.json()['id']}").status_code == 204

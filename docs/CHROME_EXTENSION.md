@@ -12,6 +12,8 @@ The local API searches the local Chroma index. Field labels are sent to the conf
 
 ## Load for local development
 
+Use the same Chrome profile to open MyPrivateAI at `http://127.0.0.1:5173` and upload and index a profile PDF. Find the unpacked extension ID on its Chrome extensions card. Set `MYPRIVATEAI_EXTENSION_ORIGIN` to `chrome-extension://<extension-id>` and restart the backend before using Autofill. The extension uses the local customer session. [Account setup](USER_ACCOUNTS.md)
+
 1. Start MyPrivateAI with `docker compose up --build` so the backend is available at `http://127.0.0.1:8000`.
 2. In Chrome, open `chrome://extensions` and enable **Developer mode**.
 3. Select **Load unpacked** and choose this repository's `extension` directory.

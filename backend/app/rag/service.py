@@ -41,10 +41,10 @@ def _make_citations(chunks: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     ]
 
 
-def answer_question(question: str, limit: int) -> Dict[str, Any]:
+def answer_question(customer_id: str, question: str, limit: int) -> Dict[str, Any]:
     if not question.strip():
         raise HTTPException(status_code=422, detail="Question must not be empty.")
-    chunks = search_chunks(question, limit)
+    chunks = search_chunks(customer_id, question, limit)
     if not chunks:
         return {"answer": "No indexed document passages are available yet.", "citations": []}
     answer = generate_answer(_make_prompt(question, chunks))

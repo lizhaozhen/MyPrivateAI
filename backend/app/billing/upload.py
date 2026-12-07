@@ -11,6 +11,7 @@ from app.billing.schemas import DocumentAnalysisResponse
 from app.billing.store import save_statement
 from app.core.config import LLM_BASE_URL, LLM_PROVIDER
 from app.core.database import DatabaseError
+from app.customers.sessions import CustomerSession
 from app.documents.schemas import DocumentResponse
 from app.documents.metadata import get_document, set_document_type
 from app.documents.service import store_pdf_with_pages
@@ -20,9 +21,9 @@ from app.ingestion.parser import ParsedPage, extract_pages
 LOCAL_MODEL_HOSTS = {"localhost", "127.0.0.1", "::1", "host.docker.internal"}
 
 
-async def analyze_upload(upload: UploadFile, storage: PdfStorage) -> DocumentAnalysisResponse:
-    metadata, pages = await store_pdf_with_pages(upload, storage)
-    return await _analyze(DocumentResponse.model_validate(metadata), pages)
+async def analyze_upload(upload: UploadFile, storage: PdfStorage, session: CustomerSession) -> DocumentAnalysisResponse:
+    metadata, pages = await store_pdf_with_pages(upload, storage, session)
+    return await _analyze(str(metadata["customer_id"]), DocumentResponse.model_validate(metadata), pages)
 
 
 def _read_saved_pages(document_id: str, storage: PdfStorage) -> list[ParsedPage]:
@@ -31,30 +32,30 @@ def _read_saved_pages(document_id: str, storage: PdfStorage) -> list[ParsedPage]
         return extract_pages(path)
 
 
-async def analyze_saved_pdf(document_id: str, storage: PdfStorage) -> DocumentAnalysisResponse:
-    metadata = await run_in_threadpool(get_document, document_id)
+async def analyze_saved_pdf(customer_id: str, document_id: str, storage: PdfStorage) -> DocumentAnalysisResponse:
+    metadata = await run_in_threadpool(get_document, customer_id, document_id)
     document = DocumentResponse.model_validate(metadata)
     try:
         pages = await run_in_threadpool(_read_saved_pages, document.id, storage)
     except (OSError, ValueError):
         return DocumentAnalysisResponse(document=document, analysis_error="Could not read the saved PDF.")
-    return await _analyze(document, pages)
+    return await _analyze(customer_id, document, pages)
 
 
-async def _analyze(document: DocumentResponse, pages: list[ParsedPage]) -> DocumentAnalysisResponse:
+async def _analyze(customer_id: str, document: DocumentResponse, pages: list[ParsedPage]) -> DocumentAnalysisResponse:
     try:
         if LLM_PROVIDER == "ollama" and urlsplit(LLM_BASE_URL).hostname not in LOCAL_MODEL_HOSTS:
             raise HTTPException(503, "Configure a local Ollama model for document analysis.")
-        settings = await run_in_threadpool(read_settings)
+        settings = await run_in_threadpool(read_settings, customer_id)
         analysis = await run_in_threadpool(analyze_pages, pages, settings)
     except HTTPException as error:
         return DocumentAnalysisResponse(document=document, analysis_error=error.detail)
     document_type = analysis.summary.kind
-    await run_in_threadpool(set_document_type, document.id, document_type)
+    await run_in_threadpool(set_document_type, customer_id, document.id, document_type)
     document = document.model_copy(update={"document_type": document_type})
     if document_type == "credit_card_statement":
         try:
-            analysis = await run_in_threadpool(save_statement, document, analysis)
+            analysis = await run_in_threadpool(save_statement, customer_id, document, analysis)
         except (OSError, DatabaseError):
             return DocumentAnalysisResponse(
                 document=document, analysis=analysis,

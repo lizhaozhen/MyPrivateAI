@@ -10,6 +10,7 @@ from fastapi import HTTPException, UploadFile
 from starlette.concurrency import run_in_threadpool
 
 from app.core.config import DATA_DIR, PDF_STORAGE
+from app.customers.sessions import CustomerSession, customer_for_upload
 from app.core.database import DatabaseError, database, for_update
 from app.documents.storage import LocalPdfStorage, PdfStorage
 from app.ingestion.chunking import TextChunk, chunk_pages
@@ -35,11 +36,12 @@ def _safe_filename(value: str) -> str:
     return value.replace("\\", "/").rsplit("/", 1)[-1].strip()
 
 
-def _store_document(document: dict[str, object], chunks: list[TextChunk]) -> None:
+def _store_document(document: dict[str, object], chunks: list[TextChunk], session: CustomerSession) -> None:
     with database(write=True) as connection:
+        document["customer_id"] = customer_for_upload(connection, session)
         connection.execute("""
-            INSERT INTO documents (id, filename, size_bytes, status, created_at, document_type)
-            VALUES (:id, :filename, :size_bytes, :status, :created_at, :document_type)
+            INSERT INTO documents (id, filename, size_bytes, status, created_at, document_type, customer_id)
+            VALUES (:id, :filename, :size_bytes, :status, :created_at, :document_type, :customer_id)
         """, document)
         if chunks:
             connection.executemany("""
@@ -57,7 +59,7 @@ def _store_document(document: dict[str, object], chunks: list[TextChunk]) -> Non
 
 
 def _parse_and_store(
-    storage: PdfStorage, target: Path, filename: str, size_bytes: int,
+    storage: PdfStorage, target: Path, filename: str, size_bytes: int, session: CustomerSession,
 ) -> tuple[dict[str, object], list[ParsedPage]]:
     pages = extract_pages(target)
     chunks = chunk_pages(pages)
@@ -73,8 +75,8 @@ def _parse_and_store(
     }
     try:
         storage.save(object_name, target)
-        _store_document(document, chunks)
-    except (OSError, DatabaseError):
+        _store_document(document, chunks, session)
+    except (OSError, DatabaseError, HTTPException):
         try:
             storage.delete(object_name)
         except OSError:
@@ -93,7 +95,7 @@ def _parse_and_store(
 
 
 async def store_pdf_with_pages(
-    upload: UploadFile, storage: PdfStorage,
+    upload: UploadFile, storage: PdfStorage, session: CustomerSession,
 ) -> tuple[dict[str, object], list[ParsedPage]]:
     try:
         filename = _safe_filename(upload.filename or "")
@@ -102,7 +104,7 @@ async def store_pdf_with_pages(
         with TemporaryDirectory() as scratch:
             target = Path(scratch) / "upload.pdf"
             size_bytes = await save_pdf_upload(upload, target)
-            return await run_in_threadpool(_parse_and_store, storage, target, filename, size_bytes)
+            return await run_in_threadpool(_parse_and_store, storage, target, filename, size_bytes, session)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     except DatabaseError as error:
@@ -113,10 +115,15 @@ async def store_pdf_with_pages(
         await upload.close()
 
 
-def list_documents() -> list[dict[str, object]]:
+def list_documents(customer_id: str) -> list[dict[str, object]]:
     with database() as connection:
-        rows = connection.execute("SELECT * FROM documents ORDER BY created_at DESC").fetchall()
-    indexed_ids = get_indexed_document_ids()
+        rows = connection.execute(
+            "SELECT * FROM documents WHERE customer_id = :owner ORDER BY created_at DESC",
+            {"owner": customer_id},
+        ).fetchall()
+    if not rows:
+        return []
+    indexed_ids = get_indexed_document_ids(customer_id, [row["id"] for row in rows])
     if indexed_ids is None:
         return [dict(row) for row in rows]
     updates = []
@@ -127,26 +134,29 @@ def list_documents() -> list[dict[str, object]]:
         if current in {"parsed", "indexed"}:
             status = "indexed" if row["id"] in indexed_ids else "parsed"
         if status != current:
-            updates.append({"id": row["id"], "status": status, "previous": current})
+            updates.append({"id": row["id"], "status": status, "previous": current, "owner": customer_id})
         documents.append({**dict(row), "status": status})
     if updates:
         with database(write=True) as connection:
             connection.executemany("""
-                UPDATE documents SET status = :status WHERE id = :id AND status = :previous
+                UPDATE documents SET status = :status WHERE id = :id AND status = :previous AND customer_id = :owner
             """, updates)
     return documents
 
 
-def remove_document(document_id: str, storage: PdfStorage) -> None:
+def remove_document(customer_id: str, document_id: str, storage: PdfStorage) -> None:
     with database(write=True) as connection:
-        query = for_update(connection, "SELECT id FROM documents WHERE id = :id")
-        row = connection.execute(query, {"id": document_id}).fetchone()
+        query = for_update(connection, "SELECT id FROM documents WHERE id = :id AND customer_id = :owner")
+        row = connection.execute(query, {"id": document_id, "owner": customer_id}).fetchone()
         if row is None:
             raise HTTPException(status_code=404, detail="Document not found.")
         try:
             storage.delete(f"{row['id']}.pdf")
         except OSError as error:
             raise HTTPException(status_code=503, detail="Could not delete the saved PDF.") from error
-        connection.execute("DELETE FROM documents WHERE id = :id", {"id": document_id})
+        connection.execute(
+            "DELETE FROM documents WHERE id = :id AND customer_id = :owner",
+            {"id": document_id, "owner": customer_id},
+        )
     delete_document_vectors(document_id)
     logger.info("document_deleted", extra={"event": "document.deleted"})

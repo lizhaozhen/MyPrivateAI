@@ -12,6 +12,8 @@ API 从本地 Chroma 索引检索相关资料片段。字段标签会发送给�
 
 ## 本地开发加载
 
+用同一个 Chrome 浏览器配置访问 `http://127.0.0.1:5173`，上传并索引资料 PDF。在 Chrome 扩展卡片上找到未打包扩展的 ID。将 `MYPRIVATEAI_EXTENSION_ORIGIN` 设置为 `chrome-extension://<extension-id>`，重启后端后再使用 Autofill。扩展使用本地客户会话。 [账号配置](USER_ACCOUNTS.zh-CN.md)
+
 1. 运行 `docker compose up --build`，确保后端地址为 `http://127.0.0.1:8000`。
 2. 在 Chrome 打开 `chrome://extensions`，启用 **Developer mode**。
 3. 点击 **Load unpacked**，选择仓库中的 `extension` 目录。

@@ -27,6 +27,7 @@ docker compose up --build
 
 | 文档 | 内容 |
 | --- | --- |
+| [访客与 OIDC 账号](docs/USER_ACCOUNTS.zh-CN.md) | 访客会话、注册、托管和旧数据 |
 | [架构](docs/ARCHITECTURE_FLOW.zh-CN.md) | 组件、接口、存储和模型调用边界 |
 | [PDF 与 Credit Cards 实现](docs/DOCUMENT_ANALYSIS.zh-CN.md) | 提取、校验、人工修改和分类规则 |
 | [开发者指南](docs/DEVELOPMENT.zh-CN.md) | 本地运行、Docker Watch、测试、CI 和故障排查 |

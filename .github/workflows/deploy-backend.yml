@@ -47,16 +47,17 @@ jobs:
       - name: Smoke test the production image
         run: |
           container="$(docker run -d -p 127.0.0.1:8000:8000 "$BACKEND_IMAGE")"
-          trap 'docker logs "$container"; docker rm -f "$container"' EXIT
+          cookie_jar="$(mktemp)"
+          trap 'rm -f "$cookie_jar"; docker logs "$container"; docker rm -f "$container"' EXIT
           api=http://127.0.0.1:8000/api
           curl --fail --silent --show-error --max-time 10 --retry 15 \
             --retry-delay 2 --retry-all-errors "$api/ready" | jq -e '.status == "ready"'
           document_id="$(curl --fail --silent --show-error \
-            -F 'file=@backend/tests/fixtures/example.pdf;type=application/pdf' "$api/documents" \
+            -c "$cookie_jar" -F 'file=@backend/tests/fixtures/example.pdf;type=application/pdf' "$api/documents" \
             | jq -er 'select(.status == "parsed").id')"
-          curl --fail --silent --show-error "$api/documents" \
+          curl --fail --silent --show-error -b "$cookie_jar" "$api/documents" \
             | jq -e --arg id "$document_id" 'any(.[]; .id == $id)'
-          curl --fail --silent --show-error -X DELETE "$api/documents/$document_id"
+          curl --fail --silent --show-error -b "$cookie_jar" -X DELETE "$api/documents/$document_id"
       - name: Publish the private image
         id: image
         env:

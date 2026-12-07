@@ -118,7 +118,7 @@ def test_old_index_status_resets_when_active_collection_has_no_vectors(rag_clien
     document_id = uploaded.json()["id"]
     with db_module.database(write=True) as connection:
         connection.execute("UPDATE documents SET status = 'indexed' WHERE id = ?", (document_id,))
-    monkeypatch.setattr(service, "get_indexed_document_ids", lambda: set())
+    monkeypatch.setattr(service, "get_indexed_document_ids", lambda *_: set())
 
     result = rag_client.get("/api/documents").json()[0]
 
@@ -146,7 +146,8 @@ def test_documents_preserves_saved_status_when_index_cannot_open(rag_client, mon
     uploaded = rag_client.post(
         "/api/documents", files={"file": ("example.pdf", SAMPLE_PDF.read_bytes(), "application/pdf")},
     ).json()
-    vector_store._set_document_status(uploaded["id"], "indexed")
+    customer = rag_client.get("/api/me").json()["customer_id"]
+    vector_store._set_document_status(customer, uploaded["id"], "indexed")
     vector_store.VECTOR_DIR.mkdir()
 
     def fail_to_initialize(**_):

@@ -6,11 +6,12 @@ from typing import Any
 from app.core.database import database
 
 
-def indexed_ids(collection: str) -> set[str]:
+def indexed_ids(collection: str, customer_id: str) -> set[str]:
     with database() as connection:
         rows = connection.execute("""
-            SELECT DISTINCT document_id FROM document_embeddings WHERE collection = :collection
-        """, {"collection": collection}).fetchall()
+            SELECT DISTINCT e.document_id FROM document_embeddings e JOIN documents d ON d.id = e.document_id
+            WHERE e.collection = :collection AND d.customer_id = :owner
+        """, {"collection": collection, "owner": customer_id}).fetchall()
         return {row["document_id"] for row in rows}
 
 
@@ -30,7 +31,7 @@ def upsert(document_id: str, collection: str, chunks: list[dict], vectors: list[
         ])
 
 
-def search(collection: str, vector: list[float], limit: int) -> list[dict[str, Any]]:
+def search(collection: str, customer_id: str, vector: list[float], limit: int) -> list[dict[str, Any]]:
     with database() as connection:
         rows = connection.execute("""
             SELECT e.document_id, d.filename, c.chunk_index, c.page_number,
@@ -39,10 +40,10 @@ def search(collection: str, vector: list[float], limit: int) -> list[dict[str, A
             FROM document_embeddings e
             JOIN document_chunks c ON c.document_id = e.document_id AND c.chunk_index = e.chunk_index
             JOIN documents d ON d.id = e.document_id
-            WHERE e.collection = :collection
+            WHERE e.collection = :collection AND d.customer_id = :owner
             ORDER BY distance, e.document_id, c.chunk_index
             LIMIT :limit
-        """, {"collection": collection, "vector": json.dumps(vector, allow_nan=False), "limit": limit})
+        """, {"collection": collection, "owner": customer_id, "vector": json.dumps(vector, allow_nan=False), "limit": limit})
         results = []
         for row in rows:
             metadata = dict(row)

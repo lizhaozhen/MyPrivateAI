@@ -59,3 +59,21 @@ variable "backend_embedding_model" {
   default     = ""
   description = "OpenAI embedding model ID for indexing and search. An empty value uses the backend image default."
 }
+
+variable "backend_public_origin" {
+  type        = string
+  default     = ""
+  description = "Browser-facing HTTPS origin. Empty uses the frontend Container App's public domain."
+}
+
+variable "backend_oidc_discovery_url" {
+  type        = string
+  default     = ""
+  description = "HTTPS OpenID Provider discovery URL. Set with backend_oidc_client_id."
+}
+
+variable "backend_oidc_client_id" {
+  type        = string
+  default     = ""
+  description = "Public OIDC client ID. The client and state secrets come from the backend Key Vault."
+}

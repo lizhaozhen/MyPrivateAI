@@ -17,7 +17,7 @@ def isolated_library(tmp_path, monkeypatch):
     monkeypatch.setattr(service, "DATA_DIR", tmp_path)
     monkeypatch.setattr(service, "DOCUMENTS_DIR", tmp_path / "documents")
     monkeypatch.setattr(db_module, "DATABASE_PATH", tmp_path / "myprivateai.sqlite3")
-    monkeypatch.setattr(service, "get_indexed_document_ids", lambda: set())
+    monkeypatch.setattr(service, "get_indexed_document_ids", lambda *_: set())
     monkeypatch.setattr(upload, "LLM_PROVIDER", "openai")
 
 
@@ -61,7 +61,7 @@ def test_extracts_statement_as_review_draft(monkeypatch):
     assert document["filename"] == "upload.pdf"
     assert document["document_type"] == "credit_card_statement"
     assert (service.DOCUMENTS_DIR / f"{document['id']}.pdf").exists()
-    with TestClient(app) as client:
+    with TestClient(app, cookies=response.cookies) as client:
         assert client.get("/api/documents").json() == [document]
 
 
@@ -72,7 +72,7 @@ def test_other_documents_skip_transaction_extraction(monkeypatch):
     assert response.status_code == 201
     assert response.json()["analysis"]["summary"]["kind"] == "other"
     assert response.json()["analysis"]["transactions"] == []
-    with TestClient(app) as client:
+    with TestClient(app, cookies=response.cookies) as client:
         assert client.get("/api/bills/statements").json() == []
 
 
@@ -83,7 +83,7 @@ def test_invalid_model_output_is_not_a_draft(monkeypatch):
     result = response.json()
     assert result["analysis"] is None
     assert result["analysis_error"] == "The model returned invalid document analysis."
-    with TestClient(app) as client:
+    with TestClient(app, cookies=response.cookies) as client:
         assert client.get("/api/documents").json() == [result["document"]]
 
 
@@ -159,9 +159,10 @@ def test_analyzes_existing_document_without_creating_a_copy(monkeypatch):
 def test_non_bill_document_types_are_classified_and_persisted(monkeypatch, kind):
     results = iter([json.dumps({"kind": kind})])
     monkeypatch.setattr(extraction, "generate_json", lambda _: next(results))
-    document = _post().json()["document"]
+    response = _post()
+    document = response.json()["document"]
     assert document["document_type"] == kind
-    with TestClient(app) as client:
+    with TestClient(app, cookies=response.cookies) as client:
         assert client.get("/api/documents").json() == [document]
 
 
@@ -174,9 +175,10 @@ def test_analyse_saves_updates_and_cascades_on_document_delete(monkeypatch):
         '{"kind":"credit_card_statement","currency":"AUD","closing_balance_cents":8900}', transactions,
     ])
     monkeypatch.setattr(extraction, "generate_json", lambda _: next(results))
-    uploaded = _post().json()
+    response = _post()
+    uploaded = response.json()
     document_id = uploaded["document"]["id"]
-    with TestClient(app) as client:
+    with TestClient(app, cookies=response.cookies) as client:
         statement, = client.get("/api/bills/statements").json()
         assert statement["document_id"] == document_id
         assert statement["analysis"] == uploaded["analysis"]

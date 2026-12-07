@@ -3,34 +3,66 @@ import traceback
 from time import perf_counter
 
 from fastapi import FastAPI
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
 
 from app.api.routes.bills import router as bills_router
+from app.api.routes.customers import router as customers_router
+from app.api.routes.oidc import router as oidc_router
 from app.api.routes.health import router as health_router
 from app.api.routes.documents import router as documents_router
 from app.api.routes.retrieval import router as retrieval_router
 from app.core.logging_config import configure_logging
+from app.customers import config as customer_config
 
 configure_logging()
 logger = logging.getLogger("myprivateai.http")
 
 app = FastAPI(title="MyPrivateAI API", version="0.1.0")
 
-# Vite development origin only. The production UI will be served from the local app.
+customer_config.validate_configuration()
+if customer_config.oidc_enabled():
+    from starlette.middleware.sessions import SessionMiddleware
+
+    app.add_middleware(
+        SessionMiddleware, secret_key=customer_config.OIDC_STATE_SECRET,
+        session_cookie="myprivateai_oidc", max_age=600, same_site="lax",
+        https_only=customer_config.SECURE_COOKIES, path="/api/auth",
+    )
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
-    allow_credentials=False,
+    allow_origins=sorted(customer_config.allowed_origins()),
+    allow_credentials=True,
     allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type"],
 )
 
+app.include_router(customers_router, prefix="/api")
+app.include_router(oidc_router, prefix="/api")
 app.include_router(health_router, prefix="/api")
 app.include_router(documents_router, prefix="/api")
 app.include_router(bills_router, prefix="/api")
 app.include_router(retrieval_router, prefix="/api")
+
+
+@app.middleware("http")
+async def protect_customer_requests(request: Request, call_next) -> Response:
+    if not request.url.path.startswith("/api/"):
+        return await call_next(request)
+    if request.method in {"POST", "PATCH", "PUT", "DELETE"}:
+        origin = request.headers.get("origin")
+        fetch_site = request.headers.get("sec-fetch-site")
+        if (origin is not None and origin not in customer_config.allowed_origins()) or (
+            origin is None and fetch_site not in {None, "same-origin"}
+        ):
+            return JSONResponse({"detail": "Request origin is not allowed."}, status_code=403)
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
 
 
 def _log_request(request: Request, status_code: int, duration_ms: float) -> None:

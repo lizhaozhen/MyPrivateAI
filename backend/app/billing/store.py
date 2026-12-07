@@ -14,27 +14,28 @@ from app.documents import service
 from app.documents.schemas import DocumentResponse
 
 
-def save_statement(document: DocumentResponse, analysis: AnalysisDraft) -> AnalysisDraft:
+def save_statement(customer_id: str, document: DocumentResponse, analysis: AnalysisDraft) -> AnalysisDraft:
     with database(write=True) as connection:
-        query = for_update(connection, "SELECT 1 FROM documents WHERE id = :id")
-        if connection.execute(query, {"id": document.id}).fetchone() is None:
+        query = for_update(connection, "SELECT 1 FROM documents WHERE id = :id AND customer_id = :owner")
+        if connection.execute(query, {"id": document.id, "owner": customer_id}).fetchone() is None:
             raise HTTPException(404, "Document not found.")
         previous = read_statement(connection, document.id)
         statement = SavedStatement(
             document_id=document.id, filename=document.filename,
             analysis=_preserve_overrides(analysis, previous),
         )
-        settings = read_settings(connection)
+        settings = read_settings(customer_id, connection)
         write_statement(connection, statement)
     return _with_categories(statement, settings).analysis
 
 
-def list_statements() -> list[SavedStatement]:
+def list_statements(customer_id: str) -> list[SavedStatement]:
     with database(snapshot=True) as connection:
-        settings = read_settings(connection)
+        settings = read_settings(customer_id, connection)
         documents = connection.execute(
             """SELECT d.id FROM documents d JOIN credit_card_statements s ON s.document_id = d.id
-               WHERE d.document_type = 'credit_card_statement' ORDER BY d.created_at DESC"""
+               WHERE d.customer_id = :owner AND d.document_type = 'credit_card_statement'
+               ORDER BY d.created_at DESC""", {"owner": customer_id}
         ).fetchall()
         statements = [read_statement(connection, row["id"]) for row in documents]
     return [_with_categories(statement, settings) for statement in statements if statement is not None]
@@ -69,17 +70,20 @@ def _preserve_overrides(analysis: AnalysisDraft, previous: SavedStatement | None
 
 
 def update_category(
-    document_id: str, index: int, update: TransactionCategoryUpdate,
+    customer_id: str, document_id: str, index: int, update: TransactionCategoryUpdate,
 ) -> SavedStatement:
     with database(write=True) as connection:
-        settings = read_settings(connection)
-        if update.category not in settings.categories:
-            raise HTTPException(422, "Choose a valid transaction category.")
-        query = for_update(connection, "SELECT id FROM documents WHERE id = :id AND document_type = 'credit_card_statement'")
-        row = connection.execute(query, {"id": document_id}).fetchone()
+        query = for_update(connection, """
+            SELECT id FROM documents WHERE id = :id AND customer_id = :owner
+            AND document_type = 'credit_card_statement'
+        """)
+        row = connection.execute(query, {"id": document_id, "owner": customer_id}).fetchone()
         statement = read_statement(connection, row["id"]) if row else None
         if statement is None:
             raise HTTPException(404, "Saved statement not found.")
+        settings = read_settings(customer_id, connection)
+        if update.category not in settings.categories:
+            raise HTTPException(422, "Choose a valid transaction category.")
         rows = statement.analysis.transactions
         if not 0 <= index < len(rows) or TransactionIdentity.from_row(rows[index]) != update.transaction:
             raise HTTPException(409, "The statement changed. Reopen Bills before editing this transaction.")

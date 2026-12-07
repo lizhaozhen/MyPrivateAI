@@ -34,7 +34,7 @@ async function scanAndSuggest() {
     scannedFields = scan.fields
     statusText.textContent = `Checking ${scannedFields.length} fields against your indexed documents…`
     const response = await fetch('http://127.0.0.1:8000/api/autofill/suggest', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      credentials: 'include', method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ fields: scannedFields }),
     })
     if (!response.ok) throw new Error(await readError(response))

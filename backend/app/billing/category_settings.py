@@ -36,22 +36,22 @@ def description_key(description: str) -> str:
     return " ".join(description.casefold().split())
 
 
-def read_settings(connection: DatabaseConnection | None = None, *, lock: bool = False) -> CategorySettings:
+def read_settings(customer_id: str, connection: DatabaseConnection | None = None, *, lock: bool = False) -> CategorySettings:
     if connection is None:
         with database() as db:
-            return read_settings(db)
-    query = "SELECT settings FROM billing_categories WHERE id = 1"
+            return read_settings(customer_id, db)
+    query = "SELECT settings FROM billing_categories WHERE customer_id = :owner"
     if lock:
         connection.execute(
-            "INSERT INTO billing_categories VALUES (1, :settings) ON CONFLICT (id) DO NOTHING",
-            {"settings": CategorySettings().model_dump_json()},
+            "INSERT INTO billing_categories VALUES (:owner, :settings) ON CONFLICT (customer_id) DO NOTHING",
+            {"owner": customer_id, "settings": CategorySettings().model_dump_json()},
         )
         query = for_update(connection, query)
-    row = connection.execute(query).fetchone()
+    row = connection.execute(query, {"owner": customer_id}).fetchone()
     return CategorySettings.model_validate_json(row["settings"]) if row else CategorySettings()
 
 
-def update_settings(changes: CategoryChanges) -> CategorySettings:
+def update_settings(customer_id: str, changes: CategoryChanges) -> CategorySettings:
     names = {name.casefold() for name in changes.categories.values()}
     if "others" not in changes.categories:
         raise HTTPException(422, "Keep the Others fallback category.")
@@ -61,7 +61,7 @@ def update_settings(changes: CategoryChanges) -> CategorySettings:
     if any(target not in changes.categories for target in moves.values()) or len(moves) != len(changes.moves):
         raise HTTPException(422, "Each description must have one valid destination category.")
     with database(write=True) as connection:
-        current = read_settings(connection, lock=True)
+        current = read_settings(customer_id, connection, lock=True)
         if current.revision != changes.revision:
             raise HTTPException(409, "Categories changed elsewhere. Reopen the manager and try again.")
         revision = current.revision + 1
@@ -72,7 +72,7 @@ def update_settings(changes: CategoryChanges) -> CategorySettings:
         rules.update({key: CategoryRule(category=target, revision=revision) for key, target in moves.items()})
         settings = CategorySettings(revision=revision, categories=changes.categories, rules=rules)
         connection.execute(
-            "UPDATE billing_categories SET settings = :settings WHERE id = 1",
-            {"settings": settings.model_dump_json()},
+            "UPDATE billing_categories SET settings = :settings WHERE customer_id = :owner",
+            {"owner": customer_id, "settings": settings.model_dump_json()},
         )
     return settings

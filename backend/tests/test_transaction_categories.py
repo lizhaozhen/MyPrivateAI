@@ -44,13 +44,14 @@ def _analysis(row):
     )
 
 
-def test_statement_list_leaves_legacy_json_as_is(tmp_path, monkeypatch):
+def test_statement_list_leaves_legacy_json_as_is(tmp_path, monkeypatch, new_customer):
     monkeypatch.setattr(service, "DATA_DIR", tmp_path)
     monkeypatch.setattr(db_module, "DATABASE_PATH", tmp_path / "library.db")
+    owner, _ = new_customer()
     with db_module.database(write=True) as db:
         db.execute(
-            "INSERT INTO documents VALUES (?, ?, ?, ?, ?, ?)",
-            ("legacy", "legacy.pdf", 1000, "parsed", "2026-11-01", "credit_card_statement"),
+            "INSERT INTO documents VALUES (?, ?, ?, ?, ?, ?, ?)",
+            ("legacy", "legacy.pdf", 1000, "parsed", "2026-11-01", "credit_card_statement", owner),
         )
     analysis = _analysis({
         "description": "KUMON", "kind": "purchase", "excerpt": "KUMON 12.50",
@@ -62,7 +63,7 @@ def test_statement_list_leaves_legacy_json_as_is(tmp_path, monkeypatch):
     path = tmp_path / "finance" / "statements" / "legacy.json"
     path.parent.mkdir(parents=True)
     path.write_text(json.dumps(persisted))
-    assert list_statements() == []
+    assert list_statements(owner) == []
     assert json.loads(path.read_text()) == persisted
     with db_module.database(write=True) as db:
         assert db.execute("SELECT COUNT(*) FROM credit_card_statements").fetchone()[0] == 0

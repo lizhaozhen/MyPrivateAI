@@ -1,8 +1,12 @@
 locals {
   backend_vault_url = "https://mpai-backend-kv-${substr(sha256(lower(var.subscription_id)), 0, 8)}.vault.azure.net"
+  frontend_public_origin = var.backend_public_origin != "" ? var.backend_public_origin : try(
+    "https://${azurerm_container_app.frontend[0].ingress[0].fqdn}", ""
+  )
   backend_env = merge({
     MYPRIVATEAI_LLM_PROVIDER       = "openai"
     MYPRIVATEAI_EMBEDDING_PROVIDER = "openai"
+    MYPRIVATEAI_PUBLIC_ORIGIN      = local.frontend_public_origin
     MYPRIVATEAI_PDF_STORAGE        = "azure"
     MYPRIVATEAI_BLOB_ACCOUNT_URL   = "https://${local.backend_storage_name}.blob.core.windows.net"
     MYPRIVATEAI_BLOB_CONTAINER     = "documents"
@@ -12,11 +16,17 @@ locals {
       MYPRIVATEAI_LLM_MODEL       = var.backend_llm_model
       MYPRIVATEAI_EMBEDDING_MODEL = var.backend_embedding_model
     } : name => trimspace(model) if trimspace(model) != ""
-  })
+    }, var.backend_oidc_client_id != "" ? {
+    MYPRIVATEAI_OIDC_CLIENT_ID     = var.backend_oidc_client_id
+    MYPRIVATEAI_OIDC_DISCOVERY_URL = var.backend_oidc_discovery_url
+  } : {})
   backend_secrets = merge({
     MYPRIVATEAI_DATABASE_URL = "database-url"
     }, var.backend_model_enabled ? {
     MYPRIVATEAI_LLM_API_KEY = "llm-api-key"
+    } : {}, var.backend_oidc_client_id != "" ? {
+    MYPRIVATEAI_OIDC_CLIENT_SECRET = "oidc-client-secret"
+    MYPRIVATEAI_OIDC_STATE_SECRET  = "oidc-state-secret"
   } : {})
 }
 
@@ -117,6 +127,16 @@ resource "azurerm_container_app" "backend" {
 
   lifecycle {
     ignore_changes = [template[0].container[0].image]
+
+    precondition {
+      condition     = local.frontend_public_origin != ""
+      error_message = "Provide backend_public_origin when deploying a backend without the frontend resource."
+    }
+
+    precondition {
+      condition     = (var.backend_oidc_discovery_url == "") == (var.backend_oidc_client_id == "")
+      error_message = "Set both backend_oidc_discovery_url and backend_oidc_client_id to enable OIDC."
+    }
 
     precondition {
       condition     = var.ghcr_username != null

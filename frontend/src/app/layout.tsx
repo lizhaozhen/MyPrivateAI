@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import App from '../App'
 import '../style.css'
 import { loadFromBackend } from '../serverApi'
+import type { CustomerSession } from '../customerSession'
 import type { Document, Health } from '../workspace'
 
 export const metadata: Metadata = {
@@ -13,11 +14,12 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: '#f7f8f4' }
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const [health, documents] = await Promise.all([
+  const [health, documents, session] = await Promise.all([
     loadFromBackend<Health>('/api/health').catch(() => null),
     loadFromBackend<Document[]>('/api/documents').catch(() => null),
+    loadFromBackend<CustomerSession>('/api/me').catch(() => null),
   ])
   return <html lang="en">
-    <body><App initial={{ health, documents }}>{children}</App></body>
+    <body><App initial={{ health, documents }} session={session}>{children}</App></body>
   </html>
 }

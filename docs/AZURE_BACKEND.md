@@ -27,7 +27,7 @@ Open a pull request and wait for CI to pass. CI exercises SQLite and a disposabl
 4. On GitHub, run **Deploy Azure backend** on `main` with `AZURE_BACKEND_APP` unset to build, test and publish the initial backend image. Copy the digest reference in the run summary into the repository Actions variable `AZURE_BACKEND_IMAGE`. Keep the existing `AZURE_FRONTEND_IMAGE` and `AZURE_GHCR_USERNAME` configured.
 5. Run **Deploy Azure infrastructure** on `main`. Terraform creates the internal backend Container App in the existing environment, a Storage Account with private `documents` and `build-sources` containers, and the required scoped role assignments. Allow time for Azure RBAC to propagate. Add the four backend Actions variables printed in the run summary. Then run **Deploy Azure backend** again on `main` to archive the Dockerfile and verify the configured deployment.
 
-The backend uses one Consumption replica with 0.5 vCPU and 1 GiB RAM. Keep the origin internal. Connecting a public frontend proxy makes the backend routes reachable through that proxy. Configure authenticated access to the frontend before setting `MYPRIVATEAI_API_PROXY_TARGET` to the internal origin.
+The backend uses one Consumption replica with 0.5 vCPU and 1 GiB RAM. Keep the origin internal. Connecting a public frontend proxy makes the backend routes reachable through that proxy. The frontend proxy supports private customer sessions, guest uploads and optional OIDC sign-in. Configure the public origin and assign any legacy records before opening the test deployment. [Account setup](USER_ACCOUNTS.md)
 
 ## PostgreSQL networking
 

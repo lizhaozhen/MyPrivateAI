@@ -36,6 +36,9 @@ jobs:
       TF_VAR_subscription_id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       STATE_STORAGE_ACCOUNT: ${{ vars.AZURE_TFSTATE_STORAGE_ACCOUNT }}
       STATE_CONTAINER: ${{ vars.AZURE_TFSTATE_CONTAINER }}
+      TF_VAR_backend_public_origin: ${{ vars.AZURE_BACKEND_PUBLIC_ORIGIN }}
+      TF_VAR_backend_oidc_discovery_url: ${{ vars.AZURE_BACKEND_OIDC_DISCOVERY_URL }}
+      TF_VAR_backend_oidc_client_id: ${{ vars.AZURE_BACKEND_OIDC_CLIENT_ID }}
       TF_VAR_backend_model_enabled: ${{ vars.AZURE_BACKEND_MODEL_ENABLED || 'false' }}
       TF_VAR_backend_llm_model: ${{ vars.AZURE_BACKEND_LLM_MODEL }}
       TF_VAR_backend_embedding_model: ${{ vars.AZURE_BACKEND_EMBEDDING_MODEL }}

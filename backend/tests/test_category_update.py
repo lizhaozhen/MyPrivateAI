@@ -10,19 +10,20 @@ from app.main import app
 
 
 @pytest.fixture
-def statement(tmp_path, monkeypatch):
+def statement(tmp_path, monkeypatch, new_customer):
     monkeypatch.setattr(service, "DATA_DIR", tmp_path)
     monkeypatch.setattr(db_module, "DATABASE_PATH", tmp_path / "library.sqlite3")
+    customer_id, cookies = new_customer()
     document = DocumentResponse(
         id="test-statement", filename="test.pdf", size_bytes=10, status="parsed",
         created_at="2026-11-02T00:00:00Z", document_type="credit_card_statement",
     )
     with db_module.database(write=True) as connection:
         connection.execute(
-            "INSERT INTO documents (id, filename, size_bytes, status, created_at, document_type) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
+            "INSERT INTO documents (id, filename, size_bytes, status, created_at, document_type, customer_id) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
             (document.id, document.filename, document.size_bytes, document.status,
-             document.created_at.isoformat(), document.document_type),
+             document.created_at.isoformat(), document.document_type, customer_id),
         )
     original = AnalysisDraft(
         summary={"kind": "credit_card_statement"}, summary_pages=[1],
@@ -39,8 +40,8 @@ def statement(tmp_path, monkeypatch):
             ),
         ],
     )
-    save_statement(document, original)
-    return document, original
+    save_statement(customer_id, document, original)
+    return document, original, customer_id, cookies
 
 
 def _body(row, category="education"):
@@ -48,9 +49,9 @@ def _body(row, category="education"):
 
 
 def test_category_edit_persists_and_survives_reanalysis(statement):
-    document, original = statement
+    document, original, customer_id, cookies = statement
     base = f"/api/bills/statements/{document.id}"
-    with TestClient(app) as client:
+    with TestClient(app, cookies=cookies) as client:
         response = client.patch(f"{base}/transactions/0/category", json=_body(original.transactions[0]))
         assert response.status_code == 200
         row = response.json()["analysis"]["transactions"][0]
@@ -59,7 +60,7 @@ def test_category_edit_persists_and_survives_reanalysis(statement):
         assert response.json()["analysis"]["balance_difference_cents"] == 0
         assert client.get("/api/bills/statements").json() == [response.json()]
 
-    save_statement(document, original)
+    save_statement(customer_id, document, original)
     with db_module.database(write=True) as db:
         row = db.execute(
             "SELECT category, category_overridden FROM credit_card_transactions WHERE document_id = ? AND row_index = 0",
@@ -69,9 +70,9 @@ def test_category_edit_persists_and_survives_reanalysis(statement):
 
 
 def test_category_edit_rejects_other_fields_bad_category_and_stale_rows(statement):
-    document, original = statement
+    document, original, customer_id, cookies = statement
     base = f"/api/bills/statements/{document.id}/transactions"
-    with TestClient(app) as client:
+    with TestClient(app, cookies=cookies) as client:
         assert client.patch(f"{base}/0/category", json=_body(original.transactions[0], "invalid")).status_code == 422
         assert client.patch(f"{base}/1/category", json=_body(original.transactions[1])).status_code == 422
         body = _body(original.transactions[0])

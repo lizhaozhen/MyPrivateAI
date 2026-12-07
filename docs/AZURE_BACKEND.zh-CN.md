@@ -27,7 +27,7 @@ FastAPI 的文档路由用 `Depends(get_pdf_storage)` 填充存储参数。工�
 4. 保持 `AZURE_BACKEND_APP` 未设置，在 GitHub 的 `main` 分支运行 **Deploy Azure backend**，构建、测试并发布初始后端镜像。将运行摘要中的镜像摘要引用写入仓库 Actions 变量 `AZURE_BACKEND_IMAGE`。保留现有的 `AZURE_FRONTEND_IMAGE` 和 `AZURE_GHCR_USERNAME`。
 5. 在 `main` 运行 **Deploy Azure infrastructure**。Terraform 会在现有环境中创建内部后端 Container App、包含私有 `documents` 和 `build-sources` 容器的 Storage Account，以及所需的作用域权限。等待 Azure RBAC 生效，将运行摘要中的四个后端变量加入仓库 Actions 变量。然后再运行一次 **Deploy Azure backend**，归档 Dockerfile 并验证配置后的部署。
 
-后端使用一个 0.5 vCPU、1 GiB 内存的 Consumption 副本。保持后端地址仅在内部可用。公开前端一旦代理后端请求，外部就可以通过代理访问后端路由。请先为前端启用身份验证，再将 `MYPRIVATEAI_API_PROXY_TARGET` 指向内部地址。
+后端使用一个 0.5 vCPU、1 GiB 内存的 Consumption 副本。保持后端地址仅在内部可用。公开前端一旦代理后端请求，外部就可以通过代理访问后端路由。前端代理支持独立客户会话、访客上传和可选的 OIDC 登录。开放测试部署前，先配置公开来源并分配已有数据。 [账号配置](USER_ACCOUNTS.zh-CN.md)
 
 ## PostgreSQL 网络配置
 
