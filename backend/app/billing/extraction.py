@@ -5,11 +5,14 @@ from typing import TypeVar
 from fastapi import HTTPException
 from pydantic import BaseModel, ValidationError
 
-from app.billing.schemas import (
-    AnalysisDraft, BillSummary, TransactionBatch, TransactionDraft,
-)
 from app.billing.category_rules import category_prompt
 from app.billing.category_settings import CategorySettings
+from app.billing.schemas import (
+    AnalysisDraft,
+    BillSummary,
+    TransactionBatch,
+    TransactionDraft,
+)
 from app.billing.transaction_categories import normalize_category
 from app.ingestion.parser import ParsedPage
 from app.providers.openai_api import generate_json

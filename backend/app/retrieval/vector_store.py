@@ -1,7 +1,7 @@
 """OpenAI embeddings and local Chroma or PostgreSQL vector search."""
 
-import logging
 import hashlib
+import logging
 from threading import Lock
 from typing import Any, Dict, List
 
@@ -168,5 +168,5 @@ def _flatten_result(result: Dict[str, Any]) -> List[Dict[str, Any]]:
     distances = result.get("distances", [[]])[0]
     return [
         {"id": item_id, "text": text, "metadata": metadata, "distance": distance}
-        for item_id, text, metadata, distance in zip(ids, documents, metadatas, distances)
+        for item_id, text, metadata, distance in zip(ids, documents, metadatas, distances, strict=False)
     ]

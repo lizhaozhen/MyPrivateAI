@@ -4,12 +4,17 @@ import logging
 import re
 from typing import Any, Dict, List
 
-import httpx
+import httpx2
 from fastapi import HTTPException
 
 from app.core.config import (
-    EMBEDDING_BASE_URL, EMBEDDING_MODEL, EMBEDDING_PROVIDER,
-    LLM_API_KEY, LLM_BASE_URL, LLM_MODEL, LLM_PROVIDER,
+    EMBEDDING_BASE_URL,
+    EMBEDDING_MODEL,
+    EMBEDDING_PROVIDER,
+    LLM_API_KEY,
+    LLM_BASE_URL,
+    LLM_MODEL,
+    LLM_PROVIDER,
 )
 from app.providers.ollama_api import create_embeddings as create_local_embeddings
 from app.providers.ollama_api import generate_text as generate_local_text
@@ -17,7 +22,7 @@ from app.providers.ollama_api import generate_text as generate_local_text
 logger = logging.getLogger("myprivateai.provider")
 
 
-def _provider_error_code(response: httpx.Response) -> str:
+def _provider_error_code(response: httpx2.Response) -> str:
     try:
         payload = response.json()
         error = payload.get("error", {}) if isinstance(payload, dict) else {}
@@ -33,7 +38,7 @@ def _request(path: str, payload: Dict[str, Any], base_url: str) -> Dict[str, Any
     if not LLM_API_KEY:
         raise HTTPException(status_code=503, detail="Set MYPRIVATEAI_LLM_API_KEY to enable OpenAI.")
     try:
-        response = httpx.post(
+        response = httpx2.post(
             f"{base_url.rstrip('/')}/{path}",
             headers={"Authorization": f"Bearer {LLM_API_KEY}"},
             json=payload,
@@ -41,7 +46,7 @@ def _request(path: str, payload: Dict[str, Any], base_url: str) -> Dict[str, Any
         )
         response.raise_for_status()
         result = response.json()
-    except httpx.HTTPStatusError as error:
+    except httpx2.HTTPStatusError as error:
         logger.warning(
             "provider_request_failed",
             extra={
@@ -55,7 +60,7 @@ def _request(path: str, payload: Dict[str, Any], base_url: str) -> Dict[str, Any
         )
         status = 429 if error.response.status_code == 429 else 502
         raise HTTPException(status_code=status, detail="OpenAI request failed; check API access and model configuration.") from error
-    except (httpx.HTTPError, ValueError) as error:
+    except (httpx2.HTTPError, ValueError) as error:
         logger.error(
             "provider_connection_failed",
             extra={

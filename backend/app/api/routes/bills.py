@@ -3,7 +3,6 @@ from fastapi import APIRouter
 from app.billing.category_settings import CategoryChanges, CategorySettings, read_settings, update_settings
 from app.billing.schemas import SavedStatement, TransactionCategoryUpdate
 from app.billing.store import list_statements, update_category
-
 from app.customers.dependencies import Customer, OptionalCustomer
 
 router = APIRouter(prefix="/bills", tags=["bills"])

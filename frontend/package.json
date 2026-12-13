@@ -9,18 +9,23 @@
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1 --port 5173",
     "build": "next build --webpack",
-    "start": "next start --hostname 127.0.0.1 --port 5173"
+    "start": "next start --hostname 127.0.0.1 --port 5173",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --no-warnings=ExperimentalWarning --test \"src/**/*.test.ts\""
   },
   "dependencies": {
-    "next": "^16",
-    "react": "latest",
-    "react-dom": "latest"
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^22",
-    "@types/react": "latest",
-    "@types/react-dom": "latest",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3"
   }

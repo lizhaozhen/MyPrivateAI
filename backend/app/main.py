@@ -3,16 +3,16 @@ import traceback
 from time import perf_counter
 
 from fastapi import FastAPI
-from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from starlette.requests import Request
 from starlette.responses import Response
 
 from app.api.routes.bills import router as bills_router
 from app.api.routes.customers import router as customers_router
-from app.api.routes.oidc import router as oidc_router
-from app.api.routes.health import router as health_router
 from app.api.routes.documents import router as documents_router
+from app.api.routes.health import router as health_router
+from app.api.routes.oidc import router as oidc_router
 from app.api.routes.retrieval import router as retrieval_router
 from app.core.logging_config import configure_logging
 from app.core.request_limits import limit_api_requests, request_limits_lifespan

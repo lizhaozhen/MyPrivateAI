@@ -1,11 +1,16 @@
 from fastapi import APIRouter
 
-from app.documents.retrieval_schemas import (
-    AutofillRequest, AutofillResponse, IndexResponse, QueryRequest, QueryResponse,
-    SearchRequest, SearchResponse,
-)
-from app.customers.dependencies import Customer, OptionalCustomer
 from app.autofill import suggest_values
+from app.customers.dependencies import Customer, OptionalCustomer
+from app.documents.retrieval_schemas import (
+    AutofillRequest,
+    AutofillResponse,
+    IndexResponse,
+    QueryRequest,
+    QueryResponse,
+    SearchRequest,
+    SearchResponse,
+)
 from app.rag.service import answer_question
 from app.retrieval.vector_store import index_document, search_chunks
 

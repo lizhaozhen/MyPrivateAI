@@ -5,7 +5,6 @@ from pathlib import Path
 
 from app.billing.schemas import AnalysisDraft, TransactionDraft
 
-
 CATEGORIES = json.loads(Path(__file__).with_suffix(".json").read_text(encoding="utf-8"))
 LEGACY_CATEGORIES = {
     "fuel": "transport",

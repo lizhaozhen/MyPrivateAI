@@ -5,6 +5,7 @@ from shutil import copyfile
 from tempfile import NamedTemporaryFile
 from typing import Protocol
 
+
 class PdfStorage(Protocol):
     def save(self, name: str, source: Path) -> None: ...
     def materialize(self, name: str, target: Path) -> Path: ...

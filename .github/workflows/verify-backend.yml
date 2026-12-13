@@ -30,10 +30,14 @@ jobs:
           python-version: '3.12'
           cache: pip
           cache-dependency-path: backend/requirements*.txt
+      - name: Install backend dependencies
+        working-directory: backend
+        run: python -m pip install -r requirements-dev.txt
+      - name: Lint the backend
+        working-directory: backend
+        run: python -m ruff check .
       - name: Test the backend
         working-directory: backend
         env:
           MYPRIVATEAI_TEST_POSTGRES_URL: postgresql://postgres:integration-test@127.0.0.1:${{ job.services.postgres.ports[5432] }}/myprivateai_test
-        run: |
-          python -m pip install -r requirements-dev.txt
-          python -m pytest -q
+        run: python -m pytest -q

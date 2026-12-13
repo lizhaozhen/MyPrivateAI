@@ -72,14 +72,14 @@ const planned: Record<Exclude<SectionId, 'overview' | 'documents' | 'billing'>, 
 }
 
 function ModulePage({ section }: { section: Exclude<SectionId, 'overview' | 'documents' | 'billing'> }) {
-  const module = planned[section]
+  const page = planned[section]
   return <div className="max-w-2xl py-10">
     <span className="rounded-full bg-[#edf4ed] px-3 py-1 font-mono text-[9px] tracking-wider text-brand">{section === 'jobs' ? 'EXTENSION AVAILABLE' : 'PLANNED'}</span>
-    <h2 className="mb-2 mt-5 text-3xl font-medium tracking-tight">{module.title}</h2>
-    <p className="mb-7 text-sm leading-6 text-muted">{module.intro}</p>
+    <h2 className="mb-2 mt-5 text-3xl font-medium tracking-tight">{page.title}</h2>
+    <p className="mb-7 text-sm leading-6 text-muted">{page.intro}</p>
     <section className="rounded-xl border border-divider bg-white p-5">
       <h3 className="mb-4 mt-0 text-sm font-semibold">What belongs here</h3>
-      {module.items.map((item) => <p className="border-t border-divider py-3 text-sm text-[#626a60]" key={item}>{item}</p>)}
+      {page.items.map((item) => <p className="border-t border-divider py-3 text-sm text-[#626a60]" key={item}>{item}</p>)}
     </section>
   </div>
 }

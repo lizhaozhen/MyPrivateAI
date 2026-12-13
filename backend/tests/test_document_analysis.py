@@ -114,7 +114,7 @@ def test_draft_exposes_unmatched_source_and_balance_difference(monkeypatch):
 
 
 def test_configured_openai_receives_extracted_text(monkeypatch):
-    import httpx
+    import httpx2
 
     from app.providers import openai_api
 
@@ -129,12 +129,12 @@ def test_configured_openai_receives_extracted_text(monkeypatch):
         assert json["store"] is False
         assert ROW in json["input"]
         assert json["text"]["format"]["type"] == "json_object"
-        return httpx.Response(
+        return httpx2.Response(
             200, json={"output_text": '{"kind":"other"}'},
-            request=httpx.Request("POST", url),
+            request=httpx2.Request("POST", url),
         )
 
-    monkeypatch.setattr(openai_api.httpx, "post", fake_post)
+    monkeypatch.setattr(openai_api.httpx2, "post", fake_post)
     response = _post()
     assert response.status_code == 201
     assert response.json()["analysis"]["summary"]["kind"] == "other"

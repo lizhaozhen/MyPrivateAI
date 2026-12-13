@@ -12,8 +12,8 @@ from app.billing.store import save_statement
 from app.core.config import LLM_BASE_URL, LLM_PROVIDER
 from app.core.database import DatabaseError
 from app.customers.sessions import CustomerSession
-from app.documents.schemas import DocumentResponse
 from app.documents.metadata import get_document, set_document_type
+from app.documents.schemas import DocumentResponse
 from app.documents.service import store_pdf_with_pages
 from app.documents.storage import PdfStorage
 from app.ingestion.parser import ParsedPage, extract_pages

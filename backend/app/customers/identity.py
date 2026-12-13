@@ -1,6 +1,10 @@
 from app.core.database import database
 from app.customers.sessions import (
-    _now, _read_session, create_customer, create_session, revoke_session,
+    _now,
+    _read_session,
+    create_customer,
+    create_session,
+    revoke_session,
 )
 
 

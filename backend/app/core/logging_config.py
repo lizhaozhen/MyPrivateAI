@@ -8,7 +8,6 @@ from datetime import datetime
 from typing import Any, Dict
 from zoneinfo import ZoneInfo
 
-
 LOG_TIMEZONE = ZoneInfo("Australia/Hobart")
 
 

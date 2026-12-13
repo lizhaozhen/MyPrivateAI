@@ -3,12 +3,12 @@ import json
 import pytest
 
 from app.billing import extraction
-from app.ingestion.parser import ParsedPage
 from app.billing.schemas import AnalysisDraft, SavedStatement, TransactionDraft
 from app.billing.store import list_statements
 from app.billing.transaction_categories import categorize_saved_transactions
 from app.core import database as db_module
 from app.documents import service
+from app.ingestion.parser import ParsedPage
 
 
 @pytest.mark.parametrize(("description", "kind", "expected"), [

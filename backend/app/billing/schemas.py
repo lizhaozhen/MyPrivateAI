@@ -5,7 +5,6 @@ from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
 from app.documents.schemas import DocumentResponse, DocumentType
 
-
 TransactionKind = Literal["purchase", "payment", "refund", "fee", "interest", "other"]
 
 

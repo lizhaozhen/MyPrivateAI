@@ -41,6 +41,7 @@ def cloud_api(monkeypatch):
     if not database_url:
         pytest.skip("Set MYPRIVATEAI_TEST_POSTGRES_URL to a disposable pgvector database.")
     import psycopg
+
     from app.documents import azure_storage
 
     with psycopg.connect(database_url) as connection:

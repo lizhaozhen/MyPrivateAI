@@ -3,7 +3,7 @@
 import logging
 from typing import Any, Dict, List
 
-import httpx
+import httpx2
 from fastapi import HTTPException
 
 logger = logging.getLogger("myprivateai.provider")
@@ -11,12 +11,12 @@ logger = logging.getLogger("myprivateai.provider")
 
 def _post(base_url: str, endpoint: str, payload: Dict[str, Any]) -> Dict[str, Any]:
     try:
-        response = httpx.post(
+        response = httpx2.post(
             f"{base_url.rstrip('/')}/api/{endpoint}", json=payload, timeout=300
         )
         response.raise_for_status()
         result = response.json()
-    except httpx.HTTPStatusError as error:
+    except httpx2.HTTPStatusError as error:
         logger.warning("ollama_request_failed", extra={
             "event": "provider.error", "provider": "ollama",
             "endpoint": endpoint, "status_code": error.response.status_code,
@@ -25,7 +25,7 @@ def _post(base_url: str, endpoint: str, payload: Dict[str, Any]) -> Dict[str, An
             status_code=503,
             detail="Ollama could not serve the request. Check that it is running and the model is installed.",
         ) from error
-    except (httpx.HTTPError, ValueError) as error:
+    except (httpx2.HTTPError, ValueError) as error:
         logger.warning("ollama_connection_failed", extra={
             "event": "provider.connection_error", "provider": "ollama",
             "endpoint": endpoint, "error_type": type(error).__name__,

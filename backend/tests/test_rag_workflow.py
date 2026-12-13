@@ -1,13 +1,13 @@
 from pathlib import Path
 
+import httpx2
 import pytest
-import httpx
 from fastapi.testclient import TestClient
 
-from app.providers import openai_api
 from app.core import database as db_module
 from app.documents import service
 from app.main import app
+from app.providers import openai_api
 from app.retrieval import vector_store
 
 SAMPLE_PDF = Path(__file__).parent / "fixtures" / "example.pdf"
@@ -36,11 +36,11 @@ def _mock_openai(monkeypatch):
             body = {"data": data}
         else:
             body = {"output_text": "The annual premium is 420 dollars [1]."}
-        request = httpx.Request("POST", url)
-        return httpx.Response(200, json=body, request=request)
+        request = httpx2.Request("POST", url)
+        return httpx2.Response(200, json=body, request=request)
 
     monkeypatch.setattr(openai_api, "LLM_API_KEY", "test-key")
-    monkeypatch.setattr(openai_api.httpx, "post", fake_post)
+    monkeypatch.setattr(openai_api.httpx2, "post", fake_post)
     return calls
 
 
@@ -82,17 +82,17 @@ def test_failed_index_is_logged_and_can_be_retried(rag_client, monkeypatch, capl
     monkeypatch.setattr(openai_api, "LLM_API_KEY", "test-key")
 
     def fake_post(url, headers, json, timeout):
-        request = httpx.Request("POST", url)
+        request = httpx2.Request("POST", url)
         if url.endswith("/embeddings") and failing["enabled"]:
-            return httpx.Response(
+            return httpx2.Response(
                 429, json={"error": {"code": "insufficient_quota"}}, request=request
             )
         if url.endswith("/embeddings"):
             data = [{"index": i, "embedding": [1.0, 0.0]} for i, _ in enumerate(json["input"])]
-            return httpx.Response(200, json={"data": data}, request=request)
-        return httpx.Response(200, json={"output_text": "Indexed."}, request=request)
+            return httpx2.Response(200, json={"data": data}, request=request)
+        return httpx2.Response(200, json={"output_text": "Indexed."}, request=request)
 
-    monkeypatch.setattr(openai_api.httpx, "post", fake_post)
+    monkeypatch.setattr(openai_api.httpx2, "post", fake_post)
     uploaded = rag_client.post(
         "/api/documents", files={"file": ("example.pdf", SAMPLE_PDF.read_bytes(), "application/pdf")}
     )

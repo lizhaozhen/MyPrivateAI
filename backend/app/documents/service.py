@@ -10,8 +10,8 @@ from fastapi import HTTPException, UploadFile
 from starlette.concurrency import run_in_threadpool
 
 from app.core.config import DATA_DIR, PDF_STORAGE
-from app.customers.sessions import CustomerSession, customer_for_upload
 from app.core.database import DatabaseError, database, for_update
+from app.customers.sessions import CustomerSession, customer_for_upload
 from app.documents.storage import LocalPdfStorage, PdfStorage
 from app.ingestion.chunking import TextChunk, chunk_pages
 from app.ingestion.parser import ParsedPage, extract_pages

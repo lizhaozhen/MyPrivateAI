@@ -24,7 +24,7 @@ npm run dev
 
 ## Checks and delivery
 
-Run backend tests with `python -m pytest -q` from the backend directory and the production build with `npm run build` from the frontend directory. For UI changes, open the normal application entry and exercise the changed workflow. Update the corresponding Chinese and English documentation in the same change.
+From the backend directory, run `python -m ruff check .` and `python -m pytest -q`. From the frontend directory, run `npm run lint`, `npm run typecheck`, `npm test` and the production build with `npm run build`. Frontend unit tests live next to the module as `*.test.ts` and use the built-in Node test runner, so keep tested modules free of React and browser-only imports. Dependency versions are bounded: backend requirements allow minor and patch updates below the next major version, and the frontend uses caret ranges with `package-lock.json` as the exact lock. The backend uses `httpx2`, which Authlib and Starlette also use; do not add `httpx` back. For UI changes, open the normal application entry and exercise the changed workflow. Update the corresponding Chinese and English documentation in the same change.
 
 [GitHub Actions](../.github/workflows/ci.yml) runs these checks and builds the Docker images on pushes and pull requests. Separate delivery workflows publish and deploy the [frontend](AZURE_FRONTEND.md) and [backend](AZURE_BACKEND.md) on Azure. Tests use synthetic PDFs and mocked provider responses. Any claim about real-model accuracy needs a separate evaluation.
 

@@ -1,0 +1,11 @@
+target-version = "py312"
+# Existing code uses lines up to ~150 characters; tighten later with a formatter.
+line-length = 150
+
+[lint]
+# Pyflakes, pycodestyle errors, import sorting and common bug patterns.
+select = ["F", "E", "I", "B"]
+
+[lint.flake8-bugbear]
+# FastAPI declares request parameters with these calls in defaults.
+extend-immutable-calls = ["fastapi.File", "fastapi.Form", "fastapi.Depends", "fastapi.Query"]

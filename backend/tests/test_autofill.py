@@ -1,12 +1,11 @@
 import json
 
 import pytest
-
 from fastapi.testclient import TestClient
 
-from app.main import app
 from app import autofill
 from app.core import database as db_module
+from app.main import app
 from app.providers import openai_api
 
 
@@ -61,12 +60,12 @@ def test_generate_json_uses_openai_json_response_format(monkeypatch):
 
     def fake_post(url, headers, json, timeout):
         captured.update(json)
-        import httpx
-        request = httpx.Request("POST", url)
-        return httpx.Response(200, json={"output_text": "{\"suggestions\":[]}"}, request=request)
+        import httpx2
+        request = httpx2.Request("POST", url)
+        return httpx2.Response(200, json={"output_text": "{\"suggestions\":[]}"}, request=request)
 
     monkeypatch.setattr(openai_api, "LLM_API_KEY", "test-key")
-    monkeypatch.setattr(openai_api.httpx, "post", fake_post)
+    monkeypatch.setattr(openai_api.httpx2, "post", fake_post)
 
     assert openai_api.generate_json("Return JSON") == '{"suggestions":[]}'
     assert captured["text"]["format"]["type"] == "json_object"

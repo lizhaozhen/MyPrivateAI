@@ -24,7 +24,7 @@ npm run dev
 
 ## 检查与交付
 
-在后端目录运行 `python -m pytest -q`，在前端目录运行 `npm run build`。界面改动要从应用正常入口走一遍对应流程。对应的中英文文档在同一次改动里同步更新。
+在后端目录运行 `python -m ruff check .` 和 `python -m pytest -q`。在前端目录运行 `npm run lint`、`npm run typecheck`、`npm test`，以及生产构建 `npm run build`。前端单元测试以 `*.test.ts` 的形式放在被测模块旁边，使用 Node 自带的测试运行器，所以被测模块不要引入 React 或只能在浏览器里运行的代码。依赖版本都有范围限制：后端 requirements 允许在下一个大版本之前做小版本和补丁更新；前端使用 `^` 范围，`package-lock.json` 记录精确版本。后端使用 `httpx2`（Authlib 和 Starlette 也用它），不要再加回 `httpx`。界面改动要从应用正常入口走一遍对应流程。对应的中英文文档在同一次改动里同步更新。
 
 [GitHub Actions](../.github/workflows/ci.yml) 在推送或提交拉取请求时运行检查并构建 Docker 镜像。[前端](AZURE_FRONTEND.zh-CN.md)和[后端](AZURE_BACKEND.zh-CN.md)分别通过各自的工作流发布镜像和部署到 Azure。测试使用虚构 PDF 和模拟模型响应。真实模型的准确率需要单独评估。
 

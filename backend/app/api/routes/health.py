@@ -3,10 +3,12 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.core.config import (
-    EMBEDDING_PROVIDER, LLM_API_KEY, LLM_MODEL, LLM_PROVIDER,
+    EMBEDDING_PROVIDER,
+    LLM_API_KEY,
+    LLM_MODEL,
+    LLM_PROVIDER,
     SUPPORTED_LLM_PROVIDERS,
 )
-
 from app.core.database import DatabaseError, database
 from app.documents.service import get_pdf_storage
 from app.documents.storage import PdfStorage

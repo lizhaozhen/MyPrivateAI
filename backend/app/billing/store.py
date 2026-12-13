@@ -5,11 +5,14 @@ from fastapi import HTTPException
 from app.billing.category_rules import apply_category_settings
 from app.billing.category_settings import CategorySettings, read_settings
 from app.billing.schemas import (
-    AnalysisDraft, SavedStatement, TransactionCategoryUpdate, TransactionIdentity,
+    AnalysisDraft,
+    SavedStatement,
+    TransactionCategoryUpdate,
+    TransactionIdentity,
 )
 from app.billing.statement_repository import read_statement, write_statement
-from app.core.database import database, for_update
 from app.billing.transaction_categories import categorize_saved_transactions
+from app.core.database import database, for_update
 from app.documents import service
 from app.documents.schemas import DocumentResponse
 
@@ -53,7 +56,7 @@ def _preserve_overrides(analysis: AnalysisDraft, previous: SavedStatement | None
     old_keys = [TransactionIdentity.from_row(row).key() for row in old_rows]
     old_counts = Counter(old_keys)
     overrides = {
-        key: row for key, row in zip(old_keys, old_rows)
+        key: row for key, row in zip(old_keys, old_rows, strict=True)
         if row.category_overridden and old_counts[key] == 1
     }
     if not overrides:
@@ -64,7 +67,7 @@ def _preserve_overrides(analysis: AnalysisDraft, previous: SavedStatement | None
         row.model_copy(update={"category": overrides[key].category, "category_overridden": True,
                                "category_override_revision": overrides[key].category_override_revision})
         if key in overrides and new_counts[key] == 1 else row
-        for key, row in zip(new_keys, analysis.transactions)
+        for key, row in zip(new_keys, analysis.transactions, strict=True)
     ]
     return analysis.model_copy(update={"transactions": rows})
 
