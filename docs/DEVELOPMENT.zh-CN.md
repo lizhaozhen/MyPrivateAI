@@ -34,6 +34,20 @@ npm run dev
 
 [GitHub Actions](../.github/workflows/ci.yml) 在推送或提交拉取请求时运行这些检查，构建 Docker 镜像，构建前端生产镜像并做冒烟测试，并用 `npm audit --omit=dev` 审计前端运行时依赖。后端依赖审计暂未加入 CI，因为 chromadb 还有尚无修复版本的安全公告。[Dependabot](../.github/dependabot.yml) 每周为 pip、npm、GitHub Actions 和 Docker 基础镜像提交更新拉取请求。[前端](AZURE_FRONTEND.zh-CN.md)和[后端](AZURE_BACKEND.zh-CN.md)分别通过各自的工作流发布镜像和部署到 Azure；两者在构建发布镜像前都会先跑与 CI 相同的验证。测试使用虚构 PDF 和模拟模型响应。真实模型的准确率需要单独评估。
 
+## 端到端测试
+
+[`e2e/`](../e2e/tests) 里的 [Playwright](https://playwright.dev/) 测试会驱动 Chromium，经由真实的前端和后端走完整流程。它们只在本地运行，不在 CI 里运行，需要 Docker 正在运行。第一次使用时安装依赖和浏览器：
+
+```bash
+cd e2e && npm install && npx playwright install chromium
+```
+
+之后在 `e2e/` 目录运行 `npm test`。每次运行都会重新构建并创建一个独立的 Docker 栈（`myprivateai-e2e`，端口 5174 和 8001），数据放在 tmpfs 里、每次都是空的，跑完自动删除，所以不会碰到 5173 上的应用和它的数据卷。这个栈里的后端连接的是[假模型服务](../e2e/fake_model/server.py)而不是 OpenAI：它识别文档分析的提示词，返回 [`statement_data.py`](../e2e/fixtures/statement_data.py) 里的虚构账单，所以测试不会产生付费请求，结果也始终一致。修改这些数据后，用 `backend/.venv/bin/python e2e/fixtures/generate_statement.py` 重新生成 `statement.pdf`。运行失败时，截图和 trace 保存在 `e2e/test-results`，可用 `npx playwright show-report` 打开报告。设置 `E2E_KEEP_STACK=1` 可在测试后保留 http://127.0.0.1:5174 上的栈用于调试，之后用 `npm run stack:down` 删除。
+
+目前的测试在 Documents 上传虚构账单并检查分析预览，再检查 Credit Cards 的账单摘要、分类汇总和交易明细。
+
+在 Claude Code 中，[`.claude/settings.json`](../.claude/settings.json) 里的项目级 Stop hook 会在 Claude 每轮结束时运行 [`scripts/e2e_stop_hook.py`](../scripts/e2e_stop_hook.py)。它对 `frontend/`、`backend/` 和 `e2e/` 下的文件计算指纹（忽略 `.gitignore` 忽略的文件），只有和上一次通过时不同才运行 `npm test`，通过记录保存在 `.git/e2e-stop-hook.json`。测试失败会阻止 Claude 结束，并把测试输出交给 Claude 去修；如果 Claude 没改代码又一次结束，hook 不会重复运行。Docker 没有运行或缺少 `e2e/node_modules` 时，它会跳过并给出提示。删除这个状态文件可以强制重新运行。
+
 ## 数据库结构迁移
 
 [`backend/app/core/migrations`](../backend/app/core/migrations/__init__.py) 里按编号排列的迁移负责在 SQLite 和 PostgreSQL 中建表和修改表结构。每个进程第一次访问数据库时，会在同一个事务里执行尚未执行的迁移，并把每一个记录到 `schema_migrations` 表。PostgreSQL 还会加 advisory lock，避免 Azure 上同时启动的多个版本重复执行。版本 1（`v0001_baseline.py`）是引入版本号之前的表结构，同时负责升级旧版本留下的数据库。如果数据库记录的版本比代码认识的更新，访问数据库会失败，并提示换用更新的版本。

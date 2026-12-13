@@ -1,0 +1,57 @@
+# An isolated stack for end-to-end tests: its own project name, ports 5174/8001,
+# data in tmpfs (empty on every start) and a fake model instead of OpenAI.
+name: myprivateai-e2e
+
+services:
+  fake-model:
+    image: python:3.12-slim
+    command: ["python", "/e2e/fake_model/server.py"]
+    volumes:
+      - ./fake_model:/e2e/fake_model:ro
+      - ./fixtures:/e2e/fixtures:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/')"]
+      interval: 2s
+      retries: 30
+
+  backend:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    environment:
+      MYPRIVATEAI_DATA_DIR: /data
+      MYPRIVATEAI_PUBLIC_ORIGIN: http://127.0.0.1:5174
+      MYPRIVATEAI_LLM_PROVIDER: openai
+      MYPRIVATEAI_LLM_MODEL: fake-model
+      MYPRIVATEAI_LLM_BASE_URL: http://fake-model:8080/v1
+      MYPRIVATEAI_LLM_API_KEY: e2e-placeholder-not-a-secret
+      MYPRIVATEAI_EMBEDDING_PROVIDER: openai
+      MYPRIVATEAI_EMBEDDING_MODEL: fake-embedding
+      MYPRIVATEAI_EMBEDDING_BASE_URL: http://fake-model:8080/v1
+    tmpfs:
+      - /data:mode=1777
+    ports:
+      - "127.0.0.1:8001:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 2s
+      retries: 60
+    depends_on:
+      fake-model:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: frontend/Dockerfile
+    environment:
+      MYPRIVATEAI_API_PROXY_TARGET: http://backend:8000
+    ports:
+      - "127.0.0.1:5174:5173"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 3s
+      retries: 60
+    depends_on:
+      backend:
+        condition: service_healthy

@@ -1,0 +1,49 @@
+"""A fake OpenAI Responses API that returns the fictional statement, so e2e tests never call a real model.
+
+It answers POST /v1/responses by recognising the backend's two document-analysis prompts.
+"""
+
+import json
+import sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "fixtures"))
+from statement_data import SUMMARY, TRANSACTIONS  # noqa: E402
+
+
+def answer(prompt: str) -> dict:
+    if "Classify using the document types" in prompt:
+        return SUMMARY
+    if "Extract only posted transaction rows" in prompt:
+        page_text = " ".join(prompt.split("Document text follows:", 1)[-1].split())
+        return {"transactions": [row for row in TRANSACTIONS if row["excerpt"] in page_text]}
+    return {"error": "The fake model does not recognise this prompt."}
+
+
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self) -> None:
+        self._send(200, {"status": "ok"})
+
+    def do_POST(self) -> None:
+        if self.path.rstrip("/") != "/v1/responses":
+            self._send(404, {"error": {"code": "not_found"}})
+            return
+        payload = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+        output = json.dumps(answer(payload.get("input", "")))
+        self._send(200, {"status": "completed", "output_text": output})
+
+    def _send(self, status: int, body: dict) -> None:
+        data = json.dumps(body).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def log_message(self, format: str, *args) -> None:
+        print(f"fake-model {self.command} {self.path}", flush=True)
+
+
+if __name__ == "__main__":
+    ThreadingHTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
