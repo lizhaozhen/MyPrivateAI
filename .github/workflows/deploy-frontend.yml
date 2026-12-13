@@ -33,7 +33,7 @@ jobs:
       RESOURCE_GROUP: ${{ vars.AZURE_FRONTEND_RESOURCE_GROUP }}
       BACKEND_ORIGIN: ${{ vars.MYPRIVATEAI_API_PROXY_TARGET }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build production frontend
         shell: bash
         run: |

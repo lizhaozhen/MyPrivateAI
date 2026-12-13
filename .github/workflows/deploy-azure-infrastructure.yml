@@ -49,7 +49,7 @@ jobs:
       GHCR_USERNAME: ${{ vars.AZURE_GHCR_USERNAME }}
       BACKEND_ORIGIN: ${{ vars.MYPRIVATEAI_API_PROXY_TARGET }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: hashicorp/setup-terraform@v4.0.1
         with:
           terraform_version: '1.17.3'

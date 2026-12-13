@@ -37,7 +37,7 @@ jobs:
       RESOURCE_GROUP: ${{ vars.AZURE_BACKEND_RESOURCE_GROUP }}
       ARCHIVE_ACCOUNT: ${{ vars.AZURE_BACKEND_STORAGE_ACCOUNT }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build production backend
         run: |
           repository="${GITHUB_REPOSITORY,,}"
