@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { apiErrorMessage } from './apiErrors'
 import { CategoryManager } from './CategoryManager'
 import { billsCategoriesPath, sectionPaths } from './routes'
 import type { BillsData } from './billsData'
@@ -11,10 +12,7 @@ async function applyCategoryChanges(initial: BillsData, categories: CategoryName
     method: 'PUT', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ revision: initial.settings.revision, categories, moves }),
   })
-  if (!response.ok) {
-    const payload = await response.json().catch(() => null)
-    throw new Error(typeof payload?.detail === 'string' ? payload.detail : 'Could not apply category changes.')
-  }
+  if (!response.ok) throw new Error(await apiErrorMessage(response, 'Could not apply category changes.'))
   return response.json() as Promise<CategorySettings>
 }
 

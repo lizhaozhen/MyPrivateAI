@@ -24,6 +24,19 @@ The hosted app displays this notice before sign-in and upload.
 
 FastAPI resolves the customer from an HTTP-only cookie. It applies the same ownership boundary to listing, deletion, indexing, statement edits, Q&A and job autofill. PostgreSQL filters pgvector queries through the document owner. Local Chroma uses a pre-query filter of the customer's document IDs from SQLite, including IDs from an imported library. State-changing browser requests must come from a configured origin. HTTPS deployments use secure cookies.
 
+## API rate and concurrency limits
+
+FastAPI checks a shared limit before reading the request body. SlowAPI supplies the rate counters, and the API middleware controls concurrency. For uploads and processing, the middleware also checks the verified customer ID when the request has an active customer session. Attempts that reach these checks can count even when the request fails. Health, readiness and `OPTIONS` requests are exempt.
+
+| Requests | Per backend process per minute | Per customer per minute | Concurrent per process |
+| --- | ---: | ---: | ---: |
+| Prepare a guest session, start OIDC sign-in, or handle its callback | 30 | — | — |
+| Upload a PDF, including upload with analysis | 18 | 6 | 2 |
+| Analyze a PDF, index, search, ask a question, or suggest autofill values | 30 | 10 | 2 |
+| Other API requests, including sign-out | 300 | — | — |
+
+Uploading with analysis uses both budgets. A guest's first upload and requests with no active customer count against the shared budgets. Rejected requests return `429` with `Retry-After` in seconds. The web app and the Chrome extension show this wait time instead of a generic error. The HTTP log records the affected group without including the session credential or customer ID. Counters use fixed one-minute windows in backend memory and reset when the process restarts. Requests share the process budget regardless of forwarded IP headers. If the service adds workers or replicas, use a shared limiter to enforce a single service-wide budget.
+
 ## Enable OIDC
 
 Use one confidential OIDC web client that supports the authorization-code flow with PKCE. Register the callback at the browser-facing origin, for example `http://127.0.0.1:5173/api/auth/callback` for local testing or `https://your-app.example/api/auth/callback` for hosting. Use the same host throughout the flow. The identity provider must allow the selected callback. The backend validates the signed ID token and uses its issuer and subject as the account identity. [Authlib web client documentation](https://docs.authlib.org/en/stable/oauth2/client/web/index.html)

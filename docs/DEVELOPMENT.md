@@ -31,6 +31,7 @@ Run backend tests with `python -m pytest -q` from the backend directory and the 
 ## Troubleshooting
 
 - **Browser still shows the previous version.** Building an image leaves the running container in place until Compose applies it. Run `docker compose up -d --build` or start Compose in Watch mode. Refresh after both services are up.
+- **Page loads but buttons and uploads do nothing.** The Next.js dev server only serves its live-reload connection to origins listed in `allowedDevOrigins` in `frontend/next.config.mjs`, and without that connection the page never becomes interactive. The config allows `127.0.0.1` and `localhost`. If you open the dev server through another host name, add it there and restart the frontend.
 - **Analysis fails after upload.** The PDF remains in Documents. Check the on-screen error, then use **Analyse** after fixing the provider or extraction issue. A saved document does not need to be uploaded again.
 - **Backend logs.** Use `docker compose logs -f backend`. Application JSON logs use Australia/Hobart with a UTC offset. They omit request bodies, filenames and document contents. If the vector index cannot open, Documents still lists saved files and their last index status.
 - **Stored data.** Docker uses the `myprivateai_data` volume. Stopping or recreating containers retains the volume. See the [architecture](ARCHITECTURE_FLOW.en.md) for the storage paths.
