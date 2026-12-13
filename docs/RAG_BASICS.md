@@ -30,6 +30,8 @@ SQLite 是文本和文档关系的权威存储，保存原文切片及页码等�
 
 将原文留在 SQLite，Chroma 保存一份用于检索的文本副本，可以直接返回证据片段；删除文档时两边都要清理，避免孤儿索引。SQLite 和 Chroma 都保存在配置的数据目录中，不放进 Git 仓库。
 
+代码上，[`vector_index.py`](../backend/app/retrieval/vector_index.py) 定义 `VectorIndex` 接口：`indexed_ids`、`upsert`、`delete` 和 `search`。本地 SQLite 安装由 [`chroma_vectors.py`](../backend/app/retrieval/chroma_vectors.py) 用 Chroma 实现；设置了 `MYPRIVATEAI_DATABASE_URL` 时由 [`postgres_vectors.py`](../backend/app/retrieval/postgres_vectors.py) 用 pgvector 实现。[`vector_store.py`](../backend/app/retrieval/vector_store.py) 在 `_index()` 里选择实现，并负责共用的步骤：读取切片、生成向量、更新文档状态。`search` 接收一个生成查询向量的函数，只有当前用户确实有已索引的向量时才会调用，所以空文档库不会发起 embedding 请求。
+
 ## 4. 查询流程和结果
 
 1. 用同一个 embedding 模型把问题转换成查询向量。

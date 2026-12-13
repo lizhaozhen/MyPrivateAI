@@ -8,7 +8,8 @@ from app.core import database as db_module
 from app.documents import service
 from app.main import app
 from app.providers import openai_api
-from app.retrieval import vector_store
+from app.retrieval import chroma_vectors, vector_store
+from app.retrieval.vector_index import COLLECTION_NAME
 
 SAMPLE_PDF = Path(__file__).parent / "fixtures" / "example.pdf"
 
@@ -18,7 +19,7 @@ def rag_client(tmp_path, monkeypatch):
     monkeypatch.setattr(service, "DATA_DIR", tmp_path)
     monkeypatch.setattr(service, "DOCUMENTS_DIR", tmp_path / "documents")
     monkeypatch.setattr(db_module, "DATABASE_PATH", tmp_path / "myprivateai.sqlite3")
-    monkeypatch.setattr(vector_store, "VECTOR_DIR", tmp_path / "vectors")
+    monkeypatch.setattr(chroma_vectors, "VECTOR_DIR", tmp_path / "vectors")
     with TestClient(app) as client:
         yield client
 
@@ -129,12 +130,12 @@ def test_chroma_can_open_new_index_from_concurrent_requests(tmp_path, monkeypatc
     from concurrent.futures import ThreadPoolExecutor
     from threading import Barrier
 
-    monkeypatch.setattr(vector_store, "VECTOR_DIR", tmp_path / "new-index")
+    monkeypatch.setattr(chroma_vectors, "VECTOR_DIR", tmp_path / "new-index")
     gate = Barrier(4)
 
     def open_index(_):
         gate.wait(timeout=5)
-        return vector_store._collection().count()
+        return chroma_vectors._collection(COLLECTION_NAME).count()
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         assert list(pool.map(open_index, range(4))) == [0, 0, 0, 0]
@@ -148,7 +149,7 @@ def test_documents_preserves_saved_status_when_index_cannot_open(rag_client, mon
     ).json()
     customer = rag_client.get("/api/me").json()["customer_id"]
     vector_store._set_document_status(customer, uploaded["id"], "indexed")
-    vector_store.VECTOR_DIR.mkdir()
+    chroma_vectors.VECTOR_DIR.mkdir()
 
     def fail_to_initialize(**_):
         raise AttributeError("RustBindingsAPI has no bindings")

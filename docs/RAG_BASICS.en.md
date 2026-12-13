@@ -30,6 +30,8 @@ SQLite is the source of truth for text and document relationships. Chroma is the
 
 Keeping the canonical text in SQLite and a searchable copy in Chroma makes retrieval results easy to inspect. Deleting a document must remove records from both stores. Both are stored under the configured local data directory, outside Git.
 
+In code, [`vector_index.py`](../backend/app/retrieval/vector_index.py) defines the `VectorIndex` interface: `indexed_ids`, `upsert`, `delete` and `search`. [`chroma_vectors.py`](../backend/app/retrieval/chroma_vectors.py) implements it with Chroma for local SQLite installs, and [`postgres_vectors.py`](../backend/app/retrieval/postgres_vectors.py) implements it with pgvector when `MYPRIVATEAI_DATABASE_URL` is set. [`vector_store.py`](../backend/app/retrieval/vector_store.py) chooses the implementation in `_index()` and keeps the shared steps: loading chunks, creating embeddings and updating document status. `search` receives a function that creates the query embedding, and each index calls it only when the customer has indexed vectors, so an empty library makes no embedding request.
+
 ## 4. Query flow and result shape
 
 1. The same embedding model converts the user's question to a query vector.

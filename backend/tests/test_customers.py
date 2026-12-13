@@ -9,7 +9,7 @@ from app.customers.identity import IdentityAlreadyLinked, complete_login
 from app.customers.sessions import COOKIE_NAME, current_session
 from app.documents import service
 from app.main import app
-from app.retrieval import vector_store
+from app.retrieval import chroma_vectors, vector_store
 
 PDF = Path(__file__).parent / "fixtures" / "example.pdf"
 
@@ -18,7 +18,7 @@ PDF = Path(__file__).parent / "fixtures" / "example.pdf"
 def customers(tmp_path, monkeypatch):
     monkeypatch.setattr(db_module, "DATABASE_PATH", tmp_path / "library.sqlite3")
     monkeypatch.setattr(service, "DOCUMENTS_DIR", tmp_path / "documents")
-    monkeypatch.setattr(vector_store, "VECTOR_DIR", tmp_path / "vectors")
+    monkeypatch.setattr(chroma_vectors, "VECTOR_DIR", tmp_path / "vectors")
     monkeypatch.setattr(vector_store, "create_embeddings", lambda texts: [[1.0, 0.0] for _ in texts])
     with TestClient(app) as alice, TestClient(app) as bob:
         yield alice, bob
