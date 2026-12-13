@@ -5,7 +5,8 @@ import { defineConfig, devices } from '@playwright/test'
 export default defineConfig({
   testDir: './tests',
   timeout: 60_000,
-  expect: { timeout: 15_000 },
+  // Generous: on a fresh container the Next dev server compiles client code during the test.
+  expect: { timeout: 30_000 },
   fullyParallel: false,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {

@@ -28,7 +28,7 @@ npm run dev
 
 ## 检查与交付
 
-在后端目录运行 `python -m ruff check .` 和 `python -m pytest -q`。在前端目录运行 `npm run lint`、`npm run typecheck`、`npm test`，以及生产构建 `npm run build`。前端单元测试以 `*.test.ts` 的形式放在被测模块旁边，使用 Node 自带的测试运行器，所以被测模块不要引入 React 或只能在浏览器里运行的代码。依赖版本都有范围限制：后端 requirements 允许在下一个大版本之前做小版本和补丁更新；前端使用 `^` 范围，`package-lock.json` 记录精确版本。后端使用 `httpx2`（Authlib 和 Starlette 也用它），不要再加回 `httpx`。界面改动要从应用正常入口走一遍对应流程。对应的中英文文档在同一次改动里同步更新。
+在后端目录运行 `python -m ruff check .` 和 `python -m pytest -q`。在前端目录运行 `npm run lint`、`npm run typecheck`、`npm test`，以及生产构建 `npm run build`。前端测试放在被测代码旁边，命名为 `*.test.ts`，React 组件的测试命名为 `*.test.tsx`。测试用 [Vitest](https://vitest.dev/) 在 jsdom 环境中运行；组件测试用 [Testing Library](https://testing-library.com/docs/react-testing-library/intro/) 渲染，并像用户那样按角色和可见文字查找元素。安装新的前端依赖请用 npm 11（`npx npm@11 install ...`）：npm 10.9 安装这套依赖时会报 `Cannot read properties of null (reading 'edgesOut')`，但它的 `npm ci` 可以正常安装生成的 lockfile。依赖版本都有范围限制：后端 requirements 允许在下一个大版本之前做小版本和补丁更新；前端使用 `^` 范围，`package-lock.json` 记录精确版本。后端使用 `httpx2`（Authlib 和 Starlette 也用它），不要再加回 `httpx`。界面改动要从应用正常入口走一遍对应流程。对应的中英文文档在同一次改动里同步更新。
 
 在仓库根目录运行 `python3 scripts/check_code_size.py`，检查 AGENTS.md 的行数限制：每个源码文件不超过 200 行，每个 Python 函数不超过 50 行；前端文件和函数的同样限制由 ESLint 检查。
 
@@ -42,7 +42,7 @@ npm run dev
 cd e2e && npm install && npx playwright install chromium
 ```
 
-之后在 `e2e/` 目录运行 `npm test`。每次运行都会重新构建并创建一个独立的 Docker 栈（`myprivateai-e2e`，端口 5174 和 8001），数据放在 tmpfs 里、每次都是空的，跑完自动删除，所以不会碰到 5173 上的应用和它的数据卷。这个栈里的后端连接的是[假模型服务](../e2e/fake_model/server.py)而不是 OpenAI：它识别文档分析的提示词，返回 [`statement_data.py`](../e2e/fixtures/statement_data.py) 里的虚构账单，所以测试不会产生付费请求，结果也始终一致。修改这些数据后，用 `backend/.venv/bin/python e2e/fixtures/generate_statement.py` 重新生成 `statement.pdf`。运行失败时，截图和 trace 保存在 `e2e/test-results`，可用 `npx playwright show-report` 打开报告。设置 `E2E_KEEP_STACK=1` 可在测试后保留 http://127.0.0.1:5174 上的栈用于调试，之后用 `npm run stack:down` 删除。
+之后在 `e2e/` 目录运行 `npm test`。每次运行都会重新构建并创建一个独立的 Docker 栈（`myprivateai-e2e`，端口 5174 和 8001），数据放在 tmpfs 里、每次都是空的，跑完自动删除，所以不会碰到 5173 上的应用和它的数据卷。这个栈里的后端连接的是[假模型服务](../e2e/fake_model/server.py)而不是 OpenAI：它识别文档分析的提示词，返回 [`statement_data.py`](../e2e/fixtures/statement_data.py) 里的虚构账单，所以测试不会产生付费请求，结果也始终一致。修改这些数据后，用 `backend/.venv/bin/python e2e/fixtures/generate_statement.py` 重新生成 `statement.pdf`。开始测试前，它会先请求一次测试会用到的每个页面，因为 Next 开发服务器会在页面第一次被请求时才编译。运行失败时，截图和 trace 保存在 `e2e/test-results`，可用 `npx playwright show-report` 打开报告。设置 `E2E_KEEP_STACK=1` 可在测试后保留 http://127.0.0.1:5174 上的栈用于调试，之后用 `npm run stack:down` 删除。
 
 目前的测试在 Documents 上传虚构账单并检查分析预览，再检查 Credit Cards 的账单摘要、分类汇总和交易明细。
 
