@@ -65,7 +65,7 @@ jobs:
           printf 'Frontend image: `%s`\n' "$immutable_image" >> "$GITHUB_STEP_SUMMARY"
       - name: Sign in to Azure
         if: env.APP_NAME != ''
-        uses: azure/login@v2
+        uses: azure/login@v3
         with:
           client-id: ${{ vars.AZURE_FRONTEND_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
