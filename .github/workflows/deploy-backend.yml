@@ -11,7 +11,9 @@ on:
       - '.github/workflows/verify-backend.yml'
 
 concurrency:
-  group: azure-frontend
+  # Infrastructure, frontend and backend deploys share one queue: the Terraform
+  # stack also manages both Container Apps, so they must never change them at the same time.
+  group: azure-deploy
   queue: max
 
 jobs:

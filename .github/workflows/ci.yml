@@ -31,24 +31,42 @@ jobs:
       - run: terraform validate
 
   frontend-build:
+    uses: ./.github/workflows/verify-frontend.yml
+
+  frontend-production-image:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the production frontend image
+        run: docker build -f frontend/Dockerfile.production --tag myprivateai-frontend:ci frontend
+      - name: Smoke test the production frontend image
+        run: |
+          container="$(docker run -d -p 127.0.0.1:8080:8080 myprivateai-frontend:ci)"
+          trap 'docker logs "$container"; docker rm -f "$container"' EXIT
+          curl --fail --silent --show-error --max-time 10 --retry 15 \
+            --retry-delay 2 --retry-all-errors http://127.0.0.1:8080/ -o /tmp/myprivateai-home
+          grep -Fq 'MyPrivateAI' /tmp/myprivateai-home
+
+  code-size:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check AGENTS.md size limits
+        run: python3 scripts/check_code_size.py
+
+  dependency-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - run: npm ci
+      # Backend auditing waits for chromadb releases that fix its open advisories.
+      - name: Audit frontend runtime dependencies
         working-directory: frontend
-      - run: npm run lint
-        working-directory: frontend
-      - run: npm run typecheck
-        working-directory: frontend
-      - run: npm test
-        working-directory: frontend
-      - run: npm run build
-        working-directory: frontend
+        run: npm audit --omit=dev --audit-level=high
 
   docker-build:
     needs: [backend-tests, frontend-build]

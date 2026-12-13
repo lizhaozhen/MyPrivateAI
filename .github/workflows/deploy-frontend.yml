@@ -7,14 +7,21 @@ on:
     paths:
       - 'frontend/**'
       - '.github/workflows/deploy-frontend.yml'
+      - '.github/workflows/verify-frontend.yml'
 
 concurrency:
-  group: azure-frontend
+  # Infrastructure, frontend and backend deploys share one queue: the Terraform
+  # stack also manages both Container Apps, so they must never change them at the same time.
+  group: azure-deploy
   queue: max
 
 jobs:
-  release:
+  verify:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.AZURE_FRONTEND_APP != '')
+    uses: ./.github/workflows/verify-frontend.yml
+
+  release:
+    needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:

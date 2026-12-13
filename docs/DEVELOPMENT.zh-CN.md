@@ -30,7 +30,9 @@ npm run dev
 
 在后端目录运行 `python -m ruff check .` 和 `python -m pytest -q`。在前端目录运行 `npm run lint`、`npm run typecheck`、`npm test`，以及生产构建 `npm run build`。前端单元测试以 `*.test.ts` 的形式放在被测模块旁边，使用 Node 自带的测试运行器，所以被测模块不要引入 React 或只能在浏览器里运行的代码。依赖版本都有范围限制：后端 requirements 允许在下一个大版本之前做小版本和补丁更新；前端使用 `^` 范围，`package-lock.json` 记录精确版本。后端使用 `httpx2`（Authlib 和 Starlette 也用它），不要再加回 `httpx`。界面改动要从应用正常入口走一遍对应流程。对应的中英文文档在同一次改动里同步更新。
 
-[GitHub Actions](../.github/workflows/ci.yml) 在推送或提交拉取请求时运行检查并构建 Docker 镜像。[前端](AZURE_FRONTEND.zh-CN.md)和[后端](AZURE_BACKEND.zh-CN.md)分别通过各自的工作流发布镜像和部署到 Azure。测试使用虚构 PDF 和模拟模型响应。真实模型的准确率需要单独评估。
+在仓库根目录运行 `python3 scripts/check_code_size.py`，检查 AGENTS.md 的行数限制：每个源码文件不超过 200 行，每个 Python 函数不超过 50 行；前端文件和函数的同样限制由 ESLint 检查。
+
+[GitHub Actions](../.github/workflows/ci.yml) 在推送或提交拉取请求时运行这些检查，构建 Docker 镜像，构建前端生产镜像并做冒烟测试，并用 `npm audit --omit=dev` 审计前端运行时依赖。后端依赖审计暂未加入 CI，因为 chromadb 还有尚无修复版本的安全公告。[Dependabot](../.github/dependabot.yml) 每周为 pip、npm、GitHub Actions 和 Docker 基础镜像提交更新拉取请求。[前端](AZURE_FRONTEND.zh-CN.md)和[后端](AZURE_BACKEND.zh-CN.md)分别通过各自的工作流发布镜像和部署到 Azure；两者在构建发布镜像前都会先跑与 CI 相同的验证。测试使用虚构 PDF 和模拟模型响应。真实模型的准确率需要单独评估。
 
 ## 数据库结构迁移
 
