@@ -28,6 +28,12 @@ npm run dev
 
 [GitHub Actions](../.github/workflows/ci.yml) 在推送或提交拉取请求时运行检查并构建 Docker 镜像。[前端](AZURE_FRONTEND.zh-CN.md)和[后端](AZURE_BACKEND.zh-CN.md)分别通过各自的工作流发布镜像和部署到 Azure。测试使用虚构 PDF 和模拟模型响应。真实模型的准确率需要单独评估。
 
+## 数据库结构迁移
+
+[`backend/app/core/migrations`](../backend/app/core/migrations/__init__.py) 里按编号排列的迁移负责在 SQLite 和 PostgreSQL 中建表和修改表结构。每个进程第一次访问数据库时，会在同一个事务里执行尚未执行的迁移，并把每一个记录到 `schema_migrations` 表。PostgreSQL 还会加 advisory lock，避免 Azure 上同时启动的多个版本重复执行。版本 1（`v0001_baseline.py`）是引入版本号之前的表结构，同时负责升级旧版本留下的数据库。如果数据库记录的版本比代码认识的更新，访问数据库会失败，并提示换用更新的版本。
+
+修改表结构时，新增 `vNNNN_<name>.py` 并实现 `upgrade(connection)`，按下一个版本号追加到 `MIGRATIONS`，同时补测试。SQL 要么两种数据库都能运行，要么用 `connection.postgres` 分支处理。已经发布的迁移不要再修改，因为已执行过的数据库不会再执行它。
+
 ## 故障排查
 
 - **浏览器还是旧版。** 构建镜像后，需要让 Compose 应用新镜像才会替换运行容器。运行 `docker compose up -d --build`，或使用 Watch 模式。两个服务启动后再刷新。

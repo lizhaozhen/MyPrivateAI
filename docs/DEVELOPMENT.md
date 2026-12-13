@@ -28,6 +28,12 @@ From the backend directory, run `python -m ruff check .` and `python -m pytest -
 
 [GitHub Actions](../.github/workflows/ci.yml) runs these checks and builds the Docker images on pushes and pull requests. Separate delivery workflows publish and deploy the [frontend](AZURE_FRONTEND.md) and [backend](AZURE_BACKEND.md) on Azure. Tests use synthetic PDFs and mocked provider responses. Any claim about real-model accuracy needs a separate evaluation.
 
+## Schema migrations
+
+Numbered migrations in [`backend/app/core/migrations`](../backend/app/core/migrations/__init__.py) create and change tables in both SQLite and PostgreSQL. The first database access in each process runs the pending ones in one transaction and records each in the `schema_migrations` table. PostgreSQL also takes an advisory lock so that concurrent Azure revisions do not run them twice. Version 1 (`v0001_baseline.py`) contains the schema from before versioning and also upgrades databases from earlier releases. If the database records a version newer than the code knows, database access fails with an error asking for a newer release.
+
+To change the schema, add `vNNNN_<name>.py` with an `upgrade(connection)` function, append it to `MIGRATIONS` with the next version number, and add a test. Write SQL that works on both databases or branch on `connection.postgres`. Never edit a released migration, since databases that have already run it will not run it again.
+
 ## Troubleshooting
 
 - **Browser still shows the previous version.** Building an image leaves the running container in place until Compose applies it. Run `docker compose up -d --build` or start Compose in Watch mode. Refresh after both services are up.

@@ -7,8 +7,7 @@ from contextlib import contextmanager
 from functools import lru_cache
 
 from app.core.config import DATABASE_PATH, DATABASE_URL
-from app.core.database_schema import ensure_billing_tables, ensure_document_tables, ensure_vector_table
-from app.customers.schema import ensure_customer_tables
+from app.core.migrations import apply_migrations
 
 _PARAMETERS = re.compile(r"(?<!:):([a-zA-Z_]\w*)")
 
@@ -67,11 +66,7 @@ def _initialize(target, postgres: bool) -> None:
         if postgres:
             # Multiple Azure revisions can start while sharing the same database.
             connection.execute("SELECT pg_advisory_xact_lock(784568524)")
-        ensure_customer_tables(connection)
-        ensure_document_tables(connection)
-        if postgres:
-            ensure_vector_table(connection)
-        ensure_billing_tables(connection)
+        apply_migrations(connection)
         if not postgres and connection.execute("PRAGMA foreign_key_check").fetchone() is not None:
             raise DatabaseError("A schema migration would violate a foreign key.")
 
