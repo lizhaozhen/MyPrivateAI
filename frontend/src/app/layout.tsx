@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
-import App from '../App'
-import '../style.css'
-import { loadFromBackend } from '../serverApi'
-import type { CustomerSession } from '../customerSession'
-import type { Document, Health } from '../workspace'
+import App from '@/features/workspace/App'
+import '@/style.css'
+import { loadFromBackend } from '@/lib/serverApi'
+import type { CustomerSession } from '@/lib/customerSession'
+import type { Document, Health } from '@/features/workspace/workspace'
 
 export const metadata: Metadata = {
   title: 'MyPrivateAI',

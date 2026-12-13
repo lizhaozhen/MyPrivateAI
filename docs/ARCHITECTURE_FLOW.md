@@ -44,7 +44,7 @@ Services, providers and storage code raise domain errors from [`app/core/errors.
 - **Model providers** are configured separately for chat and embeddings. OpenAI is the default; Ollama is supported for both. With hosted OpenAI configured, bill analysis sends extracted page text, indexing sends chunks, and Q&A sends the question and retrieved passages.
 - **Validation** uses structured models, original-page excerpt matching and integer-cent reconciliation. A matching balance confirms the aggregate only. Credit Cards labels results as drafts for review.
 
-See the [PDF and Credit Cards implementation](DOCUMENT_ANALYSIS.md), [RAG walkthrough](RAG_BASICS.en.md) and [developer guide](DEVELOPMENT.md).
+See the [PDF and Credit Cards implementation](DOCUMENT_ANALYSIS.md), [RAG walkthrough](RAG_BASICS.md) and [developer guide](DEVELOPMENT.md).
 
 The App Router serves Overview at `/` and the workspace pages at `/documents`, `/credit-cards`, `/finance`, `/jobs` and `/tasks`. The previous `/bills` URLs redirect to `/credit-cards`. The frontend rewrites `/api/*` requests to FastAPI.
 

@@ -1,54 +1,54 @@
-# RAG 基础：文本切片、Embedding 与向量检索
+# RAG Basics: Chunking, Embeddings, and Vector Search
 
-[English](RAG_BASICS.en.md) | [简体中文](RAG_BASICS.md)
+[English](RAG_BASICS.md) | [简体中文](RAG_BASICS.zh-CN.md)
 
-本文记录 MyPrivateAI 当前实现和后续 Phase 1C 的数据流。参数是项目默认值，不是行业强制标准；之后可以根据文档类型和检索效果调整。
+This document describes the current MyPrivateAI pipeline and Phase 1C. The values are project defaults, not industry standards; they can be tuned against actual retrieval results.
 
-## 1. 从 PDF 到切片
+## 1. From PDF to chunks
 
-1. PyMuPDF 在本机逐页提取 PDF 文本，并保留从 1 开始的页码。
-2. 项目自己的 Python 函数 `chunk_pages` 按字符数切片，不依赖专门的切片库。
-3. 每片目标长度为 900 个字符，前后切片约重叠 120 个字符；优先在空格或换行处断开，且不会跨 PDF 页。
-4. SQLite 保存每片的正文、文档 ID、页码、切片序号和字符偏移量。
+1. PyMuPDF extracts text locally, one page at a time, and keeps one-based page numbers.
+2. The project's own Python function, `chunk_pages`, splits text by character count; it does not call a dedicated chunking library.
+3. The target is 900 characters per chunk with about 120 characters of overlap. It prefers whitespace or newline boundaries and never crosses a PDF page.
+4. SQLite stores each chunk's text, document ID, page, chunk index, and character offsets.
 
-切片没有唯一标准。固定字符数简单，但不等于模型 token 数；句子/段落切分更自然，token 切分更贴近模型上下文限制，递归切分则会按段落、句子、字符等边界逐级尝试。后续可按语义、页/章节结构或 token 数自定义。切得太大会降低检索定位精度，太小则上下文不足；重叠可减少边界处信息丢失，但会增加存储和重复检索。
+There is no single standard chunking method. Fixed character windows are simple but do not equal model tokens. Sentence or paragraph boundaries read more naturally; token-based chunking matches model context limits more closely; recursive chunking tries larger boundaries before falling back to smaller ones. Chunking can later be customized around semantics, sections, pages, or token counts. Large chunks can reduce retrieval precision; tiny chunks may lose context. Overlap preserves context across boundaries but increases storage and duplicate matches.
 
-## 2. 什么是 Embedding
+## 2. What is an embedding?
 
-Embedding 模型把一段文字转换为一列数字（向量）。语义相近的文字通常会落在向量空间的相近位置。文档切片和用户问题必须使用兼容的 embedding 模型/向量维度，才能比较。
+An embedding model maps text to a list of numbers called a vector. Semantically similar text tends to have nearby vectors. Document chunks and user queries need compatible embedding models and vector dimensions to be compared.
 
-MyPrivateAI 将 Embedding 模型与聊天模型分开配置。当前使用 OpenAI Embeddings API 的 `text-embedding-3-small`，再通过 Responses API 生成回答；两者都是托管 API 调用。
+MyPrivateAI configures embedding and chat models separately. The current setup calls OpenAI's embeddings endpoint with `text-embedding-3-small`, then uses the Responses API for answer generation. Both are hosted calls.
 
-## 3. 向量库保存什么
+## 3. What the vector store keeps
 
-SQLite 是文本和文档关系的权威存储，保存原文切片及页码等字段。Chroma 是本地持久化的向量索引，每条记录关联：
+SQLite is the source of truth for text and document relationships. Chroma is the persistent local vector index. Each Chroma record has:
 
-- ID：由文档 ID 和切片序号组成，便于幂等更新、删除。
-- Embedding：切片对应的浮点数向量。
-- Metadata：文档 ID、切片序号、页码、字符偏移等可过滤字段。
-- Document：可选的文本副本，方便检索返回时展示匹配片段。
+- **ID:** built from document ID and chunk index for repeatable updates and deletion.
+- **Embedding:** the chunk's floating-point vector.
+- **Metadata:** document ID, chunk index, page, and character offsets for filtering and citations.
+- **Document:** an optional text copy that can be returned as the matched passage.
 
-将原文留在 SQLite，Chroma 保存一份用于检索的文本副本，可以直接返回证据片段；删除文档时两边都要清理，避免孤儿索引。SQLite 和 Chroma 都保存在配置的数据目录中，不放进 Git 仓库。
+Keeping the canonical text in SQLite and a searchable copy in Chroma makes retrieval results easy to inspect. Deleting a document must remove records from both stores. Both are stored under the configured local data directory, outside Git.
 
-代码上，[`vector_index.py`](../backend/app/retrieval/vector_index.py) 定义 `VectorIndex` 接口：`indexed_ids`、`upsert`、`delete` 和 `search`。本地 SQLite 安装由 [`chroma_vectors.py`](../backend/app/retrieval/chroma_vectors.py) 用 Chroma 实现；设置了 `MYPRIVATEAI_DATABASE_URL` 时由 [`postgres_vectors.py`](../backend/app/retrieval/postgres_vectors.py) 用 pgvector 实现。[`vector_store.py`](../backend/app/retrieval/vector_store.py) 在 `_index()` 里选择实现，并负责共用的步骤：读取切片、生成向量、更新文档状态。`search` 接收一个生成查询向量的函数，只有当前用户确实有已索引的向量时才会调用，所以空文档库不会发起 embedding 请求。
+In code, [`vector_index.py`](../backend/app/retrieval/vector_index.py) defines the `VectorIndex` interface: `indexed_ids`, `upsert`, `delete` and `search`. [`chroma_vectors.py`](../backend/app/retrieval/chroma_vectors.py) implements it with Chroma for local SQLite installs, and [`postgres_vectors.py`](../backend/app/retrieval/postgres_vectors.py) implements it with pgvector when `MYPRIVATEAI_DATABASE_URL` is set. [`vector_store.py`](../backend/app/retrieval/vector_store.py) chooses the implementation in `_index()` and keeps the shared steps: loading chunks, creating embeddings and updating document status. `search` receives a function that creates the query embedding, and each index calls it only when the customer has indexed vectors, so an empty library makes no embedding request.
 
-## 4. 查询流程和结果
+## 4. Query flow and result shape
 
-1. 用同一个 embedding 模型把问题转换成查询向量。
-2. Chroma 按向量距离从近到远找最相似的 top-k 条记录，可按文档 ID 等 metadata 过滤。
-3. 检索结果含 ID、距离、metadata，以及请求时选择返回的文本；距离越小通常表示越近，但它不是“答案正确概率”。
-4. 应用把这些片段连同文档名、页码交给后续回答生成步骤，最终向用户展示答案和引用。
+1. The same embedding model converts the user's question to a query vector.
+2. Chroma ranks the nearest top-k records by vector distance and can filter on metadata such as document ID.
+3. Results can include IDs, distances, metadata, and requested text. A smaller distance generally means closer vectors; it is not a probability that an answer is correct.
+4. A later answer-generation step will pass retrieved passages, document names, and pages to the chat model and show citations.
 
-Chroma 的 `query` 执行相似度排序；`get` 则按 ID 或过滤条件读取记录，不进行语义排名。Python 客户端通常将批量结果按字段分组，例如 `ids`、`documents`、`metadatas`、`distances`，每个字段内又按查询分组。
+Chroma `query` performs similarity ranking. `get` reads by ID or filter without semantic ranking. The Python client groups batched results by field (`ids`, `documents`, `metadatas`, `distances`) and then by query.
 
-## 5. 当前项目状态
+## 5. Project status
 
-- 已完成：本地 PDF 提取、按页切片、切片写入 SQLite。
-- 当前实现：OpenAI Embedding、Chroma 持久索引、检索和带引用的回答生成。
-- 问答界面会提示问题和检索片段会发送给 OpenAI。
+- Done: local PDF extraction, page-aware chunking, and chunk storage in SQLite.
+- Current implementation: OpenAI embeddings, persistent Chroma indexing, retrieval, and answer generation with citations.
+- The question UI warns that the question and retrieved passages are sent to OpenAI.
 
-## 参考
+## References
 
 - [OpenAI Embeddings API](https://platform.openai.com/docs/api-reference/embeddings/create)
 - [OpenAI Responses API](https://platform.openai.com/docs/api-reference/responses/create)
-- [Chroma 持久化客户端与查询](https://docs.trychroma.com/docs/querying-collections/query-and-get)
+- [Chroma query and get](https://docs.trychroma.com/docs/querying-collections/query-and-get)

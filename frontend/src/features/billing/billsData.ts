@@ -1,4 +1,4 @@
-import type { SavedStatement } from './documentAnalysis'
+import type { SavedStatement } from '@/features/documents/documentAnalysis'
 import type { CategorySettings } from './transactionCategories'
 
 export type TransactionView = 'time' | 'category'

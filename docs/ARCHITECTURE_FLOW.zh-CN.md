@@ -1,6 +1,6 @@
 # MyPrivateAI 架构
 
-[English](ARCHITECTURE_FLOW.en.md)
+[English](ARCHITECTURE_FLOW.md)
 
 前端使用 React、TypeScript 和 Next.js。Credit Cards 采用固定响应式布局，分类管理独立在 `/credit-cards/categories`。前端通过本地 `/api` 路由调用 FastAPI。Docker Compose 分别运行前后端，端口仅绑定本机回环地址。
 
@@ -44,7 +44,7 @@ service、provider 和存储代码抛出 [`app/core/errors.py`](../backend/app/c
 - **模型服务**可分别配置聊天和向量模型。默认 OpenAI，两者也支持 Ollama。配置云端 OpenAI 时，账单分析发送提取后的页面文本，建索引发送切片，问答发送问题和检索片段。
 - **校验**包括结构化输出校验、原页摘录匹配和整数分对账。余额对上只代表合计吻合，Credit Cards 会将结果标作待核对草稿。
 
-详见 [PDF 与 Credit Cards 实现](DOCUMENT_ANALYSIS.zh-CN.md)、[RAG 基础](RAG_BASICS.md)和[开发者指南](DEVELOPMENT.zh-CN.md)。
+详见 [PDF 与 Credit Cards 实现](DOCUMENT_ANALYSIS.zh-CN.md)、[RAG 基础](RAG_BASICS.zh-CN.md)和[开发者指南](DEVELOPMENT.zh-CN.md)。
 
 前端使用 Next.js App Router。首页路径为 `/`，其他工作区页面为 `/documents`、`/credit-cards`、`/finance`、`/jobs` 和 `/tasks`。旧的 `/bills` 路径会跳转到 `/credit-cards`。前端将 `/api/*` 请求转发给 FastAPI。
 

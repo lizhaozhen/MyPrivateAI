@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent } from 'react'
-import { documentTypeLabels } from './documentAnalysis'
+import { documentTypeLabels } from '@/features/documents/documentAnalysis'
 import type { Answer, Document, Health } from './workspace'
 
 export function Header({ health }: { health: Health | null }) {

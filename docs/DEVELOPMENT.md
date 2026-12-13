@@ -22,6 +22,10 @@ npm ci
 npm run dev
 ```
 
+## Code layout
+
+The frontend keeps Next.js routes in `frontend/src/app`, shared helpers in `frontend/src/lib` and screens with their data helpers in `frontend/src/features/<area>` (`workspace`, `documents`, `billing`). Import across folders with the `@/` alias, for example `@/lib/routes`, and use `./` within a folder. The backend groups code by area under `backend/app`: `billing`, `customers`, `documents`, `ingestion`, `jobs` (form autofill), `rag`, `retrieval` and `providers`, with HTTP routes in `api` and shared infrastructure in `core`.
+
 ## Checks and delivery
 
 From the backend directory, run `python -m ruff check .` and `python -m pytest -q`. From the frontend directory, run `npm run lint`, `npm run typecheck`, `npm test` and the production build with `npm run build`. Frontend unit tests live next to the module as `*.test.ts` and use the built-in Node test runner, so keep tested modules free of React and browser-only imports. Dependency versions are bounded: backend requirements allow minor and patch updates below the next major version, and the frontend uses caret ranges with `package-lock.json` as the exact lock. The backend uses `httpx2`, which Authlib and Starlette also use; do not add `httpx` back. For UI changes, open the normal application entry and exercise the changed workflow. Update the corresponding Chinese and English documentation in the same change.
@@ -40,7 +44,7 @@ To change the schema, add `vNNNN_<name>.py` with an `upgrade(connection)` functi
 - **Page loads but buttons and uploads do nothing.** The Next.js dev server only serves its live-reload connection to origins listed in `allowedDevOrigins` in `frontend/next.config.mjs`, and without that connection the page never becomes interactive. The config allows `127.0.0.1` and `localhost`. If you open the dev server through another host name, add it there and restart the frontend.
 - **Analysis fails after upload.** The PDF remains in Documents. Check the on-screen error, then use **Analyse** after fixing the provider or extraction issue. A saved document does not need to be uploaded again.
 - **Backend logs.** Use `docker compose logs -f backend`. Application JSON logs use Australia/Hobart with a UTC offset. They omit request bodies, filenames and document contents. If the vector index cannot open, Documents still lists saved files and their last index status.
-- **Stored data.** Docker uses the `myprivateai_data` volume. Stopping or recreating containers retains the volume. See the [architecture](ARCHITECTURE_FLOW.en.md) for the storage paths.
+- **Stored data.** Docker uses the `myprivateai_data` volume. Stopping or recreating containers retains the volume. See the [architecture](ARCHITECTURE_FLOW.md) for the storage paths.
 
 ## Move Docker data to a Mac folder
 

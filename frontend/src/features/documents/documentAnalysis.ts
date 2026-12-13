@@ -1,5 +1,5 @@
-import type { CategoryNames, TransactionCategory } from './transactionCategories'
-import type { Document, DocumentType } from './workspace'
+import type { CategoryNames, TransactionCategory } from '@/features/billing/transactionCategories'
+import type { Document, DocumentType } from '@/features/workspace/workspace'
 
 export const documentTypeLabels: Record<DocumentType, string> = {
   resume: 'Resume',

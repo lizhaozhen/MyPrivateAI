@@ -22,6 +22,10 @@ npm ci
 npm run dev
 ```
 
+## 代码目录
+
+前端的 Next.js 路由放在 `frontend/src/app`，通用工具放在 `frontend/src/lib`，各板块的界面和数据处理放在 `frontend/src/features/<板块>`（`workspace`、`documents`、`billing`）。跨目录引用使用 `@/` 别名，例如 `@/lib/routes`；同一目录内使用 `./`。后端在 `backend/app` 下按板块分包：`billing`、`customers`、`documents`、`ingestion`、`jobs`（表单自动填写）、`rag`、`retrieval` 和 `providers`；HTTP 路由在 `api`，共用的基础设施在 `core`。
+
 ## 检查与交付
 
 在后端目录运行 `python -m ruff check .` 和 `python -m pytest -q`。在前端目录运行 `npm run lint`、`npm run typecheck`、`npm test`，以及生产构建 `npm run build`。前端单元测试以 `*.test.ts` 的形式放在被测模块旁边，使用 Node 自带的测试运行器，所以被测模块不要引入 React 或只能在浏览器里运行的代码。依赖版本都有范围限制：后端 requirements 允许在下一个大版本之前做小版本和补丁更新；前端使用 `^` 范围，`package-lock.json` 记录精确版本。后端使用 `httpx2`（Authlib 和 Starlette 也用它），不要再加回 `httpx`。界面改动要从应用正常入口走一遍对应流程。对应的中英文文档在同一次改动里同步更新。

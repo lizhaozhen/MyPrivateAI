@@ -1,7 +1,7 @@
 import { HostedNotice } from './AccountControls'
-import { DocumentAnalysisPreview } from './DocumentAnalysisPreview'
+import { DocumentAnalysisPreview } from '@/features/documents/DocumentAnalysisPreview'
 import { Library, QuestionPanel, SetupCard } from './WorkspaceParts'
-import type { SectionId } from './routes'
+import type { SectionId } from '@/lib/routes'
 import type { useWorkspace } from './workspace'
 
 type Workspace = ReturnType<typeof useWorkspace>

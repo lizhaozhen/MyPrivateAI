@@ -1,6 +1,6 @@
-import type { AnalysisDraft } from './documentAnalysis'
+import type { AnalysisDraft } from '@/features/documents/documentAnalysis'
 import type { CategoryNames, TransactionCategory } from './transactionCategories'
-import { money } from './DocumentAnalysisPreview'
+import { money } from '@/features/documents/DocumentAnalysisPreview'
 
 export function StatementOverview({ analysis, categories }: { analysis: AnalysisDraft; categories: CategoryNames }) {
   return <div className="grid gap-4 sm:grid-cols-2">

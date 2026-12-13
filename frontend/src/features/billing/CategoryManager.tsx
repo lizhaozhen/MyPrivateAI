@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { SavedStatement } from './documentAnalysis'
+import type { SavedStatement } from '@/features/documents/documentAnalysis'
 import type { CategoryNames, CategorySettings } from './transactionCategories'
 import { CategoryColumn } from './CategoryColumn'
 

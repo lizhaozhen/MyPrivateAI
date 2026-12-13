@@ -1,8 +1,8 @@
 import Link from 'next/link'
-import { sectionPaths, type SectionId } from './routes'
+import { sectionPaths, type SectionId } from '@/lib/routes'
 import type { ReactNode } from 'react'
 import { AccountControls, AccountFeedback, HostedNotice } from './AccountControls'
-import type { CustomerSession } from './customerSession'
+import type { CustomerSession } from '@/lib/customerSession'
 import type { Health } from './workspace'
 
 type Props = { active: SectionId; health: Health | null; session: CustomerSession | null; children: ReactNode }

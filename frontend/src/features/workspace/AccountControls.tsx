@@ -2,7 +2,7 @@
 
 import { Suspense, useId, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import type { CustomerSession } from './customerSession'
+import type { CustomerSession } from '@/lib/customerSession'
 
 const hostedNotice = 'MyPrivateAI is a personal experimental project. The hosted version is provided as is and may be unavailable. Data security and recovery are not guaranteed. Please upload only synthetic or redacted test files and avoid uploading real financial statements, identity documents, or other sensitive information.'
 

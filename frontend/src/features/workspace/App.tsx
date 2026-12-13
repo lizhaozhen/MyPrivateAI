@@ -2,10 +2,10 @@
 
 import { createContext, useContext, type ReactNode } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
-import type { CustomerSession } from './customerSession'
+import type { CustomerSession } from '@/lib/customerSession'
 import { WorkspaceContent } from './WorkspaceContent'
 import { WorkspaceShell } from './WorkspaceShell'
-import { sectionForPath, sectionPaths, type SectionId } from './routes'
+import { sectionForPath, sectionPaths, type SectionId } from '@/lib/routes'
 import { useWorkspace, type WorkspaceSnapshot } from './workspace'
 
 const WorkspaceContext = createContext<ReturnType<typeof useWorkspace> | null>(null)

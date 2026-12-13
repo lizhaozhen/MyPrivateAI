@@ -1,5 +1,5 @@
-import type { BillsData } from '../../billsData'
-import { loadFromBackend } from '../../serverApi'
+import type { BillsData } from '@/features/billing/billsData'
+import { loadFromBackend } from '@/lib/serverApi'
 
 export async function loadBills(): Promise<BillsData | null> {
   try {

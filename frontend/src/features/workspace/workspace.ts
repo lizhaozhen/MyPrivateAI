@@ -1,7 +1,7 @@
 import { useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react'
-import { apiErrorMessage, rateLimitMessage } from './apiErrors'
-import { prepareGuestSession } from './customerSession'
-import type { DocumentAnalysis } from './documentAnalysis'
+import { apiErrorMessage, rateLimitMessage } from '@/lib/apiErrors'
+import { prepareGuestSession } from '@/lib/customerSession'
+import type { DocumentAnalysis } from '@/features/documents/documentAnalysis'
 
 export type Health = {
   status: string

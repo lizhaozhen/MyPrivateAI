@@ -2,12 +2,12 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import { apiErrorMessage } from './apiErrors'
+import { apiErrorMessage } from '@/lib/apiErrors'
 import { BillsTransactions, type SaveCategory } from './BillsTransactions'
 import { StatementOverview } from './StatementOverview'
-import { billsCategoriesPath, sectionPaths } from './routes'
+import { billsCategoriesPath, sectionPaths } from '@/lib/routes'
 import type { BillsData, TransactionView } from './billsData'
-import type { SavedStatement } from './documentAnalysis'
+import type { SavedStatement } from '@/features/documents/documentAnalysis'
 
 export function BillingDashboard({ initial, view, statementId }: {
   initial: BillsData | null

@@ -1,9 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { apiErrorMessage } from './apiErrors'
+import { apiErrorMessage } from '@/lib/apiErrors'
 import { CategoryManager } from './CategoryManager'
-import { billsCategoriesPath, sectionPaths } from './routes'
+import { billsCategoriesPath, sectionPaths } from '@/lib/routes'
 import type { BillsData } from './billsData'
 import type { CategoryNames, CategorySettings } from './transactionCategories'
 

@@ -3,8 +3,8 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from app import autofill
 from app.core import database as db_module
+from app.jobs import autofill
 from app.main import app
 from app.providers import openai_api
 

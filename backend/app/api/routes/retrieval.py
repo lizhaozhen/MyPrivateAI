@@ -1,6 +1,5 @@
 from fastapi import APIRouter
 
-from app.autofill import suggest_values
 from app.customers.dependencies import Customer, OptionalCustomer
 from app.documents.retrieval_schemas import (
     AutofillRequest,
@@ -11,6 +10,7 @@ from app.documents.retrieval_schemas import (
     SearchRequest,
     SearchResponse,
 )
+from app.jobs.autofill import suggest_values
 from app.rag.service import answer_question
 from app.retrieval.vector_store import index_document, search_chunks
 

@@ -10,7 +10,7 @@
 | 再分析 | [分析入口](../backend/app/billing/upload.py) | 已上传的文件点 Analyse，调用 `POST /api/documents/{document_id}/analyze`，读取原 PDF。 |
 | 文件分类与字段提取 | [分析与对账](../backend/app/billing/extraction.py) · [模型调用](../backend/app/providers/openai_api.py) | 用配置的聊天模型看前两页，判断是信用卡账单、普通账单、简历、身份证明等哪种文件。信用卡账单、账单和发票会继续逐页提取明细。 |
 | 校验与保存 | [分析与对账](../backend/app/billing/extraction.py) · [账单存储](../backend/app/billing/store.py) | 后端校验模型输出格式，核对每笔摘录是否出现在原页。有期初和期末余额时，计算「期末余额 −（期初余额＋交易净额）」。识别出的信用卡账单自动保存为待核对草稿，同一文档再次分析会更新原记录。 |
-| 展示 | [Documents 预览](../frontend/src/DocumentAnalysisPreview.tsx) · [Credit Cards 看板](../frontend/src/BillingDashboard.tsx) | Documents 显示本次分析，Credit Cards 通过 `GET /api/bills/statements` 加载已保存的信用卡账单，展示余额、到期日、消费分类汇总和明细。 |
+| 展示 | [Documents 预览](../frontend/src/features/documents/DocumentAnalysisPreview.tsx) · [Credit Cards 看板](../frontend/src/features/billing/BillingDashboard.tsx) | Documents 显示本次分析，Credit Cards 通过 `GET /api/bills/statements` 加载已保存的信用卡账单，展示余额、到期日、消费分类汇总和明细。 |
 
 默认 Docker 存储下，PDF 放在 `/data/documents/<document_id>.pdf`，文件类型和索引状态保存在 `/data/myprivateai.sqlite3`，信用卡账单草稿和交易分别存在同一个 SQLite 文件的 `credit_card_statements` 和 `credit_card_transactions` 表。配置 Azure 存储后，Blob Storage 保存 PDF，PostgreSQL 保存相同的账单和交易表。已有的旧文件 `/data/finance/statements/<document_id>.json` 保留到对应文档被删除为止。删除文档时，账单和交易记录由数据库级联删除。分析失败时，已保存的 PDF 仍在 Documents，界面显示失败原因。当前支持带可选中文字的 PDF，扫描件需要另外接入 OCR。使用 OpenAI 时，分析接口将相关页面的提取文字发送给配置的模型。 [后端配置](AZURE_BACKEND.zh-CN.md)
 

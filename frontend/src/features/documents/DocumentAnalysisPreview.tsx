@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { documentTypeLabels, type AnalysisDraft, type DocumentAnalysis } from './documentAnalysis'
 
-import { categoryLabels, type CategoryNames } from './transactionCategories'
+import { categoryLabels, type CategoryNames } from '@/features/billing/transactionCategories'
 
 export function money(cents: number, currency: string | null) {
   const value = (cents / 100).toFixed(2)

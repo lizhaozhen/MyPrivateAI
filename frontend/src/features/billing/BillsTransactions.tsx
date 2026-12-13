@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react'
-import { money } from './DocumentAnalysisPreview'
-import type { AnalysisDraft } from './documentAnalysis'
+import { money } from '@/features/documents/DocumentAnalysisPreview'
+import type { AnalysisDraft } from '@/features/documents/documentAnalysis'
 import type { TransactionView } from './billsData'
-import { sectionPaths } from './routes'
+import { sectionPaths } from '@/lib/routes'
 import { type CategoryNames, type TransactionCategory } from './transactionCategories'
 
 type Rows = AnalysisDraft['transactions']
