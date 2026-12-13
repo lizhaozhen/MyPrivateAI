@@ -46,11 +46,15 @@ def _read_session(connection: DatabaseConnection, token_hash: str, *, lock: bool
 
 
 def current_session(request: Request) -> CustomerSession | None:
+    if hasattr(request.state, "customer_session"):
+        return request.state.customer_session
     token = request.cookies.get(COOKIE_NAME)
-    if not token:
-        return None
-    with database() as connection:
-        return _read_session(connection, _token_hash(token))
+    session = None
+    if token:
+        with database() as connection:
+            session = _read_session(connection, _token_hash(token))
+    request.state.customer_session = session
+    return session
 
 
 def create_session(connection: DatabaseConnection, customer_id: str | None = None) -> str:

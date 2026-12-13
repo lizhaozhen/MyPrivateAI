@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
+import { apiErrorMessage } from './apiErrors'
 import { BillsTransactions, type SaveCategory } from './BillsTransactions'
 import { StatementOverview } from './StatementOverview'
 import { billsCategoriesPath, sectionPaths } from './routes'
@@ -72,10 +73,7 @@ function saveCategoryFor(documentId: string, onSaved: (statement: SavedStatement
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ category, transaction: { date, description, amount_cents, kind } }),
     })
-    if (!response.ok) {
-      const payload = await response.json().catch(() => null)
-      throw new Error(typeof payload?.detail === 'string' ? payload.detail : 'Could not save the category.')
-    }
+    if (!response.ok) throw new Error(await apiErrorMessage(response, 'Could not save the category.'))
     onSaved(await response.json() as SavedStatement)
   }
 }

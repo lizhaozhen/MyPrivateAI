@@ -15,12 +15,13 @@ from app.api.routes.health import router as health_router
 from app.api.routes.documents import router as documents_router
 from app.api.routes.retrieval import router as retrieval_router
 from app.core.logging_config import configure_logging
+from app.core.request_limits import limit_api_requests, request_limits_lifespan
 from app.customers import config as customer_config
 
 configure_logging()
 logger = logging.getLogger("myprivateai.http")
 
-app = FastAPI(title="MyPrivateAI API", version="0.1.0")
+app = FastAPI(title="MyPrivateAI API", version="0.1.0", lifespan=request_limits_lifespan)
 
 customer_config.validate_configuration()
 if customer_config.oidc_enabled():
@@ -32,20 +33,22 @@ if customer_config.oidc_enabled():
         https_only=customer_config.SECURE_COOKIES, path="/api/auth",
     )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=sorted(customer_config.allowed_origins()),
-    allow_credentials=True,
-    allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type"],
-)
-
 app.include_router(customers_router, prefix="/api")
 app.include_router(oidc_router, prefix="/api")
 app.include_router(health_router, prefix="/api")
 app.include_router(documents_router, prefix="/api")
 app.include_router(bills_router, prefix="/api")
 app.include_router(retrieval_router, prefix="/api")
+
+app.middleware("http")(limit_api_requests)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=sorted(customer_config.allowed_origins()),
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type"],
+    expose_headers=["Retry-After"],
+)
 
 
 @app.middleware("http")
@@ -75,6 +78,8 @@ def _log_request(request: Request, status_code: int, duration_ms: float) -> None
         "status_code": status_code,
         "duration_ms": round(duration_ms, 2),
     }
+    if status_code == 429:
+        details["rate_limit_group"] = getattr(request.state, "rate_limit_group", None)
     if status_code >= 500:
         logger.error("http_request", extra=details)
     elif status_code >= 400:

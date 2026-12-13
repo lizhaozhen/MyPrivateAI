@@ -1,4 +1,5 @@
 import { useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react'
+import { apiErrorMessage, rateLimitMessage } from './apiErrors'
 import { prepareGuestSession } from './customerSession'
 import type { DocumentAnalysis } from './documentAnalysis'
 
@@ -35,12 +36,13 @@ export type Answer = { answer: string; citations: Citation[] }
 
 async function requestIndex(documentId: string) {
   const response = await fetch(`/api/documents/${documentId}/index`, { method: 'POST' })
-  if (!response.ok) throw new Error(await errorMessage(response))
+  if (!response.ok) throw new Error(await apiErrorMessage(response))
   return response.json() as Promise<{ indexed_chunks: number }>
 }
 
 async function getJSON<T>(url: string): Promise<T> {
   const response = await fetch(url)
+  if (response.status === 429) throw new Error(rateLimitMessage(response))
   if (!response.ok) throw new Error('Local API request failed.')
   return response.json() as Promise<T>
 }
@@ -112,6 +114,7 @@ function createActions(state: ActionsState) {
     deleteDocument(id: string) {
       return runAction(state, '', async () => {
         const response = await fetch(`/api/documents/${id}`, { method: 'DELETE' })
+        if (response.status === 429) throw new Error(rateLimitMessage(response))
         if (!response.ok) throw new Error('Could not remove this document.')
         setDocuments((items) => items.filter((item) => item.id !== id))
         setAnalysis((current) => current?.document.id === id ? null : current)
@@ -170,11 +173,6 @@ async function runAction(state: ActionsState, message: string, action: () => Pro
 
 async function post<T>(url: string, options: RequestInit): Promise<T> {
   const response = await fetch(url, { ...options, method: 'POST' })
-  if (!response.ok) throw new Error(await errorMessage(response))
+  if (!response.ok) throw new Error(await apiErrorMessage(response))
   return response.json() as Promise<T>
-}
-
-async function errorMessage(response: Response) {
-  const payload = await response.json().catch(() => ({})) as { detail?: string }
-  return payload.detail ?? `Request failed (${response.status}).`
 }

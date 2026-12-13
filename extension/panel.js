@@ -83,6 +83,11 @@ function setBusy(busy, message = '') {
 }
 
 async function readError(response) {
+  if (response.status === 429) {
+    const seconds = Math.ceil(Number(response.headers.get('Retry-After')))
+    const wait = seconds > 0 ? `in ${seconds} ${seconds === 1 ? 'second' : 'seconds'}` : 'shortly'
+    return `Too many requests. Try again ${wait}.`
+  }
   const payload = await response.json().catch(() => ({}))
   return payload.detail || `Local API returned ${response.status}.`
 }
