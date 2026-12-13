@@ -4,9 +4,10 @@ from hashlib import sha256
 from secrets import token_urlsafe
 from uuid import uuid4
 
-from fastapi import HTTPException, Request, Response
+from fastapi import Request, Response
 
 from app.core.database import DatabaseConnection, database, for_update
+from app.core.errors import AuthenticationRequiredError
 from app.customers.config import SECURE_COOKIES
 
 COOKIE_NAME = "__Host-myprivateai_session" if SECURE_COOKIES else "myprivateai_session"
@@ -99,7 +100,7 @@ def create_customer(connection: DatabaseConnection, kind: str) -> str:
 def customer_for_upload(connection: DatabaseConnection, session: CustomerSession) -> str:
     current = _read_session(connection, session.token_hash, lock=True)
     if current is None:
-        raise HTTPException(401, "Your upload session expired. Try again.")
+        raise AuthenticationRequiredError("Your upload session expired. Try again.")
     if current.customer_id:
         return current.customer_id
     customer_id = create_customer(connection, "guest")

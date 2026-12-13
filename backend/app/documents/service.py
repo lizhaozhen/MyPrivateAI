@@ -6,11 +6,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from fastapi import HTTPException, UploadFile
+from fastapi import UploadFile
 from starlette.concurrency import run_in_threadpool
 
 from app.core.config import DATA_DIR, PDF_STORAGE
 from app.core.database import DatabaseError, database, for_update
+from app.core.errors import AppError, InvalidInputError, NotFoundError, ServiceUnavailableError, StorageError, UnsupportedFileError
 from app.customers.sessions import CustomerSession, customer_for_upload
 from app.documents.storage import LocalPdfStorage, PdfStorage
 from app.ingestion.chunking import TextChunk, chunk_pages
@@ -76,7 +77,7 @@ def _parse_and_store(
     try:
         storage.save(object_name, target)
         _store_document(document, chunks, session)
-    except (OSError, DatabaseError, HTTPException):
+    except (OSError, DatabaseError, AppError):
         try:
             storage.delete(object_name)
         except OSError:
@@ -100,17 +101,17 @@ async def store_pdf_with_pages(
     try:
         filename = _safe_filename(upload.filename or "")
         if not filename or Path(filename).suffix.lower() != ".pdf":
-            raise HTTPException(status_code=415, detail="Only PDF files are supported.")
+            raise UnsupportedFileError("Only PDF files are supported.")
         with TemporaryDirectory() as scratch:
             target = Path(scratch) / "upload.pdf"
             size_bytes = await save_pdf_upload(upload, target)
             return await run_in_threadpool(_parse_and_store, storage, target, filename, size_bytes, session)
     except ValueError as error:
-        raise HTTPException(status_code=422, detail=str(error)) from error
+        raise InvalidInputError(str(error)) from error
     except DatabaseError as error:
-        raise HTTPException(status_code=500, detail="Could not save parsed PDF data.") from error
+        raise StorageError("Could not save parsed PDF data.") from error
     except OSError as error:
-        raise HTTPException(status_code=500, detail="Could not save the uploaded PDF.") from error
+        raise StorageError("Could not save the uploaded PDF.") from error
     finally:
         await upload.close()
 
@@ -149,11 +150,11 @@ def remove_document(customer_id: str, document_id: str, storage: PdfStorage) -> 
         query = for_update(connection, "SELECT id FROM documents WHERE id = :id AND customer_id = :owner")
         row = connection.execute(query, {"id": document_id, "owner": customer_id}).fetchone()
         if row is None:
-            raise HTTPException(status_code=404, detail="Document not found.")
+            raise NotFoundError("Document not found.")
         try:
             storage.delete(f"{row['id']}.pdf")
         except OSError as error:
-            raise HTTPException(status_code=503, detail="Could not delete the saved PDF.") from error
+            raise ServiceUnavailableError("Could not delete the saved PDF.") from error
         connection.execute(
             "DELETE FROM documents WHERE id = :id AND customer_id = :owner",
             {"id": document_id, "owner": customer_id},

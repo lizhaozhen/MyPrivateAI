@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 from starlette.requests import Request
 from starlette.responses import Response
 
+from app.api.errors import register_error_handlers
 from app.api.routes.bills import router as bills_router
 from app.api.routes.customers import router as customers_router
 from app.api.routes.documents import router as documents_router
@@ -22,6 +23,7 @@ configure_logging()
 logger = logging.getLogger("myprivateai.http")
 
 app = FastAPI(title="MyPrivateAI API", version="0.1.0", lifespan=request_limits_lifespan)
+register_error_handlers(app)
 
 customer_config.validate_configuration()
 if customer_config.oidc_enabled():

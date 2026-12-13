@@ -1,9 +1,9 @@
 import json
 
 import pytest
-from fastapi import HTTPException
 
 from app.billing import extraction
+from app.core.errors import ProviderResponseError
 from app.ingestion.parser import ParsedPage
 from app.providers import openai_api
 
@@ -55,7 +55,7 @@ def test_persistent_json_error_identifies_transaction_page(monkeypatch, caplog):
     responses = iter(['{"kind":"credit_card_statement"}', "partial", "partial"])
     monkeypatch.setattr(extraction, "generate_json", lambda _: next(responses))
 
-    with pytest.raises(HTTPException) as caught:
+    with pytest.raises(ProviderResponseError) as caught:
         extraction.analyze_pages([ParsedPage(4, "Example purchase 12.50")])
 
     assert caught.value.status_code == 502

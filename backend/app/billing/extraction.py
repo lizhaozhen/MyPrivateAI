@@ -2,7 +2,6 @@ import json
 import logging
 from typing import TypeVar
 
-from fastapi import HTTPException
 from pydantic import BaseModel, ValidationError
 
 from app.billing.category_rules import category_prompt
@@ -14,6 +13,7 @@ from app.billing.schemas import (
     TransactionDraft,
 )
 from app.billing.transaction_categories import normalize_category
+from app.core.errors import AppError, InvalidInputError, ProviderResponseError
 from app.ingestion.parser import ParsedPage
 from app.providers.openai_api import generate_json
 
@@ -58,11 +58,11 @@ def _extract(
         if page_number is not None:
             problem = "invalid JSON" if error_type == "json_invalid" else "fields that do not match the transaction format"
             detail = f"Transaction extraction failed on page {page_number}: the model returned {problem}."
-        raise HTTPException(502, detail) from error
-    except HTTPException as error:
+        raise ProviderResponseError(detail) from error
+    except AppError as error:
         if page_number is None:
             raise
-        raise HTTPException(error.status_code, f"Transaction extraction failed on page {page_number}: {error.detail}") from error
+        raise type(error)(f"Transaction extraction failed on page {page_number}: {error.detail}") from error
 
 
 def _transactions(page: ParsedPage, summary: BillSummary, settings: CategorySettings) -> list[TransactionDraft]:
@@ -100,9 +100,9 @@ def _balance_difference(summary: BillSummary, rows: list[TransactionDraft]) -> i
 
 def analyze_pages(pages: list[ParsedPage], settings: CategorySettings | None = None) -> AnalysisDraft:
     if len(pages) > MAX_PAGES or any(len(page.text) > MAX_PAGE_CHARS for page in pages):
-        raise HTTPException(422, "The PDF exceeds the document analysis page or text limit.")
+        raise InvalidInputError("The PDF exceeds the document analysis page or text limit.")
     if any(not page.text for page in pages):
-        raise HTTPException(422, "Some PDF pages have no selectable text.")
+        raise InvalidInputError("Some PDF pages have no selectable text.")
     summary_pages = pages[:2]
     text = "\n\n".join(f"Page {page.page_number}:\n{page.text}" for page in summary_pages)
     summary = _extract(

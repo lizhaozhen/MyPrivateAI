@@ -3,8 +3,7 @@
 import json
 from typing import Any, Dict, List
 
-from fastapi import HTTPException
-
+from app.core.errors import ProviderResponseError
 from app.documents.retrieval_schemas import AutofillField, AutofillSuggestion
 from app.providers.openai_api import generate_json
 from app.retrieval.vector_store import search_chunks
@@ -43,10 +42,10 @@ def _parse_suggestions(answer: str, valid_ids: set[str]) -> List[AutofillSuggest
     try:
         payload = json.loads(answer)
     except (TypeError, ValueError) as error:
-        raise HTTPException(status_code=502, detail="Model returned invalid autofill JSON.") from error
+        raise ProviderResponseError("Model returned invalid autofill JSON.") from error
     items = payload.get("suggestions") if isinstance(payload, dict) else None
     if not isinstance(items, list):
-        raise HTTPException(status_code=502, detail="Model returned no autofill suggestions list.")
+        raise ProviderResponseError("Model returned no autofill suggestions list.")
     suggestions = []
     for item in items:
         field_id = item.get("field_id") if isinstance(item, dict) else None

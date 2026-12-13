@@ -5,10 +5,9 @@ import logging
 from threading import Lock
 from typing import Any, Dict, List
 
-from fastapi import HTTPException
-
 from app.core.config import EMBEDDING_MODEL, EMBEDDING_PROVIDER, VECTOR_DIR
 from app.core.database import DatabaseError, database, uses_postgres
+from app.core.errors import InvalidInputError, NotFoundError, ServiceUnavailableError
 from app.providers.openai_api import create_embeddings
 from app.retrieval import postgres_vectors
 
@@ -23,8 +22,7 @@ def _collection() -> Any:
     try:
         import chromadb
     except ImportError as error:
-        raise HTTPException(
-            status_code=503, detail="Install backend requirements to enable vector search."
+        raise ServiceUnavailableError("Install backend requirements to enable vector search."
         ) from error
     # Chroma registers its shared system before the Rust bindings finish starting.
     with _collection_lock:
@@ -39,7 +37,7 @@ def _collection() -> Any:
                 "vector_index_open_failed",
                 extra={"event": "retrieval.index_unavailable", "error_type": type(error).__name__},
             )
-            raise HTTPException(status_code=503, detail="The local vector index is unavailable.") from error
+            raise ServiceUnavailableError("The local vector index is unavailable.") from error
 
 
 def _load_chunks(customer_id: str, document_id: str) -> list[dict]:
@@ -49,7 +47,7 @@ def _load_chunks(customer_id: str, document_id: str) -> list[dict]:
             {"id": document_id, "owner": customer_id},
         ).fetchone()
         if exists is None:
-            raise HTTPException(status_code=404, detail="Document not found.")
+            raise NotFoundError("Document not found.")
         rows = connection.execute("""
             SELECT c.chunk_index, c.page_number, c.start_offset, c.end_offset, c.text, d.filename
             FROM document_chunks c JOIN documents d ON d.id = c.document_id
@@ -63,7 +61,7 @@ def index_document(customer_id: str, document_id: str) -> Dict[str, int]:
     _set_document_status(customer_id, document_id, "indexing")
     try:
         if not chunks:
-            raise HTTPException(status_code=422, detail="Document has no text chunks to index.")
+            raise InvalidInputError("Document has no text chunks to index.")
         _upsert_chunks(document_id, chunks)
     except Exception:
         _set_document_status(customer_id, document_id, "index_failed")
@@ -95,9 +93,7 @@ def get_indexed_document_ids(customer_id: str, document_ids: list[str]) -> set[s
         return set()
     try:
         collection = _collection()
-    except HTTPException as error:
-        if error.status_code != 503:
-            raise
+    except ServiceUnavailableError:
         return None
     scope = {"document_id": {"$in": document_ids}}
     metadata = collection.get(where=scope, include=["metadatas"]).get("metadatas") or []
@@ -135,7 +131,7 @@ def delete_document_vectors(document_id: str) -> None:
 
 def search_chunks(customer_id: str, query: str, limit: int = 5) -> List[Dict[str, Any]]:
     if not query.strip():
-        raise HTTPException(status_code=422, detail="Query must not be empty.")
+        raise InvalidInputError("Query must not be empty.")
     if uses_postgres():
         if not postgres_vectors.indexed_ids(COLLECTION_NAME, customer_id):
             return []

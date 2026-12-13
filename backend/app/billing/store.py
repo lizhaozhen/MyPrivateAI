@@ -1,7 +1,5 @@
 from collections import Counter
 
-from fastapi import HTTPException
-
 from app.billing.category_rules import apply_category_settings
 from app.billing.category_settings import CategorySettings, read_settings
 from app.billing.schemas import (
@@ -13,6 +11,7 @@ from app.billing.schemas import (
 from app.billing.statement_repository import read_statement, write_statement
 from app.billing.transaction_categories import categorize_saved_transactions
 from app.core.database import database, for_update
+from app.core.errors import ConflictError, InvalidInputError, NotFoundError
 from app.documents import service
 from app.documents.schemas import DocumentResponse
 
@@ -21,7 +20,7 @@ def save_statement(customer_id: str, document: DocumentResponse, analysis: Analy
     with database(write=True) as connection:
         query = for_update(connection, "SELECT 1 FROM documents WHERE id = :id AND customer_id = :owner")
         if connection.execute(query, {"id": document.id, "owner": customer_id}).fetchone() is None:
-            raise HTTPException(404, "Document not found.")
+            raise NotFoundError("Document not found.")
         previous = read_statement(connection, document.id)
         statement = SavedStatement(
             document_id=document.id, filename=document.filename,
@@ -83,15 +82,15 @@ def update_category(
         row = connection.execute(query, {"id": document_id, "owner": customer_id}).fetchone()
         statement = read_statement(connection, row["id"]) if row else None
         if statement is None:
-            raise HTTPException(404, "Saved statement not found.")
+            raise NotFoundError("Saved statement not found.")
         settings = read_settings(customer_id, connection)
         if update.category not in settings.categories:
-            raise HTTPException(422, "Choose a valid transaction category.")
+            raise InvalidInputError("Choose a valid transaction category.")
         rows = statement.analysis.transactions
         if not 0 <= index < len(rows) or TransactionIdentity.from_row(rows[index]) != update.transaction:
-            raise HTTPException(409, "The statement changed. Reopen Bills before editing this transaction.")
+            raise ConflictError("The statement changed. Reopen Bills before editing this transaction.")
         if rows[index].kind not in {"purchase", "refund"}:
-            raise HTTPException(422, "Only purchases and refunds have spending categories.")
+            raise InvalidInputError("Only purchases and refunds have spending categories.")
         rows[index] = rows[index].model_copy(update={"category": update.category, "category_overridden": True,
                                                          "category_override_revision": settings.revision})
         connection.execute(

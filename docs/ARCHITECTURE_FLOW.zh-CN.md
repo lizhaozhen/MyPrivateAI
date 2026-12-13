@@ -33,6 +33,10 @@ flowchart LR
 | 分类编辑 | `GET /api/bills/categories`、`PUT /api/bills/categories`、`PATCH /api/bills/statements/{id}/transactions/{index}/category` | 分类定义和批量规则存入配置的数据库，单笔修改存入交易记录。原始金额和描述保留。 |
 | 文档检索与问答 | `POST /api/documents/{id}/index`、`POST /api/search`、`POST /api/rag/query` | 本地使用 Chroma，PostgreSQL 模式使用 pgvector 对文本切片建立向量索引。问答检索相关片段，并在响应中附上原文页码。 |
 
+## 错误处理
+
+service、provider 和存储代码抛出 [`app/core/errors.py`](../backend/app/core/errors.py) 中的领域异常，例如 `NotFoundError`、`InvalidInputError`、`ProviderResponseError` 和 `ServiceUnavailableError`，不引入 FastAPI 的 `HTTPException`。每个异常类自带 `status_code`。[`app/api/errors.py`](../backend/app/api/errors.py) 把所有 `AppError` 转成对应状态码的 `{"detail": "..."}` 响应，格式与前端现在读取的一致。只有路由和 FastAPI 依赖函数直接使用 `HTTPException`。需要捕获下层错误的代码捕获 `AppError` 或具体的子类。
+
 ## 存储与模型调用边界
 
 - **SQLite** 保存文档记录、文本切片、文档类型、索引状态、信用卡账单、交易，以及用户的分类清单和规则。仓库里的 JSON 提供初始分类清单。

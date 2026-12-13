@@ -4,7 +4,8 @@ import logging
 from typing import Any, Dict, List
 
 import httpx2
-from fastapi import HTTPException
+
+from app.core.errors import ProviderResponseError, ServiceUnavailableError
 
 logger = logging.getLogger("myprivateai.provider")
 
@@ -21,20 +22,17 @@ def _post(base_url: str, endpoint: str, payload: Dict[str, Any]) -> Dict[str, An
             "event": "provider.error", "provider": "ollama",
             "endpoint": endpoint, "status_code": error.response.status_code,
         })
-        raise HTTPException(
-            status_code=503,
-            detail="Ollama could not serve the request. Check that it is running and the model is installed.",
+        raise ServiceUnavailableError("Ollama could not serve the request. Check that it is running and the model is installed.",
         ) from error
     except (httpx2.HTTPError, ValueError) as error:
         logger.warning("ollama_connection_failed", extra={
             "event": "provider.connection_error", "provider": "ollama",
             "endpoint": endpoint, "error_type": type(error).__name__,
         })
-        raise HTTPException(
-            status_code=503, detail="Cannot connect to the local Ollama server."
+        raise ServiceUnavailableError("Cannot connect to the local Ollama server."
         ) from error
     if not isinstance(result, dict):
-        raise HTTPException(status_code=502, detail="Ollama returned an invalid response.")
+        raise ProviderResponseError("Ollama returned an invalid response.")
     return result
 
 
@@ -42,9 +40,9 @@ def create_embeddings(texts: List[str], base_url: str, model: str) -> List[List[
     result = _post(base_url, "embed", {"model": model, "input": texts})
     vectors = result.get("embeddings")
     if not isinstance(vectors, list) or len(vectors) != len(texts):
-        raise HTTPException(status_code=502, detail="Ollama returned invalid embeddings.")
+        raise ProviderResponseError("Ollama returned invalid embeddings.")
     if any(not isinstance(vector, list) for vector in vectors):
-        raise HTTPException(status_code=502, detail="Ollama returned invalid embeddings.")
+        raise ProviderResponseError("Ollama returned invalid embeddings.")
     return vectors
 
 
@@ -56,7 +54,7 @@ def generate_text(
     message = result.get("message")
     text = message.get("content") if isinstance(message, dict) else None
     if not isinstance(text, str) or not text.strip():
-        raise HTTPException(status_code=502, detail="Ollama returned an empty answer.")
+        raise ProviderResponseError("Ollama returned an empty answer.")
     return text.strip()
 
 

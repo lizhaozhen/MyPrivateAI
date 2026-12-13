@@ -33,6 +33,10 @@ flowchart LR
 | Category editing | `GET /api/bills/categories`, `PUT /api/bills/categories`, `PATCH /api/bills/statements/{id}/transactions/{index}/category` | Saves category definitions and bulk rules in the configured database, and individual overrides in the transaction rows. Edits retain original amounts and descriptions. |
 | Document search and Q&A | `POST /api/documents/{id}/index`, `POST /api/search`, `POST /api/rag/query` | Indexes text chunks in Chroma locally or pgvector on PostgreSQL. Q&A retrieves matching passages and includes page references in the response. |
 
+## Errors
+
+Services, providers and storage code raise domain errors from [`app/core/errors.py`](../backend/app/core/errors.py), such as `NotFoundError`, `InvalidInputError`, `ProviderResponseError` and `ServiceUnavailableError`, and do not import FastAPI's `HTTPException`. Each class sets its `status_code`. [`app/api/errors.py`](../backend/app/api/errors.py) turns any `AppError` into a `{"detail": "..."}` response with that status, which is the same shape the frontend already reads. Only routes and FastAPI dependencies use `HTTPException` directly. Code that catches errors from a lower layer catches `AppError` or a specific subclass.
+
 ## Storage and processing boundaries
 
 - **SQLite** keeps the document registry, extracted text chunks, document type and index status, plus credit card statements, transactions, the user's category catalogue and rules. The repository provides the initial category catalogue in JSON.

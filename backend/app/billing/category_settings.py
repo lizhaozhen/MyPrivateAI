@@ -1,10 +1,10 @@
 from typing import Annotated
 
-from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.billing.transaction_categories import CATEGORIES
 from app.core.database import DatabaseConnection, database, for_update
+from app.core.errors import ConflictError, InvalidInputError
 
 CategoryId = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,63}$")]
 CategoryName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
@@ -54,16 +54,16 @@ def read_settings(customer_id: str, connection: DatabaseConnection | None = None
 def update_settings(customer_id: str, changes: CategoryChanges) -> CategorySettings:
     names = {name.casefold() for name in changes.categories.values()}
     if "others" not in changes.categories:
-        raise HTTPException(422, "Keep the Others fallback category.")
+        raise InvalidInputError("Keep the Others fallback category.")
     if len(names) != len(changes.categories):
-        raise HTTPException(422, "Category names must be unique.")
+        raise InvalidInputError("Category names must be unique.")
     moves = {description_key(source): target for source, target in changes.moves.items()}
     if any(target not in changes.categories for target in moves.values()) or len(moves) != len(changes.moves):
-        raise HTTPException(422, "Each description must have one valid destination category.")
+        raise InvalidInputError("Each description must have one valid destination category.")
     with database(write=True) as connection:
         current = read_settings(customer_id, connection, lock=True)
         if current.revision != changes.revision:
-            raise HTTPException(409, "Categories changed elsewhere. Reopen the manager and try again.")
+            raise ConflictError("Categories changed elsewhere. Reopen the manager and try again.")
         revision = current.revision + 1
         rules = {
             key: rule if rule.category in changes.categories else CategoryRule(category="others", revision=revision)

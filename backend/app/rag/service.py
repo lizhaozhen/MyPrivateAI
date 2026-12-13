@@ -2,8 +2,7 @@
 
 from typing import Any, Dict, List
 
-from fastapi import HTTPException
-
+from app.core.errors import InvalidInputError
 from app.providers.openai_api import generate_answer
 from app.retrieval.vector_store import search_chunks
 
@@ -43,7 +42,7 @@ def _make_citations(chunks: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
 def answer_question(customer_id: str, question: str, limit: int) -> Dict[str, Any]:
     if not question.strip():
-        raise HTTPException(status_code=422, detail="Question must not be empty.")
+        raise InvalidInputError("Question must not be empty.")
     chunks = search_chunks(customer_id, question, limit)
     if not chunks:
         return {"answer": "No indexed document passages are available yet.", "citations": []}

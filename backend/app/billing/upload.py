@@ -2,7 +2,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 
-from fastapi import HTTPException, UploadFile
+from fastapi import UploadFile
 from starlette.concurrency import run_in_threadpool
 
 from app.billing.category_settings import read_settings
@@ -11,6 +11,7 @@ from app.billing.schemas import DocumentAnalysisResponse
 from app.billing.store import save_statement
 from app.core.config import LLM_BASE_URL, LLM_PROVIDER
 from app.core.database import DatabaseError
+from app.core.errors import AppError, ServiceUnavailableError
 from app.customers.sessions import CustomerSession
 from app.documents.metadata import get_document, set_document_type
 from app.documents.schemas import DocumentResponse
@@ -45,10 +46,10 @@ async def analyze_saved_pdf(customer_id: str, document_id: str, storage: PdfStor
 async def _analyze(customer_id: str, document: DocumentResponse, pages: list[ParsedPage]) -> DocumentAnalysisResponse:
     try:
         if LLM_PROVIDER == "ollama" and urlsplit(LLM_BASE_URL).hostname not in LOCAL_MODEL_HOSTS:
-            raise HTTPException(503, "Configure a local Ollama model for document analysis.")
+            raise ServiceUnavailableError("Configure a local Ollama model for document analysis.")
         settings = await run_in_threadpool(read_settings, customer_id)
         analysis = await run_in_threadpool(analyze_pages, pages, settings)
-    except HTTPException as error:
+    except AppError as error:
         return DocumentAnalysisResponse(document=document, analysis_error=error.detail)
     document_type = analysis.summary.kind
     await run_in_threadpool(set_document_type, customer_id, document.id, document_type)
