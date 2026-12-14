@@ -32,6 +32,7 @@ flowchart LR
 | 账单 | `GET /api/bills/statements` | 读取草稿，并应用当前的分类清单和描述规则。 |
 | 月度花销 | `GET /api/finance/monthly-summary?start=YYYY-MM&end=YYYY-MM` | 把已分类的信用卡交易和手动支出按自然月和币种汇总。[Finance](FINANCE.zh-CN.md) |
 | 手动支出 | `GET`、`POST /api/finance/expenses`，`PUT`、`DELETE /api/finance/expenses/{id}` | 把不在信用卡上的一次性或周期性支出存入配置的数据库。 |
+| 资产和负债 | `GET`、`POST /api/finance/accounts`，`PUT`、`DELETE /api/finance/accounts/{id}`，`POST /api/finance/accounts/{id}/balances`，`DELETE /api/finance/accounts/{id}/balances/{date}`，`GET /api/finance/net-worth` | 保存账户和按日期记录的余额，并按月末汇总净资产。[资产和负债](ASSETS.zh-CN.md) |
 | 分类编辑 | `GET /api/bills/categories`、`PUT /api/bills/categories`、`PATCH /api/bills/statements/{id}/transactions/{index}/category` | 分类定义和批量规则存入配置的数据库，单笔修改存入交易记录。原始金额和描述保留。 |
 | Assistant | `POST /api/assistant/messages`、`POST /api/assistant/actions/{id}/confirm`、`POST /api/assistant/actions/{id}/cancel` | 对浏览器发来的对话运行工具调用循环。只读工具直接读取用户数据；写入工具先保存待确认操作，用户确认后才执行。[Assistant](ASSISTANT.zh-CN.md) |
 | 文档检索与问答 | `POST /api/documents/{id}/index`、`POST /api/search`、`POST /api/rag/query` | 本地使用 Chroma，PostgreSQL 模式使用 pgvector 对文本切片建立向量索引。问答检索相关片段，并在响应中附上原文页码。 |
@@ -49,7 +50,7 @@ service、provider 和存储代码抛出 [`app/core/errors.py`](../backend/app/c
 
 详见 [PDF 与 Credit Cards 实现](DOCUMENT_ANALYSIS.zh-CN.md)、[RAG 基础](RAG_BASICS.zh-CN.md)和[开发者指南](DEVELOPMENT.zh-CN.md)。
 
-前端使用 Next.js App Router。首页路径为 `/`，其他工作区页面为 `/assistant`、`/documents`、`/credit-cards` 和 `/finance`。旧的 `/bills` 路径会跳转到 `/credit-cards`。前端将 `/api/*` 请求转发给 FastAPI。
+前端使用 Next.js App Router。首页路径为 `/`，其他工作区页面为 `/assistant`、`/documents`、`/credit-cards`、`/finance` 和 `/assets`。旧的 `/bills` 路径会跳转到 `/credit-cards`。前端将 `/api/*` 请求转发给 FastAPI。
 
 Credit Cards 在服务端收到页面请求时读取 FastAPI 的账单和分类设置，设有超时，且关闭缓存。空列表显示「No saved statements」，读取失败则显示错误和重试入口。
 

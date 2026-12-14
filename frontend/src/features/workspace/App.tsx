@@ -25,7 +25,7 @@ export default function App({ children, initial, session }: {
   )
 }
 
-export function WorkspacePage({ section }: { section: Exclude<SectionId, 'assistant' | 'billing' | 'finance'> }) {
+export function WorkspacePage({ section }: { section: Exclude<SectionId, 'assistant' | 'billing' | 'finance' | 'assets'> }) {
   const workspace = useContext(WorkspaceContext)
   const router = useRouter()
   if (!workspace) throw new Error('Workspace layout is required.')

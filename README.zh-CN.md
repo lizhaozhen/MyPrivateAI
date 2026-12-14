@@ -9,6 +9,7 @@ MyPrivateAI 是一个本地优先的银行 PDF 账单工具。上传信用卡账
 - **Documents** 自动识别文件类型，展示提取出的账单明细、原文页码和对账差额。
 - **Credit Cards** 将识别出的信用卡账单保存为草稿。可以按时间或分类看交易，改单笔分类，也可以把银行交易描述拖到另一分类，将规则应用到多期账单。
 - **Finance** 按自然月和分类统计花销，合并已保存的信用卡账单和手动支出（例如现金或直接扣款）。手动支出可以是一次性的，也可以按每周、每两周、每月、每季度、每半年或每年重复。
+- **Assets & Liabilities** 按日期记录你拥有的和欠下的余额，并画出每个月末的净资产。
 - **Assistant** 是一个聊天助手，可以记录手动支出、回答月度花销问题，并引用已索引的 PDF。它提议的修改都要你确认后才会保存。
 
 ## 启动应用
@@ -34,6 +35,7 @@ docker compose up --build
 | [开发者指南](docs/DEVELOPMENT.zh-CN.md) | 本地运行、Docker Watch、测试、CI 和故障排查 |
 | [Finance](docs/FINANCE.zh-CN.md) | 月度花销、手动支出和周期规则 |
 | [Assistant](docs/ASSISTANT.zh-CN.md) | 聊天、工具、确认修改和新增工具 |
+| [资产和负债](docs/ASSETS.zh-CN.md) | 账户、余额历史和净资产 |
 | [开发优先级](docs/DEVELOPMENT_PLAN.zh-CN.md) | Credit Cards 打磨、评估和演示交付 |
 
 [将前端部署到 Azure](docs/AZURE_FRONTEND.zh-CN.md) · [将后端部署到 Azure](docs/AZURE_BACKEND.zh-CN.md)

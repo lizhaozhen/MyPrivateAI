@@ -1,4 +1,4 @@
-import { ArrowUpRight, Bot, CreditCard, FileText, LayoutGrid, MessageSquare, Wallet, type LucideIcon } from 'lucide-react'
+import { ArrowUpRight, Bot, CreditCard, FileText, Landmark, LayoutGrid, MessageSquare, Wallet, type LucideIcon } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card'
 import { HostedNotice } from './AccountControls'
 import { DocumentAnalysisPreview } from '@/features/documents/DocumentAnalysisPreview'
@@ -7,7 +7,7 @@ import type { SectionId } from '@/lib/routes'
 import { providerName, type useWorkspace } from './workspace'
 
 type Workspace = ReturnType<typeof useWorkspace>
-type Props = { section: Exclude<SectionId, 'assistant' | 'billing' | 'finance'>; workspace: Workspace; onNavigate: (id: SectionId) => void }
+type Props = { section: Exclude<SectionId, 'assistant' | 'billing' | 'finance' | 'assets'>; workspace: Workspace; onNavigate: (id: SectionId) => void }
 
 export function WorkspaceContent({ section, workspace, onNavigate }: Props) {
   if (section === 'overview') return <Overview workspace={workspace} onNavigate={onNavigate} />
@@ -23,7 +23,7 @@ function Overview({ workspace, onNavigate }: Pick<Props, 'workspace' | 'onNaviga
     <div className="mb-8 grid gap-4 sm:grid-cols-3">
       <Stat label="Documents" value={String(workspace.documents.length)} note={`${indexed} indexed`} icon={FileText} />
       <Stat label="AI provider" value={provider} note="Configured for this workspace" icon={Bot} />
-      <Stat label="Modules" value="4" note="All available" icon={LayoutGrid} />
+      <Stat label="Modules" value="5" note="All available" icon={LayoutGrid} />
     </div>
     <h3 className="mb-3 text-sm font-semibold">Your sections</h3>
     <div className="grid gap-4 sm:grid-cols-2">
@@ -31,6 +31,7 @@ function Overview({ workspace, onNavigate }: Pick<Props, 'workspace' | 'onNaviga
       <ModuleCard title="Documents" icon={FileText} description="Store PDFs, build a local library, and ask questions with citations." onClick={() => onNavigate('documents')} />
       <ModuleCard title="Credit Cards" icon={CreditCard} description="Review saved credit card statements, balances, and transactions." onClick={() => onNavigate('billing')} />
       <ModuleCard title="Finance" icon={Wallet} description="See monthly spending by category, from statements and manual expenses." onClick={() => onNavigate('finance')} />
+      <ModuleCard title="Assets & Liabilities" icon={Landmark} description="Track what you own and owe, and watch your net worth change over time." onClick={() => onNavigate('assets')} />
     </div>
   </div>
 }

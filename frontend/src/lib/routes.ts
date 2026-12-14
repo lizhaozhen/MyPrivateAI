@@ -4,6 +4,7 @@ export const sectionPaths = {
   documents: '/documents',
   billing: '/credit-cards',
   finance: '/finance',
+  assets: '/assets',
 } as const
 
 export const billsCategoriesPath = `${sectionPaths.billing}/categories`

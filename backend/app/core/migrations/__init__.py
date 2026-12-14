@@ -12,7 +12,7 @@ from collections.abc import Callable
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 
-from app.core.migrations import v0001_baseline, v0002_manual_expenses, v0003_assistant_actions
+from app.core.migrations import v0001_baseline, v0002_manual_expenses, v0003_assistant_actions, v0004_net_worth
 
 if TYPE_CHECKING:
     from app.core.database import DatabaseConnection
@@ -23,6 +23,7 @@ MIGRATIONS: list[Migration] = [
     (1, "baseline", v0001_baseline.upgrade),
     (2, "manual_expenses", v0002_manual_expenses.upgrade),
     (3, "assistant_actions", v0003_assistant_actions.upgrade),
+    (4, "net_worth", v0004_net_worth.upgrade),
 ]
 
 logger = logging.getLogger("myprivateai.database")
