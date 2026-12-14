@@ -6,6 +6,8 @@ const statementPdf = path.join(__dirname, '..', 'fixtures', 'statement.pdf')
 
 test('an uploaded credit card statement is analysed and shown in Credit Cards', async ({ page }) => {
   await page.goto('/documents')
+  // A file chosen before React hydrates fires no change handler, so wait for the page to settle.
+  await page.waitForLoadState('networkidle')
   await page.locator('input[type="file"]').setInputFiles(statementPdf)
 
   const analysis = page.getByRole('region', { name: 'Document analysis' })
