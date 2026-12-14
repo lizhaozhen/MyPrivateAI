@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   description: 'Review bank statements and manage private documents.',
 }
 
-export const viewport: Viewport = { themeColor: '#f7f8f4' }
+export const viewport: Viewport = { themeColor: '#fbfcfa' }
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const [health, documents, session] = await Promise.all([

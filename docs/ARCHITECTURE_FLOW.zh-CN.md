@@ -48,7 +48,7 @@ service、provider 和存储代码抛出 [`app/core/errors.py`](../backend/app/c
 
 详见 [PDF 与 Credit Cards 实现](DOCUMENT_ANALYSIS.zh-CN.md)、[RAG 基础](RAG_BASICS.zh-CN.md)和[开发者指南](DEVELOPMENT.zh-CN.md)。
 
-前端使用 Next.js App Router。首页路径为 `/`，其他工作区页面为 `/documents`、`/credit-cards`、`/finance`、`/jobs` 和 `/tasks`。旧的 `/bills` 路径会跳转到 `/credit-cards`。前端将 `/api/*` 请求转发给 FastAPI。
+前端使用 Next.js App Router。首页路径为 `/`，其他工作区页面为 `/documents`、`/credit-cards` 和 `/finance`。旧的 `/bills` 路径会跳转到 `/credit-cards`。前端将 `/api/*` 请求转发给 FastAPI。
 
 Credit Cards 在服务端收到页面请求时读取 FastAPI 的账单和分类设置，设有超时，且关闭缓存。空列表显示「No saved statements」，读取失败则显示错误和重试入口。
 

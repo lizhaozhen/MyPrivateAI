@@ -26,23 +26,23 @@ export function BillingDashboard({ initial, view, statementId }: {
   return <section className="py-7 sm:py-9" aria-labelledby="credit-card-title">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h2 id="credit-card-title" className="text-2xl font-semibold tracking-tight sm:text-3xl">Credit card statements</h2>
-      <Link href={billsCategoriesPath} prefetch={false} className="rounded border border-divider bg-white px-3 py-1.5 text-sm text-brand">
+      <Link href={billsCategoriesPath} prefetch={false} className="rounded border border-border bg-white px-3 py-1.5 text-sm text-primary">
         Manage categories
       </Link>
     </div>
     {active && categories ? <>
-      <label className="my-4 flex flex-wrap items-center gap-2 text-sm text-muted">
+      <label className="my-4 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
         Statement
-        <select className="max-w-full rounded-lg border border-divider bg-white p-2 text-ink"
+        <select className="max-w-full rounded-lg border border-border bg-white p-2 text-foreground"
           value={active.document_id} onChange={(event) => setSelectedId(event.target.value)}>
           {statements.map((item) => <option value={item.document_id} key={item.document_id}>
             {item.filename}{item.analysis.summary.period_end ? ` · ${item.analysis.summary.period_end}` : ''}
           </option>)}
         </select>
       </label>
-      <p className="mb-4 text-sm text-muted">AI draft · Review the amounts against the original PDF.</p>
+      <p className="mb-4 text-sm text-muted-foreground">AI draft · Review the amounts against the original PDF.</p>
       <StatementOverview analysis={active.analysis} categories={categories} />
-      <section className="mt-4 rounded-xl border border-divider bg-white p-4" aria-labelledby="transactions-title">
+      <section className="mt-4 rounded-xl border border-border bg-white p-4" aria-labelledby="transactions-title">
         <h3 id="transactions-title" className="mb-3 text-sm font-semibold">Transactions</h3>
         <BillsTransactions key={active.document_id} statementId={active.document_id} view={view}
           transactions={active.analysis.transactions}
@@ -54,13 +54,13 @@ export function BillingDashboard({ initial, view, statementId }: {
 }
 
 function BillsStatus({ failed }: { failed: boolean }) {
-  return <div className="mt-5 rounded-xl border border-divider bg-white p-5">
+  return <div className="mt-5 rounded-xl border border-border bg-white p-5">
     <p className="text-sm font-medium" role="status">{failed ? 'Could not load saved statements.' : 'No saved statements'}</p>
     {failed
-      ? <a href={sectionPaths.billing} className="mt-3 inline-block text-sm font-medium text-brand">Retry</a>
+      ? <a href={sectionPaths.billing} className="mt-3 inline-block text-sm font-medium text-primary">Retry</a>
       : <>
-        <p className="mt-2 text-sm text-muted">Analyse a credit card statement in Documents to add it here.</p>
-        <Link href="/documents" className="mt-3 inline-block text-sm font-medium text-brand">Open Documents</Link>
+        <p className="mt-2 text-sm text-muted-foreground">Analyse a credit card statement in Documents to add it here.</p>
+        <Link href="/documents" className="mt-3 inline-block text-sm font-medium text-primary">Open Documents</Link>
       </>}
   </div>
 }

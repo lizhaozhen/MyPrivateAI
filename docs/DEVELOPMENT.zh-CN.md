@@ -24,7 +24,7 @@ npm run dev
 
 ## 代码目录
 
-前端的 Next.js 路由放在 `frontend/src/app`，通用工具放在 `frontend/src/lib`，各板块的界面和数据处理放在 `frontend/src/features/<板块>`（`workspace`、`documents`、`billing`）。跨目录引用使用 `@/` 别名，例如 `@/lib/routes`；同一目录内使用 `./`。后端在 `backend/app` 下按板块分包：`billing`、`customers`、`documents`、`ingestion`、`jobs`（表单自动填写）、`rag`、`retrieval` 和 `providers`；HTTP 路由在 `api`，共用的基础设施在 `core`。
+前端的 Next.js 路由放在 `frontend/src/app`，通用工具放在 `frontend/src/lib`，各板块的界面和数据处理放在 `frontend/src/features/<板块>`（`workspace`、`documents`、`billing`、`finance`）。来自 [shadcn/ui](https://ui.shadcn.com/) 的通用界面组件放在 `frontend/src/components/ui`，需要更多组件时运行 `npx shadcn@latest add <名称>`，并保证每个文件不超过行数限制。颜色是 `frontend/src/style.css` 里的 CSS 变量（`primary`、`muted-foreground`、`border`、`chart-1` 到 `chart-5` 等），请使用 `text-muted-foreground`、`bg-primary` 这类类名，不要写固定的十六进制颜色。图标使用 `lucide-react`。跨目录引用使用 `@/` 别名，例如 `@/lib/routes`；同一目录内使用 `./`。后端在 `backend/app` 下按板块分包：`billing`、`customers`、`documents`、`ingestion`、`jobs`（表单自动填写）、`rag`、`retrieval` 和 `providers`；HTTP 路由在 `api`，共用的基础设施在 `core`。
 
 ## 检查与交付
 

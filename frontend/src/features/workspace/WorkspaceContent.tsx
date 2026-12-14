@@ -1,84 +1,71 @@
+import { ArrowUpRight, Bot, CreditCard, FileText, LayoutGrid, Wallet, type LucideIcon } from 'lucide-react'
+import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card'
 import { HostedNotice } from './AccountControls'
 import { DocumentAnalysisPreview } from '@/features/documents/DocumentAnalysisPreview'
 import { Library, QuestionPanel, SetupCard } from './WorkspaceParts'
 import type { SectionId } from '@/lib/routes'
-import type { useWorkspace } from './workspace'
+import { providerName, type useWorkspace } from './workspace'
 
 type Workspace = ReturnType<typeof useWorkspace>
 type Props = { section: Exclude<SectionId, 'billing' | 'finance'>; workspace: Workspace; onNavigate: (id: SectionId) => void }
 
 export function WorkspaceContent({ section, workspace, onNavigate }: Props) {
   if (section === 'overview') return <Overview workspace={workspace} onNavigate={onNavigate} />
-  if (section === 'documents') return <Documents workspace={workspace} />
-  return <ModulePage section={section} />
+  return <Documents workspace={workspace} />
 }
 
 function Overview({ workspace, onNavigate }: Pick<Props, 'workspace' | 'onNavigate'>) {
   const indexed = workspace.documents.filter((document) => document.status === 'indexed').length
-  const provider = workspace.health?.model_provider ?? 'Not configured'
+  const provider = providerName(workspace.health?.model_provider)
   return <div className="py-8">
-    <p className="font-mono text-[10px] tracking-widest text-brand">YOUR PERSONAL TOOLKIT</p>
-    <h2 className="mb-2 mt-3 text-3xl font-medium tracking-tight">One place for everyday life.</h2>
-    <p className="mb-8 max-w-xl text-sm leading-6 text-muted">Bring personal tools together and add capabilities as you need them.</p>
-    <div className="mb-8 grid gap-3 sm:grid-cols-3">
-      <Stat label="Documents" value={String(workspace.documents.length)} note={`${indexed} indexed`} />
-      <Stat label="AI provider" value={provider} note="Configured for this workspace" />
-      <Stat label="Modules" value="5" note="4 available · 1 planned" />
+    <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">One place for everyday life.</h2>
+    <p className="mb-6 mt-2 max-w-xl text-sm text-muted-foreground">Bring personal tools together and add capabilities as you need them.</p>
+    <div className="mb-8 grid gap-4 sm:grid-cols-3">
+      <Stat label="Documents" value={String(workspace.documents.length)} note={`${indexed} indexed`} icon={FileText} />
+      <Stat label="AI provider" value={provider} note="Configured for this workspace" icon={Bot} />
+      <Stat label="Modules" value="3" note="All available" icon={LayoutGrid} />
     </div>
     <h3 className="mb-3 text-sm font-semibold">Your sections</h3>
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      <ModuleCard title="Documents" icon="▤" status="AVAILABLE" description="Store PDFs, build a local library, and ask questions with citations." onClick={() => onNavigate('documents')} />
-      <ModuleCard title="Credit Cards" icon="▣" status="AVAILABLE" description="Review saved credit card statements, balances, and transactions." onClick={() => onNavigate('billing')} />
-      <ModuleCard title="Finance" icon="$" status="AVAILABLE" description="See monthly spending by category across saved statements." onClick={() => onNavigate('finance')} />
-      <ModuleCard title="Jobs" icon="↗" status="AVAILABLE" description="Use the Chrome extension to help fill job application fields." onClick={() => onNavigate('jobs')} />
-      <ModuleCard title="Tasks" icon="✓" status="PLANNED" description="Collect reminders and everyday follow-ups in one place." onClick={() => onNavigate('tasks')} />
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ModuleCard title="Documents" icon={FileText} description="Store PDFs, build a local library, and ask questions with citations." onClick={() => onNavigate('documents')} />
+      <ModuleCard title="Credit Cards" icon={CreditCard} description="Review saved credit card statements, balances, and transactions." onClick={() => onNavigate('billing')} />
+      <ModuleCard title="Finance" icon={Wallet} description="See monthly spending by category, from statements and manual expenses." onClick={() => onNavigate('finance')} />
     </div>
   </div>
 }
 
-function Stat({ label, value, note }: { label: string; value: string; note: string }) {
-  return <article className="rounded-xl border border-divider bg-white p-4">
-    <p className="m-0 text-xs text-muted">{label}</p><strong className="my-2 block truncate text-lg font-semibold">{value}</strong>
-    <span className="text-[11px] text-muted">{note}</span>
-  </article>
+function Stat({ label, value, note, icon: Icon }: { label: string; value: string; note: string; icon: LucideIcon }) {
+  return <Card className="gap-2 py-5">
+    <CardHeader className="flex flex-row items-center justify-between px-5">
+      <CardDescription>{label}</CardDescription><Icon className="size-4 text-muted-foreground" />
+    </CardHeader>
+    <CardContent className="px-5">
+      <strong className="block truncate text-2xl font-semibold">{value}</strong>
+      <span className="text-xs text-muted-foreground">{note}</span>
+    </CardContent>
+  </Card>
 }
 
-function ModuleCard({ title, icon, status, description, onClick }: {
-  title: string; icon: string; status: string; description: string; onClick: () => void
+function ModuleCard({ title, icon: Icon, description, onClick }: {
+  title: string; icon: LucideIcon; description: string; onClick: () => void
 }) {
-  return <button onClick={onClick} className="min-h-[150px] cursor-pointer rounded-xl border border-divider bg-white p-4 text-left hover:border-[#bfd0bd]">
-    <span className="flex items-center justify-between"><span className="grid size-9 place-items-center rounded-lg bg-[#eff4ed] text-lg text-brand">{icon}</span>
-      <span className="font-mono text-[9px] tracking-wider text-muted">{status}</span></span>
-    <strong className="mb-1 mt-4 block text-sm">{title}</strong><span className="text-xs leading-5 text-muted">{description}</span>
+  return <button onClick={onClick} className="group cursor-pointer rounded-xl border bg-card p-5 text-left shadow-xs transition hover:border-primary/40 hover:shadow-sm">
+    <span className="flex items-center justify-between">
+      <span className="grid size-9 place-items-center rounded-lg bg-accent text-accent-foreground"><Icon className="size-4" /></span>
+      <ArrowUpRight className="size-4 text-muted-foreground transition group-hover:text-primary" />
+    </span>
+    <strong className="mb-1 mt-4 block text-sm">{title}</strong><span className="text-sm text-muted-foreground">{description}</span>
   </button>
 }
 
 function Documents({ workspace }: { workspace: Workspace }) {
   return <div className="py-8">
-    <p className="mb-6 max-w-2xl text-sm leading-6 text-muted">Upload a PDF to identify its type and preview extracted bill details. Index a saved PDF to ask questions about it.</p>
+    <p className="mb-6 max-w-2xl text-sm leading-6 text-muted-foreground">Upload a PDF to identify its type and preview extracted bill details. Index a saved PDF to ask questions about it.</p>
     {workspace.hosted && <HostedNotice />}
     <SetupCard health={workspace.health} error={workspace.error} busy={workspace.busy} onUpload={workspace.uploadDocument} />
-    {workspace.message && <p className={`mt-3 text-xs ${workspace.messageIsError ? 'text-red-700' : 'text-muted'}`} role="status">{workspace.message}</p>}
+    {workspace.message && <p className={`mt-3 text-xs ${workspace.messageIsError ? 'text-red-700' : 'text-muted-foreground'}`} role="status">{workspace.message}</p>}
     {workspace.analysis && <DocumentAnalysisPreview result={workspace.analysis} />}
     <Library documents={workspace.documents} busy={workspace.busy} onAnalyze={workspace.analyzeDocument} onIndex={workspace.indexDocument} onDelete={workspace.deleteDocument} />
     <QuestionPanel documents={workspace.documents} busy={workspace.busy} answer={workspace.answer} health={workspace.health} onAsk={workspace.askQuestion} />
-  </div>
-}
-
-const planned: Record<Exclude<SectionId, 'overview' | 'documents' | 'billing' | 'finance'>, { title: string; intro: string; items: string[] }> = {
-  jobs: { title: 'Job applications', intro: 'Keep useful career details close while filling out applications.', items: ['Chrome extension can read application forms after site access', 'Review suggested values before applying them', 'The extension never submits the form'] },
-  tasks: { title: 'Tasks & reminders', intro: 'Capture small personal follow-ups so they do not get lost.', items: ['Application and household follow-ups', 'Due dates and simple reminders', 'Links to related documents'] },
-}
-
-function ModulePage({ section }: { section: Exclude<SectionId, 'overview' | 'documents' | 'billing' | 'finance'> }) {
-  const page = planned[section]
-  return <div className="max-w-2xl py-10">
-    <span className="rounded-full bg-[#edf4ed] px-3 py-1 font-mono text-[9px] tracking-wider text-brand">{section === 'jobs' ? 'EXTENSION AVAILABLE' : 'PLANNED'}</span>
-    <h2 className="mb-2 mt-5 text-3xl font-medium tracking-tight">{page.title}</h2>
-    <p className="mb-7 text-sm leading-6 text-muted">{page.intro}</p>
-    <section className="rounded-xl border border-divider bg-white p-5">
-      <h3 className="mb-4 mt-0 text-sm font-semibold">What belongs here</h3>
-      {page.items.map((item) => <p className="border-t border-divider py-3 text-sm text-[#626a60]" key={item}>{item}</p>)}
-    </section>
   </div>
 }

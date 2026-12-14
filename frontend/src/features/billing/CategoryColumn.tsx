@@ -11,7 +11,7 @@ type Props = {
 }
 
 export function CategoryColumn({ id, name, items, categories, onMove, onRename, onRemove }: Props) {
-  return <section className="min-w-0 rounded-lg border border-divider bg-paper p-3"
+  return <section className="min-w-0 rounded-lg border border-border bg-muted p-3"
     onDragOver={(event) => { if (id !== null) event.preventDefault() }}
     onDrop={(event) => {
       const key = event.dataTransfer.getData('text/plain')
@@ -22,7 +22,7 @@ export function CategoryColumn({ id, name, items, categories, onMove, onRename, 
     }}>
     <div className="flex items-center gap-2">
       {onRename ? <input aria-label={`Category name: ${name}`} maxLength={80}
-        className="min-w-0 flex-1 rounded border border-divider bg-white px-2 py-1 text-sm"
+        className="min-w-0 flex-1 rounded border border-border bg-white px-2 py-1 text-sm"
         value={name} onChange={(event) => onRename(event.target.value)} /> : <h4 className="text-sm font-medium">{name}</h4>}
       {onRemove && <button type="button" className="text-xs text-red-700" aria-label={`Delete ${name}`} onClick={onRemove}>Delete</button>}
     </div>
@@ -33,7 +33,7 @@ export function CategoryColumn({ id, name, items, categories, onMove, onRename, 
         <span className="min-w-0 flex-1 break-words">{description}</span>
         <select value={id ?? ''} aria-label={`Move ${description}`}
           onChange={(event) => onMove(key, event.target.value)}
-          className="max-w-28 rounded border border-divider bg-white px-1 py-0.5">
+          className="max-w-28 rounded border border-border bg-white px-1 py-0.5">
           {id === null && <option value="" disabled>Move to…</option>}
           {Object.entries(categories).map(([target, label]) => <option key={target} value={target}>{label}</option>)}
         </select>

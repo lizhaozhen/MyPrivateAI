@@ -3,8 +3,6 @@ export const sectionPaths = {
   documents: '/documents',
   billing: '/credit-cards',
   finance: '/finance',
-  jobs: '/jobs',
-  tasks: '/tasks',
 } as const
 
 export const billsCategoriesPath = `${sectionPaths.billing}/categories`

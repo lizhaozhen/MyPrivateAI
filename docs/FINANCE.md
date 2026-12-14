@@ -42,4 +42,4 @@ Each month returns:
 
 A card transaction with the same date, description, amount and type in two different statements, for example from overlapping statements or the same PDF uploaded twice, is counted once and reported in `duplicate_transactions`. Repeats within one statement are kept. Undated card transactions are left out and counted in `undated_transactions`.
 
-The page shows the latest month, the monthly average and each month's categories, with the card and manual totals. The endpoints return plain JSON so later AI questions can call them as tools. [Monthly summary tests](../backend/tests/test_monthly_summary.py)
+The page shows the latest month, the monthly average and the fees as cards. A stacked bar chart shows card and manual spending per month; choosing a bar or a month button shows that month's categories as a ring chart with shares and amounts, plus the card and manual totals. Charts use [Recharts](https://recharts.org/) in [SpendingCharts.tsx](../frontend/src/features/finance/SpendingCharts.tsx). The endpoints return plain JSON so later AI questions can call them as tools. [Monthly summary tests](../backend/tests/test_monthly_summary.py)

@@ -42,4 +42,4 @@
 
 如果两份不同账单里有日期、描述、金额和类型都相同的信用卡交易（例如账单周期重叠，或同一 PDF 上传了两次），只计一次，并计入 `duplicate_transactions`。同一份账单内的重复交易保留。没有日期的信用卡交易不计入，数量记在 `undated_transactions`。
 
-页面显示最近一个月、月均花销、每个月的分类明细，以及信用卡和手动支出各自的合计。接口返回普通 JSON，之后的 AI 查询可以把它们当作工具调用。[月度汇总测试](../backend/tests/test_monthly_summary.py)
+页面用卡片显示最近一个月、月均花销和手续费利息。堆叠柱状图按月显示信用卡和手动支出；点击柱子或月份按钮，会用环形图显示该月各分类的占比和金额，以及信用卡和手动支出各自的合计。图表使用 [Recharts](https://recharts.org/)，代码在 [SpendingCharts.tsx](../frontend/src/features/finance/SpendingCharts.tsx)。接口返回普通 JSON，之后的 AI 查询可以把它们当作工具调用。[月度汇总测试](../backend/tests/test_monthly_summary.py)

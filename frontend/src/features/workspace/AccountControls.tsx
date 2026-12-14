@@ -27,13 +27,13 @@ export function AccountFeedback() {
   return <Suspense fallback={null}><LoginStatus /></Suspense>
 }
 
-const buttonStyle = 'inline-flex min-h-9 cursor-pointer items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand'
-const primaryButton = `${buttonStyle} bg-brand text-white hover:bg-[#38633f]`
+const buttonStyle = 'inline-flex min-h-9 cursor-pointer items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+const primaryButton = `${buttonStyle} bg-primary text-primary-foreground hover:bg-primary/90`
 
 export function AccountControls({ session }: { session: CustomerSession | null }) {
   if (session?.kind === 'registered') {
     return <form action="/api/auth/logout" method="post">
-      <button className={`${buttonStyle} border border-divider text-brand hover:bg-paper`}>Sign out</button>
+      <button className={`${buttonStyle} border border-border text-primary hover:bg-muted`}>Sign out</button>
     </form>
   }
   if (session?.oidc_enabled) {
@@ -53,8 +53,8 @@ function GuestSignIn({ available }: { available: boolean }) {
     <button type="button" className={primaryButton} aria-expanded={open} aria-controls={panelId}
       onClick={() => setOpen(!open)}>Sign in</button>
     <div id={panelId} hidden={!open}
-      className="absolute right-0 z-20 mt-2 w-80 max-w-[calc(100vw-2.5rem)] space-y-3 rounded-xl border border-divider bg-white p-4 shadow-lg">
-      <p role="status" className="text-sm text-muted">
+      className="absolute right-0 z-20 mt-2 w-80 max-w-[calc(100vw-2.5rem)] space-y-3 rounded-xl border border-border bg-popover p-4 shadow-lg">
+      <p role="status" className="text-sm text-muted-foreground">
         {available ? 'This instance is in guest mode. Configure OIDC to enable sign-in.'
           : 'The app server is unavailable. Try again shortly.'}
       </p>

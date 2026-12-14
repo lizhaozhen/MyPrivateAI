@@ -176,3 +176,11 @@ async function post<T>(url: string, options: RequestInit): Promise<T> {
   if (!response.ok) throw new Error(await apiErrorMessage(response))
   return response.json() as Promise<T>
 }
+
+const providerNames: Record<string, string> = { openai: 'OpenAI', ollama: 'Ollama', anthropic: 'Anthropic', azure: 'Azure OpenAI' }
+
+/** A readable name for the configured model provider, such as OpenAI for openai. */
+export function providerName(provider: string | undefined) {
+  if (!provider) return 'Not configured'
+  return providerNames[provider] ?? provider.charAt(0).toUpperCase() + provider.slice(1)
+}

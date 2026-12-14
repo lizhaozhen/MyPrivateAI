@@ -48,7 +48,7 @@ Services, providers and storage code raise domain errors from [`app/core/errors.
 
 See the [PDF and Credit Cards implementation](DOCUMENT_ANALYSIS.md), [RAG walkthrough](RAG_BASICS.md) and [developer guide](DEVELOPMENT.md).
 
-The App Router serves Overview at `/` and the workspace pages at `/documents`, `/credit-cards`, `/finance`, `/jobs` and `/tasks`. The previous `/bills` URLs redirect to `/credit-cards`. The frontend rewrites `/api/*` requests to FastAPI.
+The App Router serves Overview at `/` and the workspace pages at `/documents`, `/credit-cards` and `/finance`. The previous `/bills` URLs redirect to `/credit-cards`. The frontend rewrites `/api/*` requests to FastAPI.
 
 The Credit Cards route reads statements and category settings from FastAPI at request time, with a timeout and caching disabled. A successful empty response shows “No saved statements”; a failed request shows an error and a retry link.
 

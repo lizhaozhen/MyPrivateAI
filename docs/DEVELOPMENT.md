@@ -24,7 +24,7 @@ npm run dev
 
 ## Code layout
 
-The frontend keeps Next.js routes in `frontend/src/app`, shared helpers in `frontend/src/lib` and screens with their data helpers in `frontend/src/features/<area>` (`workspace`, `documents`, `billing`). Import across folders with the `@/` alias, for example `@/lib/routes`, and use `./` within a folder. The backend groups code by area under `backend/app`: `billing`, `customers`, `documents`, `ingestion`, `jobs` (form autofill), `rag`, `retrieval` and `providers`, with HTTP routes in `api` and shared infrastructure in `core`.
+The frontend keeps Next.js routes in `frontend/src/app`, shared helpers in `frontend/src/lib` and screens with their data helpers in `frontend/src/features/<area>` (`workspace`, `documents`, `billing`, `finance`). Shared UI building blocks from [shadcn/ui](https://ui.shadcn.com/) live in `frontend/src/components/ui`; add more with `npx shadcn@latest add <name>` and keep each file within the size limits. Colours are CSS variables in `frontend/src/style.css` (`primary`, `muted-foreground`, `border`, `chart-1` to `chart-5` and so on), so use classes such as `text-muted-foreground` and `bg-primary` instead of fixed hex values. Icons come from `lucide-react`. Import across folders with the `@/` alias, for example `@/lib/routes`, and use `./` within a folder. The backend groups code by area under `backend/app`: `billing`, `customers`, `documents`, `ingestion`, `jobs` (form autofill), `rag`, `retrieval` and `providers`, with HTTP routes in `api` and shared infrastructure in `core`.
 
 ## Checks and delivery
 
