@@ -51,10 +51,4 @@ Credit Cards 用固定响应式布局显示账单摘要、消费分类小计和�
 
 ## 月度花销
 
-**Finance** 页面读取 `GET /api/bills/monthly-summary`（[实现](../backend/app/billing/monthly_summary.py)）。后端读取已保存账单并应用当前分类规则，按交易日期所在月份汇总，而不是按账单周期，所以跨两个月的账单会分别计入两个月。每个月份和币种返回：
-
-- `spending_cents`：消费减去退款，并按分类 ID 给出小计；
-- `fees_cents`：手续费和利息；
-- `payments_cents`：信用卡还款，以正数表示。还款不算花销。
-
-如果两份不同账单里有日期、描述、金额和类型都相同的交易（例如账单周期重叠，或同一 PDF 上传了两次），只计一次，并计入 `duplicate_transactions`。同一份账单内的重复交易保留。没有日期的交易不计入，数量记在 `undated_transactions`。页面显示最近一个月、月均花销和每个月的分类明细。接口返回普通 JSON，之后的 AI 查询可以把它当作工具调用。[测试](../backend/tests/test_monthly_summary.py)
+多期账单和手动支出的月度汇总见 [Finance](FINANCE.zh-CN.md)。

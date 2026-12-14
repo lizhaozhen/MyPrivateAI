@@ -1,9 +1,12 @@
 import type { CategoryNames } from '@/features/billing/transactionCategories'
+import type { ManualExpense } from './expenseApi'
 
 export type MonthSummary = {
   month: string
   currency: string | null
   spending_cents: number
+  card_spending_cents: number
+  manual_spending_cents: number
   fees_cents: number
   payments_cents: number
   categories: Record<string, number>
@@ -16,7 +19,7 @@ export type MonthlySummary = {
   duplicate_transactions: number
 }
 
-export type FinanceData = { summary: MonthlySummary; categories: CategoryNames }
+export type FinanceData = { summary: MonthlySummary; categories: CategoryNames; expenses: ManualExpense[] }
 
 export function monthLabel(month: string) {
   const [year, number] = month.split('-').map(Number)

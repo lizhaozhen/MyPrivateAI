@@ -1,13 +1,13 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app.billing.monthly_summary import summarize_months
 from app.billing.schemas import AnalysisDraft, SavedStatement, TransactionDraft
 from app.billing.store import save_statement
 from app.core import database as db_module
 from app.core.errors import InvalidInputError
 from app.documents import service
 from app.documents.schemas import DocumentResponse
+from app.finance.monthly_summary import summarize_months
 from app.main import app
 
 
@@ -77,9 +77,9 @@ def test_monthly_summary_endpoint_uses_saved_statements(tmp_path, monkeypatch, n
         )
     save_statement(customer_id, document, _statement("doc-1", [_row("2026-11-03", "Grocer", 4520)]).analysis)
     with TestClient(app, cookies=cookies) as client:
-        body = client.get("/api/bills/monthly-summary").json()
+        body = client.get("/api/finance/monthly-summary").json()
         assert body["months"][0]["month"] == "2026-11"
         assert body["months"][0]["categories"] == {"groceries": 4520}
-        assert client.get("/api/bills/monthly-summary?start=bad").status_code == 422
+        assert client.get("/api/finance/monthly-summary?start=bad").status_code == 422
     with TestClient(app) as anonymous:
-        assert anonymous.get("/api/bills/monthly-summary").json()["months"] == []
+        assert anonymous.get("/api/finance/monthly-summary").json()["months"] == []

@@ -8,7 +8,7 @@ vi.mock('next/link', () => ({ default: ({ href, children }: { href: string; chil
 
 function month(overrides: Partial<MonthSummary>): MonthSummary {
   return {
-    month: '2026-11', currency: 'AUD', spending_cents: 5770, fees_cents: 0, payments_cents: 20000,
+    month: '2026-11', currency: 'AUD', spending_cents: 5770, card_spending_cents: 5770, manual_spending_cents: 0, fees_cents: 0, payments_cents: 20000,
     categories: { groceries: 4520, transport: 1250 }, transaction_count: 3, ...overrides,
   }
 }
@@ -19,6 +19,7 @@ const data: FinanceData = {
     undated_transactions: 1, duplicate_transactions: 0,
   },
   categories: { groceries: 'Groceries', transport: 'Transport & Vehicles', eating_out: 'Eating Out', others: 'Others' },
+  expenses: [],
 }
 
 test('shows the latest month first with its categories and the average', () => {

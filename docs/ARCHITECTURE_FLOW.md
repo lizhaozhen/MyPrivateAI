@@ -30,7 +30,8 @@ flowchart LR
 | --- | --- | --- |
 | PDF analysis | `POST /api/documents/analyze`, `POST /api/documents/{id}/analyze` | Saves or reuses the PDF, detects document type and extracts transaction drafts from supported documents. Credit card statement drafts are saved automatically. |
 | Credit Cards | `GET /api/bills/statements` | Reads saved drafts and applies the current category catalogue and description rules. |
-| Monthly spending | `GET /api/bills/monthly-summary?start=YYYY-MM&end=YYYY-MM` | Groups the categorised transactions from `GET /api/bills/statements` by calendar month and currency. Both bounds are optional and inclusive. |
+| Monthly spending | `GET /api/finance/monthly-summary?start=YYYY-MM&end=YYYY-MM` | Groups categorised card transactions and manual expense payments by calendar month and currency. [Finance](FINANCE.md) |
+| Manual expenses | `GET`, `POST /api/finance/expenses`, `PUT`, `DELETE /api/finance/expenses/{id}` | Saves one-off and repeating expenses that are not on a credit card in the configured database. |
 | Category editing | `GET /api/bills/categories`, `PUT /api/bills/categories`, `PATCH /api/bills/statements/{id}/transactions/{index}/category` | Saves category definitions and bulk rules in the configured database, and individual overrides in the transaction rows. Edits retain original amounts and descriptions. |
 | Document search and Q&A | `POST /api/documents/{id}/index`, `POST /api/search`, `POST /api/rag/query` | Indexes text chunks in Chroma locally or pgvector on PostgreSQL. Q&A retrieves matching passages and includes page references in the response. |
 

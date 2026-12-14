@@ -13,7 +13,7 @@ export function MonthlySpending({ initial }: { initial: FinanceData | null }) {
   const active = months[selected] ?? months[0]
   return <section className="py-7 sm:py-9" aria-labelledby="monthly-spending-title">
     <h2 id="monthly-spending-title" className="text-2xl font-semibold tracking-tight sm:text-3xl">Monthly spending</h2>
-    <p className="mb-5 mt-2 text-sm text-muted">Built from saved credit card statements, using your categories and rules.</p>
+    <p className="mb-5 mt-2 text-sm text-muted">Credit card statements plus the manual expenses below, using your categories and rules.</p>
     {active && initial ? <>
       <SpendingStats months={months} />
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
@@ -73,7 +73,8 @@ function MonthDetail({ month, categories }: { month: MonthSummary; categories: C
       </div>)}
     </dl> : <p className="text-sm text-muted">No purchases this month.</p>}
     <p className="mt-4 border-t border-divider pt-3 text-xs text-muted">
-      {month.transaction_count} transactions · Fees and interest {money(month.fees_cents, month.currency)} · Card repayments {money(month.payments_cents, month.currency)}
+      Credit card {money(month.card_spending_cents, month.currency)} · Manual {money(month.manual_spending_cents, month.currency)} · {month.transaction_count} {month.transaction_count === 1 ? 'payment' : 'payments'}
+      <br />Card fees and interest {money(month.fees_cents, month.currency)} · Card repayments {money(month.payments_cents, month.currency)}
     </p>
   </section>
 }
@@ -92,7 +93,7 @@ function EmptyState({ failed }: { failed: boolean }) {
     {failed
       ? <a href={sectionPaths.finance} className="mt-3 inline-block text-sm font-medium text-brand">Retry</a>
       : <>
-        <p className="mt-2 text-sm text-muted">Analyse a credit card statement in Documents to see monthly totals here.</p>
+        <p className="mt-2 text-sm text-muted">Analyse a credit card statement in Documents, or add a manual expense below, to see monthly totals here.</p>
         <Link href="/documents" className="mt-3 inline-block text-sm font-medium text-brand">Open Documents</Link>
       </>}
   </div>

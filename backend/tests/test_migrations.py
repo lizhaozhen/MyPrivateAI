@@ -15,6 +15,10 @@ def sqlite_path(tmp_path, monkeypatch):
     return path
 
 
+ALL = [version for version, _name, _upgrade in MIGRATIONS]
+NEXT = len(MIGRATIONS) + 1
+
+
 def migrate(migrations=None):
     with db_module._transaction(write=True, schema_change=True) as connection:
         return apply_migrations(connection, migrations)
@@ -25,13 +29,14 @@ def tables(path):
         return {row[0] for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
 
 
-def test_fresh_database_runs_baseline_once(sqlite_path):
-    assert migrate() == [1]
+def test_fresh_database_runs_every_migration_once(sqlite_path):
+    assert migrate() == ALL
     assert migrate() == []
     assert {"customers", "documents", "document_chunks", "credit_card_statements",
-            "billing_categories", "schema_migrations"} <= tables(sqlite_path)
+            "billing_categories", "manual_expenses", "schema_migrations"} <= tables(sqlite_path)
     with sqlite3.connect(sqlite_path) as connection:
-        assert connection.execute("SELECT version, name FROM schema_migrations").fetchall() == [(1, "baseline")]
+        applied = connection.execute("SELECT version, name FROM schema_migrations ORDER BY version").fetchall()
+    assert applied == [(version, name) for version, name, _upgrade in MIGRATIONS]
 
 
 def test_database_from_before_versioning_is_upgraded(sqlite_path):
@@ -39,7 +44,7 @@ def test_database_from_before_versioning_is_upgraded(sqlite_path):
         connection.execute("CREATE TABLE documents (id TEXT PRIMARY KEY, filename TEXT NOT NULL, "
                            "size_bytes INTEGER NOT NULL, status TEXT NOT NULL, created_at TEXT NOT NULL)")
         connection.execute("INSERT INTO documents VALUES ('old', 'old.pdf', 10, 'parsed', '2026-01-01')")
-    assert migrate() == [1]
+    assert migrate() == ALL
     with sqlite3.connect(sqlite_path) as connection:
         row = connection.execute("SELECT customer_id, document_type FROM documents WHERE id = 'old'").fetchone()
     assert row == (LEGACY_CUSTOMER, None)
@@ -57,14 +62,14 @@ def test_new_migrations_run_in_order_once(sqlite_path):
     calls = []
 
     def add_notes(connection):
-        calls.append(2)
+        calls.append(NEXT)
         connection.execute("CREATE TABLE notes (id TEXT PRIMARY KEY)")
 
     migrate()
-    migrations = [*MIGRATIONS, (2, "notes", add_notes)]
-    assert migrate(migrations) == [2]
+    migrations = [*MIGRATIONS, (NEXT, "notes", add_notes)]
+    assert migrate(migrations) == [NEXT]
     assert migrate(migrations) == []
-    assert calls == [2]
+    assert calls == [NEXT]
     assert "notes" in tables(sqlite_path)
 
 
@@ -75,10 +80,10 @@ def test_failed_migration_rolls_back(sqlite_path):
 
     migrate()
     with pytest.raises(DatabaseError):
-        migrate([*MIGRATIONS, (2, "broken", broken)])
+        migrate([*MIGRATIONS, (NEXT, "broken", broken)])
     assert "half_done" not in tables(sqlite_path)
     with db_module._transaction() as connection:
-        assert current_version(connection) == 1
+        assert current_version(connection) == ALL[-1]
 
 
 def test_migration_versions_are_consecutive():

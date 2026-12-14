@@ -12,6 +12,7 @@ from app.api.errors import register_error_handlers
 from app.api.routes.bills import router as bills_router
 from app.api.routes.customers import router as customers_router
 from app.api.routes.documents import router as documents_router
+from app.api.routes.finance import router as finance_router
 from app.api.routes.health import router as health_router
 from app.api.routes.oidc import router as oidc_router
 from app.api.routes.retrieval import router as retrieval_router
@@ -40,6 +41,7 @@ app.include_router(oidc_router, prefix="/api")
 app.include_router(health_router, prefix="/api")
 app.include_router(documents_router, prefix="/api")
 app.include_router(bills_router, prefix="/api")
+app.include_router(finance_router, prefix="/api")
 app.include_router(retrieval_router, prefix="/api")
 
 app.middleware("http")(limit_api_requests)

@@ -51,10 +51,4 @@ Drag a description into another category or use its dropdown, then choose **Appl
 
 ## Monthly spending
 
-The **Finance** page loads `GET /api/bills/monthly-summary` ([implementation](../backend/app/billing/monthly_summary.py)). The backend reads the saved statements with current category rules applied and groups transactions by the month of the transaction date, not the statement period, so a statement that spans two months contributes to both. For each month and currency it returns:
-
-- `spending_cents`: purchases minus refunds, plus the same total by category ID;
-- `fees_cents`: fees and interest;
-- `payments_cents`: card repayments as a positive amount. Repayments are not spending.
-
-A transaction with the same date, description, amount and type in two different statements, for example from overlapping statements or the same PDF uploaded twice, is counted once and reported in `duplicate_transactions`. Repeats within one statement are kept. Undated transactions are left out and counted in `undated_transactions`. The page shows the latest month, the monthly average and each month's categories. The endpoint is plain JSON so later AI questions can call it as a tool. [Tests](../backend/tests/test_monthly_summary.py)
+Monthly totals across statements and manual expenses are described in [Finance](FINANCE.md).
