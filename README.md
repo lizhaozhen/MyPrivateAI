@@ -9,7 +9,7 @@ MyPrivateAI is a local-first app for making bank PDF statements usable. Upload a
 - **Documents** detects document types and shows extracted bill details, page references and balance differences.
 - **Credit Cards** saves recognised credit card statements as drafts. Browse transactions by date or category, change one transaction, or move a bank description to a category and apply the rule across statements.
 - **Finance** totals spending by calendar month and category, combining saved credit card statements with manual expenses such as cash or direct debits. Manual expenses can be one-off or repeat weekly, fortnightly, monthly, quarterly, twice a year or yearly.
-- **Document Q&A** answers questions about indexed PDFs and cites supporting pages.
+- **Assistant** is a chat that records manual expenses, answers questions about monthly spending and cites indexed PDFs. Any change it proposes is saved only after you confirm it.
 
 ## Run the app
 
@@ -33,6 +33,7 @@ By default, original PDFs and saved records live in the local Docker volume. Wit
 | [PDF and Credit Cards implementation](docs/DOCUMENT_ANALYSIS.md) | Extraction, validation, editing and category rules |
 | [Developer guide](docs/DEVELOPMENT.md) | Native setup, Docker Watch, tests, CI and troubleshooting |
 | [Finance](docs/FINANCE.md) | Monthly spending, manual expenses and repeat schedules |
+| [Assistant](docs/ASSISTANT.md) | Chat, tools, confirming changes and adding tools |
 | [Development priorities](docs/DEVELOPMENT_PLAN.md) | Credit Cards polish, evaluation and demo delivery |
 
 [Deploy the frontend to Azure](docs/AZURE_FRONTEND.md) · [Deploy the backend to Azure](docs/AZURE_BACKEND.md)

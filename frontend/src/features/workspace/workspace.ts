@@ -32,8 +32,6 @@ export type Citation = {
   distance: number
 }
 
-export type Answer = { answer: string; citations: Citation[] }
-
 async function requestIndex(documentId: string) {
   const response = await fetch(`/api/documents/${documentId}/index`, { method: 'POST' })
   if (!response.ok) throw new Error(await apiErrorMessage(response))
@@ -59,13 +57,12 @@ export function useWorkspace(initial: WorkspaceSnapshot, refresh: () => void, ho
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState(initial.documents === null ? 'Could not load the local document list. Refresh to try again.' : '')
   const [messageIsError, setMessageIsError] = useState(initial.documents === null)
-  const [answer, setAnswer] = useState<Answer | null>(null)
   const [analysis, setAnalysis] = useState<DocumentAnalysis | null>(null)
   const actions = createActions({
-    setDocuments, setBusy, setMessage, setMessageIsError, setAnswer, setAnalysis, refresh,
+    setDocuments, setBusy, setMessage, setMessageIsError, setAnalysis, refresh,
   })
 
-  return { health, hosted, error, documents, busy, message, messageIsError, answer, analysis, ...actions }
+  return { health, hosted, error, documents, busy, message, messageIsError, analysis, ...actions }
 }
 
 type ActionsState = {
@@ -74,12 +71,11 @@ type ActionsState = {
   setBusy: (busy: boolean) => void
   setMessage: (message: string) => void
   setMessageIsError: (error: boolean) => void
-  setAnswer: (answer: Answer | null) => void
   setAnalysis: Dispatch<SetStateAction<DocumentAnalysis | null>>
 }
 
 function createActions(state: ActionsState) {
-  const { setDocuments, setAnswer, setAnalysis, setMessage } = state
+  const { setDocuments, setAnalysis, setMessage } = state
 
   return {
     uploadDocument(event: ChangeEvent<HTMLInputElement>) {
@@ -103,13 +99,6 @@ function createActions(state: ActionsState) {
           setDocuments(await getJSON<Document[]>('/api/documents'))
         }
       })
-    },
-    askQuestion(question: string) {
-      setAnswer(null)
-      return runAction(state, '', async () => setAnswer(await post<Answer>('/api/rag/query', {
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question }),
-      })))
     },
     deleteDocument(id: string) {
       return runAction(state, '', async () => {

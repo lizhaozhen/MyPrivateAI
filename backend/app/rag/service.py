@@ -7,9 +7,10 @@ from app.providers.openai_api import generate_answer
 from app.retrieval.vector_store import search_chunks
 
 
-def _format_references(chunks: List[Dict[str, Any]]) -> str:
+def format_references(chunks: List[Dict[str, Any]], start: int = 1) -> str:
+    """Number passages as [start], [start + 1] ... so answers can cite them."""
     references = []
-    for index, chunk in enumerate(chunks, start=1):
+    for index, chunk in enumerate(chunks, start=start):
         meta = chunk["metadata"]
         references.append(
             f"[{index}] {meta['filename']} (page {meta['page_number']}):\n{chunk['text']}"
@@ -18,7 +19,7 @@ def _format_references(chunks: List[Dict[str, Any]]) -> str:
 
 
 def _make_prompt(question: str, chunks: List[Dict[str, Any]]) -> str:
-    references = _format_references(chunks)
+    references = format_references(chunks)
     return (
         "Answer the user's question using only the references below. "
         "Use the same language as the question. If the references do not support "
@@ -27,7 +28,7 @@ def _make_prompt(question: str, chunks: List[Dict[str, Any]]) -> str:
     )
 
 
-def _make_citations(chunks: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+def make_citations(chunks: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     return [
         {
             "document_id": item["metadata"]["document_id"],
@@ -47,4 +48,4 @@ def answer_question(customer_id: str, question: str, limit: int) -> Dict[str, An
     if not chunks:
         return {"answer": "No indexed document passages are available yet.", "citations": []}
     answer = generate_answer(_make_prompt(question, chunks))
-    return {"answer": answer, "citations": _make_citations(chunks)}
+    return {"answer": answer, "citations": make_citations(chunks)}

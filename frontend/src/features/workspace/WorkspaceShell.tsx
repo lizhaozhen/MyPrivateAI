@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { CreditCard, FileText, LayoutDashboard, Sparkles, Wallet, type LucideIcon } from 'lucide-react'
+import { Bot, CreditCard, FileText, LayoutDashboard, Sparkles, Wallet, type LucideIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import { sectionPaths, type SectionId } from '@/lib/routes'
@@ -12,7 +12,10 @@ type Props = { active: SectionId; health: Health | null; session: CustomerSessio
 type NavItem = { id: SectionId; label: string; icon: LucideIcon }
 
 const groups: { title: string; items: NavItem[] }[] = [
-  { title: 'Workspace', items: [{ id: 'overview', label: 'Overview', icon: LayoutDashboard }, { id: 'documents', label: 'Documents', icon: FileText }] },
+  { title: 'Workspace', items: [
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard }, { id: 'assistant', label: 'Assistant', icon: Bot },
+    { id: 'documents', label: 'Documents', icon: FileText },
+  ] },
   { title: 'Money', items: [{ id: 'billing', label: 'Credit Cards', icon: CreditCard }, { id: 'finance', label: 'Finance', icon: Wallet }] },
 ]
 

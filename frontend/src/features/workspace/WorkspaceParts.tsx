@@ -1,12 +1,11 @@
-import { useState, type ChangeEvent } from 'react'
-import { FileText, FileUp, Loader2, Send, Sparkles, Trash2, Upload } from 'lucide-react'
+import type { ChangeEvent } from 'react'
+import { FileText, FileUp, Loader2, Sparkles, Trash2, Upload } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { documentTypeLabels } from '@/features/documents/documentAnalysis'
-import type { Answer, Document, Health } from './workspace'
+import type { Document, Health } from './workspace'
 
 type SetupProps = {
   health: Health | null
@@ -81,45 +80,4 @@ function DocumentStatus({ status }: { status: Document['status'] }) {
 function IndexButton({ document, busy, onIndex }: { document: Document; busy: boolean; onIndex: (id: string) => void }) {
   const label = document.status === 'indexed' ? 'Reindex' : document.status === 'parsed' ? 'Index' : 'Retry index'
   return <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => onIndex(document.id)}>{label}</Button>
-}
-
-type QuestionProps = {
-  documents: Document[]
-  busy: boolean
-  answer: Answer | null
-  health: Health | null
-  onAsk: (question: string) => void
-}
-
-export function QuestionPanel({ documents, busy, answer, health, onAsk }: QuestionProps) {
-  const [question, setQuestion] = useState('')
-  if (!documents.length) return null
-  return (
-    <Card className="mt-5 px-5" role="region" aria-labelledby="ask-title">
-      <div>
-        <h2 id="ask-title" className="font-semibold">Ask your documents</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{health?.model_scope === 'local' ? 'Your local model receives your question and matching document passages.' : 'A hosted model receives your question and matching document passages.'}</p>
-      </div>
-      <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); onAsk(question) }}>
-        <Input className="flex-1" value={question} onChange={(event) => setQuestion(event.target.value)}
-          placeholder="What does this document say?" aria-label="Question" />
-        <Button disabled={busy || !question.trim()}>{busy ? <><Loader2 className="animate-spin" />Thinking…</> : <><Send />Ask</>}</Button>
-      </form>
-      {answer && <AnswerCard answer={answer} />}
-    </Card>
-  )
-}
-
-function AnswerCard({ answer }: { answer: Answer }) {
-  return (
-    <article className="border-t pt-4">
-      <h3 className="mb-2 text-sm font-semibold">Answer</h3><p className="whitespace-pre-wrap text-sm leading-relaxed">{answer.answer}</p>
-      {answer.citations.map((citation, index) => (
-        <details className="my-2.5 rounded-lg bg-muted px-3 py-2.5" key={`${citation.document_id}-${citation.page_number}-${index}`}>
-          <summary className="cursor-pointer text-xs font-medium text-primary">[{index + 1}] {citation.filename} · page {citation.page_number}</summary>
-          <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{citation.excerpt}</p>
-        </details>
-      ))}
-    </article>
-  )
 }

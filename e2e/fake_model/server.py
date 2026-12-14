@@ -1,6 +1,7 @@
 """A fake OpenAI Responses API that returns the fictional statement, so e2e tests never call a real model.
 
-It answers POST /v1/responses by recognising the backend's two document-analysis prompts.
+It answers POST /v1/responses by recognising the backend's two document-analysis prompts, and plays
+the assistant: asked about a haircut, it calls add_manual_expense, then replies once the tool has run.
 """
 
 import json
@@ -21,6 +22,19 @@ def answer(prompt: str) -> dict:
     return {"error": "The fake model does not recognise this prompt."}
 
 
+def assistant_turn(items: list) -> dict:
+    """One scripted assistant step: call the expense tool for a haircut, then reply in text."""
+    last = items[-1]
+    if last.get("type") == "function_call_output":
+        return {"status": "completed", "output": [{"type": "message", "content": [
+            {"type": "output_text", "text": "Your haircut is ready to confirm."}]}]}
+    if "haircut" in str(last.get("content", "")).lower():
+        arguments = {"name": "Haircut", "amount": 35, "category": "others", "date": "2026-12-13"}
+        return {"status": "completed", "output": [{"type": "function_call", "call_id": "call-1",
+                                                   "name": "add_manual_expense", "arguments": json.dumps(arguments)}]}
+    return {"status": "completed", "output_text": "The fake model only knows about haircuts."}
+
+
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         self._send(200, {"status": "ok"})
@@ -30,6 +44,9 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, {"error": {"code": "not_found"}})
             return
         payload = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+        if isinstance(payload.get("input"), list):
+            self._send(200, assistant_turn(payload["input"]))
+            return
         output = json.dumps(answer(payload.get("input", "")))
         self._send(200, {"status": "completed", "output_text": output})
 

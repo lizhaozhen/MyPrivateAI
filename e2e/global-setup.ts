@@ -2,7 +2,7 @@ import { execSync } from 'node:child_process'
 
 const baseURL = 'http://127.0.0.1:5174'
 // The Next dev server compiles a page on its first request, which can outlast an expect timeout.
-const pagesUsedByTests = ['/documents', '/credit-cards']
+const pagesUsedByTests = ['/documents', '/credit-cards', '/assistant', '/finance']
 
 // Rebuild and recreate the isolated stack so every run starts from empty data and the current code.
 export default async function globalSetup() {

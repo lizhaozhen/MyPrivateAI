@@ -1,5 +1,6 @@
 export const sectionPaths = {
   overview: '/',
+  assistant: '/assistant',
   documents: '/documents',
   billing: '/credit-cards',
   finance: '/finance',

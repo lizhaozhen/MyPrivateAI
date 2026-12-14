@@ -1,13 +1,13 @@
-import { ArrowUpRight, Bot, CreditCard, FileText, LayoutGrid, Wallet, type LucideIcon } from 'lucide-react'
+import { ArrowUpRight, Bot, CreditCard, FileText, LayoutGrid, MessageSquare, Wallet, type LucideIcon } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card'
 import { HostedNotice } from './AccountControls'
 import { DocumentAnalysisPreview } from '@/features/documents/DocumentAnalysisPreview'
-import { Library, QuestionPanel, SetupCard } from './WorkspaceParts'
+import { Library, SetupCard } from './WorkspaceParts'
 import type { SectionId } from '@/lib/routes'
 import { providerName, type useWorkspace } from './workspace'
 
 type Workspace = ReturnType<typeof useWorkspace>
-type Props = { section: Exclude<SectionId, 'billing' | 'finance'>; workspace: Workspace; onNavigate: (id: SectionId) => void }
+type Props = { section: Exclude<SectionId, 'assistant' | 'billing' | 'finance'>; workspace: Workspace; onNavigate: (id: SectionId) => void }
 
 export function WorkspaceContent({ section, workspace, onNavigate }: Props) {
   if (section === 'overview') return <Overview workspace={workspace} onNavigate={onNavigate} />
@@ -23,10 +23,11 @@ function Overview({ workspace, onNavigate }: Pick<Props, 'workspace' | 'onNaviga
     <div className="mb-8 grid gap-4 sm:grid-cols-3">
       <Stat label="Documents" value={String(workspace.documents.length)} note={`${indexed} indexed`} icon={FileText} />
       <Stat label="AI provider" value={provider} note="Configured for this workspace" icon={Bot} />
-      <Stat label="Modules" value="3" note="All available" icon={LayoutGrid} />
+      <Stat label="Modules" value="4" note="All available" icon={LayoutGrid} />
     </div>
     <h3 className="mb-3 text-sm font-semibold">Your sections</h3>
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid gap-4 sm:grid-cols-2">
+      <ModuleCard title="Assistant" icon={MessageSquare} description="Chat to record spending and ask about your money and documents." onClick={() => onNavigate('assistant')} />
       <ModuleCard title="Documents" icon={FileText} description="Store PDFs, build a local library, and ask questions with citations." onClick={() => onNavigate('documents')} />
       <ModuleCard title="Credit Cards" icon={CreditCard} description="Review saved credit card statements, balances, and transactions." onClick={() => onNavigate('billing')} />
       <ModuleCard title="Finance" icon={Wallet} description="See monthly spending by category, from statements and manual expenses." onClick={() => onNavigate('finance')} />
@@ -60,12 +61,11 @@ function ModuleCard({ title, icon: Icon, description, onClick }: {
 
 function Documents({ workspace }: { workspace: Workspace }) {
   return <div className="py-8">
-    <p className="mb-6 max-w-2xl text-sm leading-6 text-muted-foreground">Upload a PDF to identify its type and preview extracted bill details. Index a saved PDF to ask questions about it.</p>
+    <p className="mb-6 max-w-2xl text-sm leading-6 text-muted-foreground">Upload a PDF to identify its type and preview extracted bill details. Index a saved PDF so the Assistant can answer questions about it.</p>
     {workspace.hosted && <HostedNotice />}
     <SetupCard health={workspace.health} error={workspace.error} busy={workspace.busy} onUpload={workspace.uploadDocument} />
     {workspace.message && <p className={`mt-3 text-xs ${workspace.messageIsError ? 'text-destructive' : 'text-muted-foreground'}`} role="status">{workspace.message}</p>}
     {workspace.analysis && <DocumentAnalysisPreview result={workspace.analysis} />}
     <Library documents={workspace.documents} busy={workspace.busy} onAnalyze={workspace.analyzeDocument} onIndex={workspace.indexDocument} onDelete={workspace.deleteDocument} />
-    <QuestionPanel documents={workspace.documents} busy={workspace.busy} answer={workspace.answer} health={workspace.health} onAsk={workspace.askQuestion} />
   </div>
 }
