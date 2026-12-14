@@ -1,5 +1,6 @@
 'use client'
 
+import { NativeSelect } from '@/components/ui/native-select'
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -14,7 +15,6 @@ type Props = {
 }
 
 const field = 'mt-1.5 font-normal text-foreground'
-const select = 'mt-1.5 h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm font-normal text-foreground shadow-xs focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none'
 
 export function ExpenseForm({ expense, categories, onSave, onCancel }: Props) {
   const [frequency, setFrequency] = useState<Frequency>(expense?.frequency ?? 'once')
@@ -64,14 +64,14 @@ function ExpenseFields({ expense, categories, frequency, onFrequency }: {
         defaultValue={expense ? (expense.amount_cents / 100).toFixed(2) : ''} />
     </label>
     <label className="text-sm font-medium">Category
-      <select name="category" defaultValue={expense?.category ?? 'others'} className={select}>
+      <NativeSelect name="category" defaultValue={expense?.category ?? 'others'} className="mt-1.5 w-full font-normal">
         {Object.entries(categories).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-      </select>
+      </NativeSelect>
     </label>
     <label className="text-sm font-medium">How often
-      <select name="frequency" value={frequency} onChange={(event) => onFrequency(event.target.value as Frequency)} className={select}>
+      <NativeSelect name="frequency" value={frequency} onChange={(event) => onFrequency(event.target.value as Frequency)} className="mt-1.5 w-full font-normal">
         {Object.entries(frequencyLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-      </select>
+      </NativeSelect>
     </label>
     <label className="text-sm font-medium">{repeats ? 'First payment date' : 'Date'}
       <Input name="start_date" type="date" required min="2000-01-01" defaultValue={expense?.start_date} className={field} />

@@ -59,7 +59,7 @@ test('shows the statement summary and its transactions', () => {
 test('warns when the transactions do not add up to the balance', () => {
   render(<DocumentAnalysisPreview result={statement({ balance_difference_cents: -50 })} />)
   const warning = screen.getByText('Balance difference: AUD -0.50')
-  expect(warning.className).toContain('text-red-700')
+  expect(warning.className).toContain('text-destructive')
 })
 
 test('flags rows whose excerpt was not found in the PDF', () => {

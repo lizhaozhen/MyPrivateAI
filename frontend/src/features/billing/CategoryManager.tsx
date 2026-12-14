@@ -1,3 +1,6 @@
+import { Plus } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { useState } from 'react'
 import type { SavedStatement } from '@/features/documents/documentAnalysis'
 import type { CategoryNames, CategorySettings } from './transactionCategories'
@@ -27,12 +30,12 @@ function collectDescriptions(statements: SavedStatement[]) {
 
 export function CategoryManager({ settings, statements, onApply }: Props) {
   const manager = useCategoryDraft(settings, statements, onApply)
-  return <section className="my-5 space-y-3 rounded-xl border border-border bg-white p-4">
+  return <Card className="my-5 gap-4 px-5">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div>
-        <p className="text-xs text-muted-foreground">Move descriptions, then apply to all matching current and future transactions.</p>
+        <p className="text-sm text-muted-foreground">Move descriptions, then apply to all matching current and future transactions.</p>
       </div>
-      <button type="button" onClick={manager.add} disabled={manager.busy} className="rounded border border-border px-2 py-1 text-sm">Add category</button>
+      <Button type="button" variant="outline" onClick={manager.add} disabled={manager.busy}><Plus />Add category</Button>
     </div>
     <fieldset disabled={manager.busy} className="grid min-w-0 gap-3 sm:grid-cols-2">
       {Object.entries(manager.categories).map(([id, name]) => <CategoryColumn
@@ -44,11 +47,11 @@ export function CategoryManager({ settings, statements, onApply }: Props) {
         id={null} name="Mixed categories" items={manager.inCategory(null)} categories={manager.categories} onMove={manager.move}
       />}
     </fieldset>
-    <button type="button" onClick={manager.apply} disabled={manager.busy} className="rounded bg-primary px-3 py-2 text-sm font-medium text-white disabled:opacity-50">
+    <Button type="button" className="w-fit" onClick={manager.apply} disabled={manager.busy}>
       {manager.busy ? 'Applying…' : 'Apply changes'}
-    </button>
-    {manager.error && <p role="alert" className="text-sm text-red-700">{manager.error}</p>}
-  </section>
+    </Button>
+    {manager.error && <p role="alert" className="text-sm text-destructive">{manager.error}</p>}
+  </Card>
 }
 
 function useCategoryDraft(settings: CategorySettings, statements: SavedStatement[], onApply: Props['onApply']) {

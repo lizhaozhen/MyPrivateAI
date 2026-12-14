@@ -1,3 +1,6 @@
+import { NativeSelect } from '@/components/ui/native-select'
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { cn } from '@/lib/utils'
 import { useState, type ReactNode } from 'react'
 import { money } from '@/features/documents/DocumentAnalysisPreview'
 import type { AnalysisDraft } from '@/features/documents/documentAnalysis'
@@ -29,12 +32,12 @@ function groupByCategory(rows: Rows, categories: CategoryNames): Group[] {
 }
 
 function TransactionViewLinks({ view, statementId }: { view: TransactionView; statementId: string }) {
-  return <nav aria-label="Transaction view" className="flex gap-2">
+  return <nav aria-label="Transaction view" className="inline-flex w-fit gap-1 rounded-lg bg-muted p-1">
     {views.map(({ id, label }) => {
       const query = new URLSearchParams({ view: id, statement: statementId })
       return <a key={id} href={`${sectionPaths.billing}?${query}#transactions-title`}
         aria-current={view === id ? 'page' : undefined}
-        className={`rounded-md border border-border px-2 py-1 text-xs ${view === id ? 'bg-muted font-semibold text-primary' : 'text-muted-foreground'}`}>
+        className={cn('rounded-md px-3 py-1.5 text-sm font-medium transition-colors', view === id ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground')}>
         {label}
       </a>
     })}
@@ -57,7 +60,7 @@ export function BillsTransactions({ transactions, currency, onSaveCategory, cate
 
   return <>
     <TransactionViewLinks view={view} statementId={statementId} />
-    {error && <p className="mt-2 text-xs text-red-700" role="alert">{error}</p>}
+    {error && <p className="mt-2 text-xs text-destructive" role="alert">{error}</p>}
     {rows.length > 0
       ? <StatementTransactionsTable groups={view === 'category' ? groupByCategory(rows, categories) : [{ key: 'all-transactions', rows }]}
         currency={currency} renderCategory={renderCategory} categories={categories} />
@@ -72,36 +75,30 @@ function StatementTransactionsTable({ groups, currency, renderCategory, categori
   renderCategory: (row: Rows[number]) => ReactNode
   categories: CategoryNames
 }) {
-  return <div className="mt-4 overflow-x-auto">
-    <table className="w-full min-w-[520px] text-left text-xs">
-      <caption className="sr-only">Extracted transactions</caption>
-      <thead className="text-muted-foreground">
-        <tr>
-          <th scope="col" className="py-2 pr-3">Date</th>
-          <th scope="col" className="pr-3">Description</th>
-          <th scope="col" className="pr-3">Category</th>
-          <th scope="col" className="text-right">Amount</th>
-        </tr>
-      </thead>
-      {groups.map(({ key, label, rows }) => <tbody key={key}>
-        {label && <tr className="border-t border-border bg-muted">
-          <th scope="rowgroup" colSpan={4} className="px-2 py-2 font-semibold">{label}</th>
-        </tr>}
-        {rows.map((row, index) => <tr key={index} className="border-t border-border">
-          <td className="whitespace-nowrap py-2 pr-3">{row.date ?? '—'}</td>
-          <td className="pr-3">{row.description}</td>
-          <td className="pr-3">{renderCategory(row) ?? (row.category ? (categories[row.category] ?? categories.others) : '—')}</td>
-          <td className="whitespace-nowrap text-right tabular-nums">{money(row.amount_cents, currency)}</td>
-        </tr>)}
-        {label && <tr className="border-t border-border bg-muted font-semibold">
-          <th scope="row" colSpan={3} className="px-2 py-2">Total</th>
-          <td className="whitespace-nowrap text-right tabular-nums">
-            {money(rows.reduce((sum, row) => sum + row.amount_cents, 0), currency)}
-          </td>
-        </tr>}
-      </tbody>)}
-    </table>
-  </div>
+  return <Table className="min-w-[520px]">
+    <TableCaption className="sr-only">Extracted transactions</TableCaption>
+    <TableHeader>
+      <TableRow>
+        <TableHead scope="col">Date</TableHead><TableHead scope="col">Description</TableHead>
+        <TableHead scope="col">Category</TableHead><TableHead scope="col" className="text-right">Amount</TableHead>
+      </TableRow>
+    </TableHeader>
+    {groups.map(({ key, label, rows }) => <TableBody key={key}>
+      {label && <TableRow className="bg-muted/60 hover:bg-muted/60">
+        <th scope="rowgroup" colSpan={4} className="px-2 py-2 text-left font-semibold">{label}</th>
+      </TableRow>}
+      {rows.map((row, index) => <TableRow key={index}>
+        <TableCell className="text-muted-foreground">{row.date ?? '—'}</TableCell>
+        <TableCell className="font-medium">{row.description}</TableCell>
+        <TableCell>{renderCategory(row) ?? (row.category ? (categories[row.category] ?? categories.others) : '—')}</TableCell>
+        <TableCell className="text-right tabular-nums">{money(row.amount_cents, currency)}</TableCell>
+      </TableRow>)}
+      {label && <TableRow className="font-semibold hover:bg-transparent">
+        <th scope="row" colSpan={3} className="px-2 py-2 text-left">Total</th>
+        <TableCell className="text-right tabular-nums">{money(rows.reduce((sum, row) => sum + row.amount_cents, 0), currency)}</TableCell>
+      </TableRow>}
+    </TableBody>)}
+  </Table>
 }
 
 function useCategorySave(onSave: SaveCategory) {
@@ -127,9 +124,8 @@ function CategorySelect({ row, busy, onChange, categories }: {
   categories: CategoryNames
   onChange: (category: TransactionCategory) => void
 }) {
-  return <select aria-label={`Category for ${row.description}`} value={row.category ?? 'others'}
-    disabled={busy} onChange={(event) => onChange(event.target.value as TransactionCategory)}
-    className="max-w-48 rounded-md border border-border bg-white px-1 py-1 text-xs text-foreground disabled:opacity-50">
+  return <NativeSelect aria-label={`Category for ${row.description}`} value={row.category ?? 'others'}
+    disabled={busy} onChange={(event) => onChange(event.target.value as TransactionCategory)} className="h-8 max-w-48 px-2 text-xs">
     {Object.entries(categories).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-  </select>
+  </NativeSelect>
 }

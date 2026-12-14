@@ -1,4 +1,7 @@
 import type { ReactNode } from 'react'
+import { Badge } from '@/components/ui/badge'
+import { Card } from '@/components/ui/card'
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { documentTypeLabels, type AnalysisDraft, type DocumentAnalysis } from './documentAnalysis'
 
 import { categoryLabels, type CategoryNames } from '@/features/billing/transactionCategories'
@@ -12,11 +15,11 @@ export function DocumentAnalysisPreview({ result }: { result: DocumentAnalysis }
   const { analysis } = result
   if (!analysis) return null
   const { kind, issuer } = analysis.summary
-  return <section className="mt-5 rounded-xl border border-border bg-white p-5" aria-label="Document analysis">
-    <h2 className="text-base font-semibold">{documentTypeLabels[kind]}</h2>
-    <p className="mt-1 break-all text-xs text-muted-foreground">{issuer ? `${issuer} · ` : ''}{result.document.filename}</p>
+  return <Card className="mt-5 gap-0 px-5" role="region" aria-label="Document analysis">
+    <div className="flex flex-wrap items-center gap-2"><h2 className="text-lg font-semibold">{documentTypeLabels[kind]}</h2><Badge variant="secondary">AI draft</Badge></div>
+    <p className="mt-1 break-all text-sm text-muted-foreground">{issuer ? `${issuer} · ` : ''}{result.document.filename}</p>
     {(kind === 'bill' || kind === 'credit_card_statement' || kind === 'invoice') && <BillDetails analysis={analysis} categories={result.category_names ?? categoryLabels} />}
-  </section>
+  </Card>
 }
 
 function BillDetails({ analysis, categories }: { analysis: AnalysisDraft; categories: CategoryNames }) {
@@ -31,13 +34,13 @@ function BillDetails({ analysis, categories }: { analysis: AnalysisDraft; catego
   ]
 
   return <>
-    <p className="my-3 text-sm text-muted-foreground">AI draft. Compare the amounts with your PDF before using them.</p>
+    <p className="my-4 text-sm text-muted-foreground">Compare the amounts with your PDF before using them.</p>
     <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {fields.map(([label, value]) => value && <div key={label}>
-        <dt className="text-xs text-muted-foreground">{label}</dt><dd className="text-sm font-medium">{value}</dd>
+      {fields.map(([label, value]) => value && <div key={label} className="rounded-lg border bg-muted/40 px-3 py-2.5">
+        <dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-0.5 font-semibold tabular-nums">{value}</dd>
       </div>)}
     </dl>
-    {difference !== null && <p className={`mt-4 text-sm ${difference ? 'text-red-700' : 'text-muted-foreground'}`}>
+    {difference !== null && <p className={`mt-4 text-sm ${difference ? 'text-destructive' : 'text-muted-foreground'}`}>
       {difference ? `Balance difference: ${money(difference, currency)}` : 'Extracted transactions match the statement balance.'}
     </p>}
     <TransactionPreview transactions={transactions} currency={currency} categories={categories} />
@@ -52,27 +55,25 @@ export function TransactionPreview({ transactions, currency, caption = 'Extracte
   renderCategory?: (row: AnalysisDraft['transactions'][number]) => ReactNode
 }) {
   if (!transactions.length) return <p className="mt-4 text-sm text-muted-foreground">No transaction rows were extracted.</p>
-  return <div className="mt-4 overflow-x-auto">
-    <table className="w-full min-w-[600px] text-left text-xs">
-      <caption className="mb-2 text-left text-sm font-semibold">{caption}</caption>
-      <thead className="text-muted-foreground">
-        <tr>{['Date', 'Description', 'Type', 'Category', 'Amount', 'Source'].map((label) => <th key={label} scope="col">{label}</th>)}</tr>
-      </thead>
-      <tbody>
-        {transactions.map((row, index) => <tr key={index} className="border-t border-border">
-          <td className="py-2 pr-2">{row.date ?? '—'}</td>
-          <td className="pr-2">{row.description}</td>
-          <td className="pr-2 capitalize">{row.kind}</td>
-          <td className="pr-2">{renderCategory?.(row) ?? (row.category ? (categories[row.category] ?? categories.others) : '—')}</td>
-          <td className="pr-2 tabular-nums">{money(row.amount_cents, currency)}</td>
-          <td><details>
-            <summary className={row.source_matched ? 'cursor-pointer' : 'cursor-pointer text-red-700'}>
-              Page {row.page_number}{row.source_matched ? '' : ' · Check source'}
-            </summary>
-            <p className="mt-1 max-w-64 text-muted-foreground">{row.excerpt}</p>
-          </details></td>
-        </tr>)}
-      </tbody>
-    </table>
-  </div>
+  return <Table className="mt-5 min-w-[600px]">
+    <TableCaption className="mb-2 mt-0 caption-top text-left text-sm font-semibold text-foreground">{caption}</TableCaption>
+    <TableHeader>
+      <TableRow>{['Date', 'Description', 'Type', 'Category', 'Amount', 'Source'].map((label) => <TableHead key={label} scope="col" className={label === 'Amount' ? 'text-right' : ''}>{label}</TableHead>)}</TableRow>
+    </TableHeader>
+    <TableBody>
+      {transactions.map((row, index) => <TableRow key={index}>
+        <TableCell className="text-muted-foreground">{row.date ?? '—'}</TableCell>
+        <TableCell className="font-medium">{row.description}</TableCell>
+        <TableCell className="capitalize">{row.kind}</TableCell>
+        <TableCell>{renderCategory?.(row) ?? (row.category ? (categories[row.category] ?? categories.others) : '—')}</TableCell>
+        <TableCell className="text-right tabular-nums">{money(row.amount_cents, currency)}</TableCell>
+        <TableCell><details>
+          <summary className={row.source_matched ? 'cursor-pointer text-muted-foreground' : 'cursor-pointer text-destructive'}>
+            Page {row.page_number}{row.source_matched ? '' : ' · Check source'}
+          </summary>
+          <p className="mt-1 max-w-64 whitespace-normal text-xs text-muted-foreground">{row.excerpt}</p>
+        </details></TableCell>
+      </TableRow>)}
+    </TableBody>
+  </Table>
 }

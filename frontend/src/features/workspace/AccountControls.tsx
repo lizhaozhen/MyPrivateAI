@@ -7,7 +7,7 @@ import type { CustomerSession } from '@/lib/customerSession'
 const hostedNotice = 'MyPrivateAI is a personal experimental project. The hosted version is provided as is and may be unavailable. Data security and recovery are not guaranteed. Please upload only synthetic or redacted test files and avoid uploading real financial statements, identity documents, or other sensitive information.'
 
 export function HostedNotice() {
-  return <p className="rounded-lg border border-[#e1dcd0] bg-[#fbf8ed] p-3 text-xs leading-5 text-[#635b45]">
+  return <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">
     {hostedNotice}
   </p>
 }
@@ -20,7 +20,7 @@ function LoginStatus() {
     : status === 'unavailable'
       ? 'The identity provider is unavailable. Try again later.'
       : 'Sign-in failed or expired. Try again.'
-  return <p role="status" className="mt-3 text-sm text-red-700">{message}</p>
+  return <p role="status" className="mt-3 text-sm text-destructive">{message}</p>
 }
 
 export function AccountFeedback() {

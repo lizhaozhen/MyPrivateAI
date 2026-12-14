@@ -63,7 +63,7 @@ function Documents({ workspace }: { workspace: Workspace }) {
     <p className="mb-6 max-w-2xl text-sm leading-6 text-muted-foreground">Upload a PDF to identify its type and preview extracted bill details. Index a saved PDF to ask questions about it.</p>
     {workspace.hosted && <HostedNotice />}
     <SetupCard health={workspace.health} error={workspace.error} busy={workspace.busy} onUpload={workspace.uploadDocument} />
-    {workspace.message && <p className={`mt-3 text-xs ${workspace.messageIsError ? 'text-red-700' : 'text-muted-foreground'}`} role="status">{workspace.message}</p>}
+    {workspace.message && <p className={`mt-3 text-xs ${workspace.messageIsError ? 'text-destructive' : 'text-muted-foreground'}`} role="status">{workspace.message}</p>}
     {workspace.analysis && <DocumentAnalysisPreview result={workspace.analysis} />}
     <Library documents={workspace.documents} busy={workspace.busy} onAnalyze={workspace.analyzeDocument} onIndex={workspace.indexDocument} onDelete={workspace.deleteDocument} />
     <QuestionPanel documents={workspace.documents} busy={workspace.busy} answer={workspace.answer} health={workspace.health} onAsk={workspace.askQuestion} />

@@ -1,3 +1,7 @@
+import { Trash2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/native-select'
 import type { CategoryNames } from './transactionCategories'
 
 type Props = {
@@ -11,7 +15,7 @@ type Props = {
 }
 
 export function CategoryColumn({ id, name, items, categories, onMove, onRename, onRemove }: Props) {
-  return <section className="min-w-0 rounded-lg border border-border bg-muted p-3"
+  return <section className="min-w-0 rounded-lg border bg-muted/50 p-3"
     onDragOver={(event) => { if (id !== null) event.preventDefault() }}
     onDrop={(event) => {
       const key = event.dataTransfer.getData('text/plain')
@@ -21,22 +25,21 @@ export function CategoryColumn({ id, name, items, categories, onMove, onRename, 
       }
     }}>
     <div className="flex items-center gap-2">
-      {onRename ? <input aria-label={`Category name: ${name}`} maxLength={80}
-        className="min-w-0 flex-1 rounded border border-border bg-white px-2 py-1 text-sm"
+      {onRename ? <Input aria-label={`Category name: ${name}`} maxLength={80}
+        className="h-8 min-w-0 flex-1 bg-background"
         value={name} onChange={(event) => onRename(event.target.value)} /> : <h4 className="text-sm font-medium">{name}</h4>}
-      {onRemove && <button type="button" className="text-xs text-red-700" aria-label={`Delete ${name}`} onClick={onRemove}>Delete</button>}
+      {onRemove && <Button type="button" variant="ghost" size="icon" className="size-8 text-muted-foreground hover:text-destructive" aria-label={`Delete ${name}`} onClick={onRemove}><Trash2 /></Button>}
     </div>
     <ul className="mt-2 max-h-64 space-y-1 overflow-y-auto">
       {items.map(({ key, description }) => <li key={key} draggable
         onDragStart={(event) => event.dataTransfer.setData('text/plain', key)}
-        className="flex cursor-grab items-center gap-1 rounded bg-white p-1.5 text-xs">
+        className="flex cursor-grab items-center gap-1 rounded-md border bg-background p-1.5 text-xs shadow-xs">
         <span className="min-w-0 flex-1 break-words">{description}</span>
-        <select value={id ?? ''} aria-label={`Move ${description}`}
-          onChange={(event) => onMove(key, event.target.value)}
-          className="max-w-28 rounded border border-border bg-white px-1 py-0.5">
+        <NativeSelect value={id ?? ''} aria-label={`Move ${description}`}
+          onChange={(event) => onMove(key, event.target.value)} className="h-7 max-w-28 px-1.5 text-xs">
           {id === null && <option value="" disabled>Move to…</option>}
           {Object.entries(categories).map(([target, label]) => <option key={target} value={target}>{label}</option>)}
-        </select>
+        </NativeSelect>
       </li>)}
     </ul>
   </section>
