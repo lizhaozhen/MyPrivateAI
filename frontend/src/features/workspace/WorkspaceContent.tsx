@@ -5,7 +5,7 @@ import type { SectionId } from '@/lib/routes'
 import type { useWorkspace } from './workspace'
 
 type Workspace = ReturnType<typeof useWorkspace>
-type Props = { section: Exclude<SectionId, 'billing'>; workspace: Workspace; onNavigate: (id: SectionId) => void }
+type Props = { section: Exclude<SectionId, 'billing' | 'finance'>; workspace: Workspace; onNavigate: (id: SectionId) => void }
 
 export function WorkspaceContent({ section, workspace, onNavigate }: Props) {
   if (section === 'overview') return <Overview workspace={workspace} onNavigate={onNavigate} />
@@ -23,13 +23,13 @@ function Overview({ workspace, onNavigate }: Pick<Props, 'workspace' | 'onNaviga
     <div className="mb-8 grid gap-3 sm:grid-cols-3">
       <Stat label="Documents" value={String(workspace.documents.length)} note={`${indexed} indexed`} />
       <Stat label="AI provider" value={provider} note="Configured for this workspace" />
-      <Stat label="Modules" value="6" note="3 available · 3 planned" />
+      <Stat label="Modules" value="5" note="4 available · 1 planned" />
     </div>
     <h3 className="mb-3 text-sm font-semibold">Your sections</h3>
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <ModuleCard title="Documents" icon="▤" status="AVAILABLE" description="Store PDFs, build a local library, and ask questions with citations." onClick={() => onNavigate('documents')} />
       <ModuleCard title="Credit Cards" icon="▣" status="AVAILABLE" description="Review saved credit card statements, balances, and transactions." onClick={() => onNavigate('billing')} />
-      <ModuleCard title="Finance" icon="$" status="PLANNED" description="Track accounts, income, spending, and personal balances." onClick={() => onNavigate('finance')} />
+      <ModuleCard title="Finance" icon="$" status="AVAILABLE" description="See monthly spending by category across saved statements." onClick={() => onNavigate('finance')} />
       <ModuleCard title="Jobs" icon="↗" status="AVAILABLE" description="Use the Chrome extension to help fill job application fields." onClick={() => onNavigate('jobs')} />
       <ModuleCard title="Tasks" icon="✓" status="PLANNED" description="Collect reminders and everyday follow-ups in one place." onClick={() => onNavigate('tasks')} />
     </div>
@@ -65,13 +65,12 @@ function Documents({ workspace }: { workspace: Workspace }) {
   </div>
 }
 
-const planned: Record<Exclude<SectionId, 'overview' | 'documents' | 'billing'>, { title: string; intro: string; items: string[] }> = {
-  finance: { title: 'Personal finance', intro: 'A private overview of your accounts and everyday money.', items: ['Bank and investment account balances', 'Income and spending records', 'Import statements and review transactions'] },
+const planned: Record<Exclude<SectionId, 'overview' | 'documents' | 'billing' | 'finance'>, { title: string; intro: string; items: string[] }> = {
   jobs: { title: 'Job applications', intro: 'Keep useful career details close while filling out applications.', items: ['Chrome extension can read application forms after site access', 'Review suggested values before applying them', 'The extension never submits the form'] },
   tasks: { title: 'Tasks & reminders', intro: 'Capture small personal follow-ups so they do not get lost.', items: ['Application and household follow-ups', 'Due dates and simple reminders', 'Links to related documents'] },
 }
 
-function ModulePage({ section }: { section: Exclude<SectionId, 'overview' | 'documents' | 'billing'> }) {
+function ModulePage({ section }: { section: Exclude<SectionId, 'overview' | 'documents' | 'billing' | 'finance'> }) {
   const page = planned[section]
   return <div className="max-w-2xl py-10">
     <span className="rounded-full bg-[#edf4ed] px-3 py-1 font-mono text-[9px] tracking-wider text-brand">{section === 'jobs' ? 'EXTENSION AVAILABLE' : 'PLANNED'}</span>

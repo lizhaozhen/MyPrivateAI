@@ -48,3 +48,13 @@ Credit Cards 用固定响应式布局显示账单摘要、消费分类小计和�
 把描述拖到另一分类，或用描述旁的下拉框选择目标，再点 **Apply changes**。一次操作会更新所有已保存账单里描述相同的消费和退款，包括之前的单笔分类。匹配忽略大小写和多余空格。以前被分到不同类别的同一描述会出现在 **Mixed categories**，等用户决定是否统一。之后的新账单仍使用 AI 提取和建议分类，AI 收到用户当前的分类清单，匹配的描述规则会覆盖 AI 建议。批量应用后再单独编辑某笔交易，新的单笔分类保留。
 
 `GET /api/bills/categories` 读取当前设置，`PUT /api/bills/categories` 提交分类清单和待移动的描述。批量结果由持久化规则在读取或分析时计算，交易记录中的金额和原始描述不受影响。[分类管理测试](../backend/tests/test_category_manager.py)覆盖旧账单、新账单、单笔例外、删除回退和并发修改冲突。
+
+## 月度花销
+
+**Finance** 页面读取 `GET /api/bills/monthly-summary`（[实现](../backend/app/billing/monthly_summary.py)）。后端读取已保存账单并应用当前分类规则，按交易日期所在月份汇总，而不是按账单周期，所以跨两个月的账单会分别计入两个月。每个月份和币种返回：
+
+- `spending_cents`：消费减去退款，并按分类 ID 给出小计；
+- `fees_cents`：手续费和利息；
+- `payments_cents`：信用卡还款，以正数表示。还款不算花销。
+
+如果两份不同账单里有日期、描述、金额和类型都相同的交易（例如账单周期重叠，或同一 PDF 上传了两次），只计一次，并计入 `duplicate_transactions`。同一份账单内的重复交易保留。没有日期的交易不计入，数量记在 `undated_transactions`。页面显示最近一个月、月均花销和每个月的分类明细。接口返回普通 JSON，之后的 AI 查询可以把它当作工具调用。[测试](../backend/tests/test_monthly_summary.py)

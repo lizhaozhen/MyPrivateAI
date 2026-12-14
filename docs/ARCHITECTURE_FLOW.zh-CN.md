@@ -30,6 +30,7 @@ flowchart LR
 | --- | --- | --- |
 | PDF 分析 | `POST /api/documents/analyze`、`POST /api/documents/{id}/analyze` | 保存或复用 PDF，判断文件类型，从支持的文件提取交易草稿。识别为信用卡账单时自动保存草稿。 |
 | 账单 | `GET /api/bills/statements` | 读取草稿，并应用当前的分类清单和描述规则。 |
+| 月度花销 | `GET /api/bills/monthly-summary?start=YYYY-MM&end=YYYY-MM` | 把 `GET /api/bills/statements` 中已分类的交易按自然月和币种汇总。两个参数都可省略，包含边界月份。 |
 | 分类编辑 | `GET /api/bills/categories`、`PUT /api/bills/categories`、`PATCH /api/bills/statements/{id}/transactions/{index}/category` | 分类定义和批量规则存入配置的数据库，单笔修改存入交易记录。原始金额和描述保留。 |
 | 文档检索与问答 | `POST /api/documents/{id}/index`、`POST /api/search`、`POST /api/rag/query` | 本地使用 Chroma，PostgreSQL 模式使用 pgvector 对文本切片建立向量索引。问答检索相关片段，并在响应中附上原文页码。 |
 

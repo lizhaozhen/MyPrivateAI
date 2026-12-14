@@ -9,4 +9,6 @@ The current milestone is a repeatable **Credit Cards** demo. The PDF upload, ext
 - [ ] Evaluate the real model against annotated PDFs. Record missed or duplicate rows, exact amount and debit/credit accuracy, category corrections and balance differences.
 - [ ] Record a short walkthrough and add it to the README when available.
 
+Monthly spending totals across saved statements are available on the **Finance** page. Next: income and home loan offset payoff simulation using real monthly spending, then AI questions that call these calculations.
+
 The broader [family finance dashboard](FAMILY_FINANCE_DASHBOARD.md), including mortgage offset and superannuation projections, is a later milestone. For the original product scope, see the [initial specification](SPEC.md).

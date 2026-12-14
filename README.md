@@ -8,6 +8,7 @@ MyPrivateAI is a local-first app for making bank PDF statements usable. Upload a
 
 - **Documents** detects document types and shows extracted bill details, page references and balance differences.
 - **Credit Cards** saves recognised credit card statements as drafts. Browse transactions by date or category, change one transaction, or move a bank description to a category and apply the rule across statements.
+- **Finance** totals spending by calendar month and category across all saved statements, using your category rules. Card repayments and fees are shown separately.
 - **Document Q&A** answers questions about indexed PDFs and cites supporting pages.
 
 ## Run the app
