@@ -65,20 +65,25 @@ def _extract(
         raise type(error)(f"Transaction extraction failed on page {page_number}: {error.detail}") from error
 
 
+def _rows_text(page: ParsedPage) -> str:
+    return page.layout or page.text
+
+
 def _transactions(page: ParsedPage, summary: BillSummary, settings: CategorySettings) -> list[TransactionDraft]:
     batch = _extract(
         TransactionBatch,
         "Extract only posted transaction rows for a credit card or charge line items "
         "for a bill. Return an empty list when none appear. Exclude balances, totals "
         "and subtotals. Positive amounts increase debt and negative amounts reduce it. "
+        "The text keeps the page's columns, so an amount under a Credit heading is negative. "
         "Use the billed currency and ignore any duplicate foreign-currency amount. "
         "Copy an exact excerpt containing the description and amount for every row. "
         f"Use statement dates {summary.period_start} to {summary.period_end} as context. "
         + category_prompt(settings),
-        page.text,
+        _rows_text(page),
         page_number=page.page_number,
     )
-    source = " ".join(page.text.split())
+    source = " ".join(_rows_text(page).split())
     return [
         TransactionDraft(
             **row.model_dump(exclude={"category"}),
@@ -104,7 +109,7 @@ def analyze_pages(pages: list[ParsedPage], settings: CategorySettings | None = N
     if any(not page.text for page in pages):
         raise InvalidInputError("Some PDF pages have no selectable text.")
     summary_pages = pages[:2]
-    text = "\n\n".join(f"Page {page.page_number}:\n{page.text}" for page in summary_pages)
+    text = "\n\n".join(f"Page {page.page_number}:\n{_rows_text(page)}" for page in summary_pages)
     summary = _extract(
         BillSummary,
         "Classify using the document types in the schema. Use resume for a CV and "

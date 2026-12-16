@@ -4,11 +4,15 @@ from typing import List
 
 import pymupdf
 
+from app.ingestion.layout import layout_text
+
 
 @dataclass(frozen=True)
 class ParsedPage:
     page_number: int
     text: str
+    layout: str = ""
+    """The same page as rows that keep column positions; used for statement analysis, not search."""
 
 
 def extract_pages(pdf_path: Path) -> List[ParsedPage]:
@@ -21,7 +25,7 @@ def extract_pages(pdf_path: Path) -> List[ParsedPage]:
         if document.is_encrypted and not document.authenticate(""):
             raise ValueError("This PDF is password-protected.")
         pages = [
-            ParsedPage(number, page.get_text("text").strip())
+            ParsedPage(number, page.get_text("text").strip(), layout_text(page))
             for number, page in enumerate(document, start=1)
         ]
     if not any(page.text for page in pages):

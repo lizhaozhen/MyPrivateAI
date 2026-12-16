@@ -14,7 +14,7 @@ MyPrivateAI uses language models in three places. In each, the model proposes an
 
 [Code](../../backend/app/billing/extraction.py) · [Feature doc](../features/CREDIT_CARDS.md)
 
-1. PyMuPDF extracts text locally, page by page. Scanned PDFs are not supported yet.
+1. PyMuPDF extracts text locally, page by page. Statement analysis gets each page as rows that keep column positions, so debit and credit columns keep their meaning. Scanned PDFs are not supported yet.
 2. The first two pages decide the document type: credit card statement, bill, résumé, identity document or other.
 3. For statements and bills, each page is extracted separately into Pydantic models, with amounts in integer cents and dates as `YYYY-MM-DD`. Page-by-page calls keep each response small and tie every row to a page.
 4. The prompt treats the document as untrusted data, tells the model to ignore instructions inside it and not to return card or account numbers.
@@ -57,7 +57,7 @@ These tests check the code around the model, not the model's accuracy.
 
 ## Evaluation
 
-[Extraction evaluation](EXTRACTION_EVALUATION.md) runs the real extraction code on 8 synthetic statements with known answers. With `gpt-6-luna`, it found all 142 transactions and 141 amounts were exact; the one sign error came from a credit column that text extraction flattens, and reconciliation flagged it.
+[Extraction evaluation](EXTRACTION_EVALUATION.md) runs the real extraction code on 8 synthetic statements with known answers. With `gpt-6-luna`, it finds all 142 transactions with every amount exact. The first run's one sign error came from a credit column that plain text extraction flattened; keeping column positions fixed it.
 
 [Assistant evaluation](ASSISTANT_EVALUATION.md) asks the real tool-calling loop 17 fixed questions over fictional data, 3 times each. It found that a vague `list_manual_expenses` description sent questions about recorded bills to document search; after rewriting the description, 51 of 51 answers passed. It also checks that the assistant asks for a missing amount or date, never claims an expense is saved, and ignores instructions hidden in documents.
 

@@ -46,7 +46,7 @@ def test_extracts_statement_as_review_draft(monkeypatch):
     ])
 
     def fake_model(prompt):
-        assert ROW in prompt
+        assert " ".join(ROW.split()) in " ".join(prompt.split())
         return json.dumps(next(results))
 
     monkeypatch.setattr(extraction, "generate_json", fake_model)
@@ -127,7 +127,7 @@ def test_configured_openai_receives_extracted_text(monkeypatch):
         assert url == "https://api.openai.com/v1/responses"
         assert json["model"] == "test-model"
         assert json["store"] is False
-        assert ROW in json["input"]
+        assert " ".join(ROW.split()) in " ".join(json["input"].split())
         assert json["text"]["format"]["type"] == "json_object"
         return httpx2.Response(
             200, json={"output_text": '{"kind":"other"}'},

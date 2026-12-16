@@ -18,7 +18,7 @@
 | RAG | 按页切片、按归属过滤的向量检索、带引用的回答 | [`ingestion/chunking.py`](../backend/app/ingestion/chunking.py) · [`rag/service.py`](../backend/app/rag/service.py) · [RAG 流程](ai/RAG.zh-CN.md) |
 | Chroma | 本地持久化向量索引 | [`retrieval/chroma_vectors.py`](../backend/app/retrieval/chroma_vectors.py) |
 | pgvector | 云端部署时在 PostgreSQL 上做向量检索 | [`retrieval/postgres_vectors.py`](../backend/app/retrieval/postgres_vectors.py) |
-| PyMuPDF | 逐页提取 PDF 文字 | [`ingestion/parser.py`](../backend/app/ingestion/parser.py) |
+| PyMuPDF | 逐页提取 PDF 文字，并为账单生成保留列位置的行 | [`ingestion/parser.py`](../backend/app/ingestion/parser.py) |
 
 ## 后端
 
@@ -46,7 +46,7 @@
 
 | 技术 | 用途 |
 | --- | --- |
-| pytest | 145 个后端测试，使用虚构 PDF 和预设模型响应，CI 中分别在 SQLite 和真实 pgvector 数据库上运行 |
+| pytest | 147 个后端测试，使用虚构 PDF 和预设模型响应，CI 中分别在 SQLite 和真实 pgvector 数据库上运行 |
 | Vitest 与 Testing Library | 前端组件和工具函数测试 |
 | 提取评估 | 带精确答案的合成账单，统计召回率、金额正确率和对账，并记录每个模型的 token 和延迟 |
 | Assistant 评估 | 用虚构数据把固定问题交给真实的工具调用循环，检查工具选择、参数、数字和拒绝编造 |

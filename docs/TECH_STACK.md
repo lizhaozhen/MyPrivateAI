@@ -18,7 +18,7 @@ Each entry says what the technology does in this project. For why the AI parts a
 | RAG | Page-aware chunking, vector search filtered by owner, answers with citations | [`ingestion/chunking.py`](../backend/app/ingestion/chunking.py) · [`rag/service.py`](../backend/app/rag/service.py) · [RAG pipeline](ai/RAG.md) |
 | Chroma | Local persistent vector index | [`retrieval/chroma_vectors.py`](../backend/app/retrieval/chroma_vectors.py) |
 | pgvector | Vector search on PostgreSQL in the cloud deployment | [`retrieval/postgres_vectors.py`](../backend/app/retrieval/postgres_vectors.py) |
-| PyMuPDF | Extracting PDF text page by page | [`ingestion/parser.py`](../backend/app/ingestion/parser.py) |
+| PyMuPDF | Extracting PDF text page by page, and rows that keep column positions for statements | [`ingestion/parser.py`](../backend/app/ingestion/parser.py) |
 
 ## Backend
 
@@ -46,7 +46,7 @@ Each entry says what the technology does in this project. For why the AI parts a
 
 | Technology | Used for |
 | --- | --- |
-| pytest | 145 backend tests with synthetic PDFs and scripted model responses, run on SQLite and on a real pgvector database in CI |
+| pytest | 147 backend tests with synthetic PDFs and scripted model responses, run on SQLite and on a real pgvector database in CI |
 | Vitest and Testing Library | Frontend component and helper tests |
 | Extraction evaluation | Synthetic statements with exact answers, scored for recall, exact amounts and reconciliation, with tokens and latency per model |
 | Assistant evaluation | Fixed questions run through the real tool-calling loop over fictional data, checking tool choice, arguments, figures and refusals |
