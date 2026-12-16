@@ -76,3 +76,13 @@ def test_guest_limit_and_health_probes_use_separate_budgets(limited_api, monkeyp
     assert limited_api.get("/api/me").status_code == 200
     assert limited_api.get("/api/me").status_code == 429
     assert limited_api.get("/api/health").status_code == 200
+
+
+def test_assistant_messages_use_processing_budget(limited_api, monkeypatch):
+    monkeypatch.setitem(request_limits.POLICIES, "processing", request_limits.Policy(1))
+    monkeypatch.setitem(request_limits.POLICIES, "general", request_limits.Policy(1))
+    assert limited_api.post("/api/assistant/messages", json={"messages": []}).status_code == 422
+    result = limited_api.post("/api/assistant/messages", json={"messages": []})
+    assert result.status_code == 429
+    assert result.headers["Retry-After"] == "55"
+    assert limited_api.get("/api/me").status_code == 200

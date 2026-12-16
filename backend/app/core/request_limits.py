@@ -33,7 +33,7 @@ POLICIES = {
 AUTH_ROUTES = {
     ("POST", "/api/auth/guest"), ("POST", "/api/auth/login"), ("GET", "/api/auth/callback"),
 }
-PROCESSING_PATHS = {"/api/search", "/api/rag/query", "/api/autofill/suggest"}
+PROCESSING_PATHS = {"/api/search", "/api/rag/query", "/api/autofill/suggest", "/api/assistant/messages"}
 
 
 def _groups(method: str, path: str) -> tuple[str, ...]:

@@ -32,10 +32,10 @@ FastAPI checks a shared limit before reading the request body. SlowAPI supplies 
 | --- | ---: | ---: | ---: |
 | Prepare a guest session, start OIDC sign-in, or handle its callback | 30 | — | — |
 | Upload a PDF, including upload with analysis | 18 | 6 | 2 |
-| Analyze a PDF, index, search, ask a question, or suggest autofill values | 30 | 10 | 2 |
+| Analyze a PDF, index, search, ask a question, send an Assistant message, or suggest autofill values | 30 | 10 | 2 |
 | Other API requests, including sign-out | 300 | — | — |
 
-Uploading with analysis uses both budgets. A guest's first upload and requests with no active customer count against the shared budgets. Rejected requests return `429` with `Retry-After` in seconds. The web app and the Chrome extension show this wait time instead of a generic error. The HTTP log records the affected group without including the session credential or customer ID. Counters use fixed one-minute windows in backend memory and reset when the process restarts. Requests share the process budget regardless of forwarded IP headers. If the service adds workers or replicas, use a shared limiter to enforce a single service-wide budget.
+Uploading with analysis uses both budgets. An Assistant message can make several model calls, so it uses the processing budget; confirming or cancelling a card uses the general budget. A guest's first upload and requests with no active customer count against the shared budgets. Rejected requests return `429` with `Retry-After` in seconds. The web app and the Chrome extension show this wait time instead of a generic error. The HTTP log records the affected group without including the session credential or customer ID. Counters use fixed one-minute windows in backend memory and reset when the process restarts. Requests share the process budget regardless of forwarded IP headers. If the service adds workers or replicas, use a shared limiter to enforce a single service-wide budget.
 
 ## Enable OIDC
 
