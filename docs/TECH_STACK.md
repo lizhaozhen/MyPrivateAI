@@ -46,7 +46,7 @@ Each entry says what the technology does in this project. For why the AI parts a
 
 | Technology | Used for |
 | --- | --- |
-| pytest | 123 backend tests with synthetic PDFs and scripted model responses, run on SQLite and on a real pgvector database in CI |
+| pytest | 127 backend tests with synthetic PDFs and scripted model responses, run on SQLite and on a real pgvector database in CI |
 | Vitest and Testing Library | Frontend component and helper tests |
 | Playwright | End-to-end tests through the real frontend and backend against a fake model server |
 | Ruff, ESLint, TypeScript | Linting and type checking |

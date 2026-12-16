@@ -19,7 +19,7 @@ terraform -chdir=infra/azure-bootstrap plan
 
 ## 授权基础设施 CD
 
-将初始化配置的 `github_oidc_subject` 设置为已核对的 `main` 分支 subject，即 `repo:lizhaozhen@3349789/MyPrivateAI@1473828595:ref:refs/heads/main`。部署其他仓库时，使用 GitHub 为该仓库 `main` 分支签发的完整 subject。用 Azure Owner 登录本机终端，注册 Container Apps，预览并应用初始化计划。
+将初始化配置的 `github_oidc_subject` 设置为 GitHub 为你仓库 `main` 分支签发的完整 subject，格式为 `repo:<owner>/<repository>:ref:refs/heads/main`。如果仓库使用不可变 subject 格式，请从工作流运行的 OIDC token 声明里复制。用 Azure Owner 登录本机终端，注册 Container Apps，预览并应用初始化计划。
 
 ```sh
 az provider register --namespace Microsoft.App --wait

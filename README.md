@@ -45,3 +45,7 @@ By default, original PDFs and saved records live in the local Docker volume. Wit
 | [Roadmap](docs/ROADMAP.md) | What is done and what comes next |
 
 All feature, AI and deployment guides are listed in the [documentation index](docs/README.md).
+
+## License
+
+[MIT](LICENSE)

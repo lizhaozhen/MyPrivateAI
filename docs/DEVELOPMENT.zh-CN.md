@@ -59,7 +59,7 @@ cd e2e && npm install && npx playwright install chromium
 - **浏览器还是旧版。** 构建镜像后，需要让 Compose 应用新镜像才会替换运行容器。运行 `docker compose up -d --build`，或使用 Watch 模式。两个服务启动后再刷新。
 - **页面能打开，但按钮和上传没有反应。** Next.js 开发服务器只向 `frontend/next.config.mjs` 中 `allowedDevOrigins` 列出的来源提供热更新连接，缺少这个连接时页面无法进入可交互状态。当前配置允许 `127.0.0.1` 和 `localhost`。如果通过其他主机名访问开发服务器，请把它加入该配置并重启前端。
 - **上传后分析失败。** PDF 仍在 Documents。先看界面提示，修复模型或提取问题后点 **Analyse**。已保存的文件无需重传。
-- **后端日志。** 用 `docker compose logs -f backend`。应用 JSON 日志使用霍巴特当地时间，并带 UTC 偏移。日志省略请求正文、文件名和文档内容。向量索引无法打开时，Documents 仍可列出已保存文件及上次的索引状态。
+- **后端日志。** 用 `docker compose logs -f backend`。应用 JSON 日志默认使用 UTC。把 `MYPRIVATEAI_LOG_TIMEZONE` 设为 IANA 时区（例如 `Australia/Sydney`）即可显示带偏移的当地时间；无法识别的时区会回退到 UTC。日志省略请求正文、文件名和文档内容。向量索引无法打开时，Documents 仍可列出已保存文件及上次的索引状态。
 - **数据存储。** Docker 使用 `myprivateai_data` 数据卷。停止或重建容器会保留数据卷。具体路径见[架构](ARCHITECTURE.zh-CN.md)。
 
 ## 把 Docker 数据迁到 Mac 文件夹

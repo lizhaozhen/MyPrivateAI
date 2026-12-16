@@ -6,9 +6,18 @@ import os
 import sys
 from datetime import datetime
 from typing import Any, Dict
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-LOG_TIMEZONE = ZoneInfo("Australia/Hobart")
+DEFAULT_LOG_TIMEZONE = "UTC"
+
+
+def log_timezone() -> ZoneInfo:
+    """Read the IANA zone for log timestamps; fall back to UTC when unset or unknown."""
+    name = os.getenv("MYPRIVATEAI_LOG_TIMEZONE", "").strip() or DEFAULT_LOG_TIMEZONE
+    try:
+        return ZoneInfo(name)
+    except (ZoneInfoNotFoundError, ValueError):
+        return ZoneInfo(DEFAULT_LOG_TIMEZONE)
 
 
 class JsonFormatter(logging.Formatter):
@@ -21,9 +30,13 @@ class JsonFormatter(logging.Formatter):
         "schema_version", "migration",
     )
 
+    def __init__(self, timezone: ZoneInfo | None = None) -> None:
+        super().__init__()
+        self.timezone = timezone or log_timezone()
+
     def format(self, record: logging.LogRecord) -> str:
         payload: Dict[str, Any] = {
-            "timestamp": datetime.fromtimestamp(record.created, LOG_TIMEZONE).isoformat(),
+            "timestamp": datetime.fromtimestamp(record.created, self.timezone).isoformat(),
             "level": record.levelname,
             "logger": record.name,
             "message": record.getMessage(),

@@ -45,3 +45,7 @@ docker compose up --build
 | [路线图](docs/ROADMAP.zh-CN.md) | 已完成和下一步 |
 
 所有功能、AI 和部署文档都列在[文档索引](docs/README.zh-CN.md)里。
+
+## 许可证
+
+[MIT](LICENSE)

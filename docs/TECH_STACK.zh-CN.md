@@ -46,7 +46,7 @@
 
 | 技术 | 用途 |
 | --- | --- |
-| pytest | 123 个后端测试，使用虚构 PDF 和预设模型响应，CI 中分别在 SQLite 和真实 pgvector 数据库上运行 |
+| pytest | 127 个后端测试，使用虚构 PDF 和预设模型响应，CI 中分别在 SQLite 和真实 pgvector 数据库上运行 |
 | Vitest 与 Testing Library | 前端组件和工具函数测试 |
 | Playwright | 通过真实前后端、对接假模型服务的端到端测试 |
 | Ruff、ESLint、TypeScript | 代码检查和类型检查 |

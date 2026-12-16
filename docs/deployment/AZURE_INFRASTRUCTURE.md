@@ -19,7 +19,7 @@ During apply, AzAPI can register `Microsoft.Storage` on a new subscription. If A
 
 ## Authorize infrastructure CD
 
-Set the bootstrap `github_oidc_subject` to the verified `main` subject `repo:lizhaozhen@3349789/MyPrivateAI@1473828595:ref:refs/heads/main`. For another repository, use the exact subject GitHub issues for its `main` branch. In the local terminal signed in as the Azure owner, register Container Apps, review the bootstrap plan, and apply it.
+Set the bootstrap `github_oidc_subject` to the exact subject GitHub issues for your repository's `main` branch, in the form `repo:<owner>/<repository>:ref:refs/heads/main`. If the repository uses an immutable subject format, copy it from a workflow run's OIDC token claims. In the local terminal signed in as the Azure owner, register Container Apps, review the bootstrap plan, and apply it.
 
 ```sh
 az provider register --namespace Microsoft.App --wait
