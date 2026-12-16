@@ -1,0 +1,144 @@
+{
+  "case_id": "02_debit_credit_columns",
+  "layout": "columns",
+  "notes": "Separate debit and credit columns.",
+  "summary": {
+    "kind": "credit_card_statement",
+    "currency": "AUD",
+    "period_start": "2026-08-05",
+    "period_end": "2026-09-03",
+    "due_date": "2026-09-24",
+    "amount_due_cents": 236392,
+    "minimum_payment_cents": 4700,
+    "opening_balance_cents": 190713,
+    "closing_balance_cents": 236392
+  },
+  "transactions": [
+    {
+      "date": "2026-08-06",
+      "description": "QuickBite Delivery",
+      "amount_cents": 6342,
+      "kind": "purchase",
+      "category": "eating_out"
+    },
+    {
+      "date": "2026-08-07",
+      "description": "City Metro Transit Topup",
+      "amount_cents": 4318,
+      "kind": "purchase",
+      "category": "transport"
+    },
+    {
+      "date": "2026-08-10",
+      "description": "Coastal Water Services",
+      "amount_cents": 14083,
+      "kind": "purchase",
+      "category": "utilities"
+    },
+    {
+      "date": "2026-08-12",
+      "description": "Bright Minds Tutoring",
+      "amount_cents": 13357,
+      "kind": "purchase",
+      "category": "education"
+    },
+    {
+      "date": "2026-08-17",
+      "description": "Southern Fuel Kew",
+      "amount_cents": 6898,
+      "kind": "purchase",
+      "category": "transport"
+    },
+    {
+      "date": "2026-08-18",
+      "description": "Wellcare Pharmacy",
+      "amount_cents": 5538,
+      "kind": "purchase",
+      "category": "health"
+    },
+    {
+      "date": "2026-08-21",
+      "description": "Direct Debit Payment",
+      "amount_cents": -82737,
+      "kind": "payment",
+      "category": null
+    },
+    {
+      "date": "2026-08-21",
+      "description": "PAYPAL *MK8812",
+      "amount_cents": 3318,
+      "kind": "purchase",
+      "category": "others"
+    },
+    {
+      "date": "2026-08-21",
+      "description": "Urban Threads Clothing",
+      "amount_cents": 11612,
+      "kind": "purchase",
+      "category": "shopping"
+    },
+    {
+      "date": "2026-08-23",
+      "description": "Wellcare Pharmacy",
+      "amount_cents": 4518,
+      "kind": "purchase",
+      "category": "health"
+    },
+    {
+      "date": "2026-08-24",
+      "description": "Pizza Corner Takeaway",
+      "amount_cents": 4857,
+      "kind": "purchase",
+      "category": "eating_out"
+    },
+    {
+      "date": "2026-08-26",
+      "description": "City Metro Transit Topup",
+      "amount_cents": 3522,
+      "kind": "purchase",
+      "category": "transport"
+    },
+    {
+      "date": "2026-08-26",
+      "description": "Urban Threads Clothing",
+      "amount_cents": 12958,
+      "kind": "purchase",
+      "category": "shopping"
+    },
+    {
+      "date": "2026-08-27",
+      "description": "Greenleaf Supermarket",
+      "amount_cents": 10021,
+      "kind": "purchase",
+      "category": "groceries"
+    },
+    {
+      "date": "2026-08-30",
+      "description": "Circuit Electronics",
+      "amount_cents": 29714,
+      "kind": "purchase",
+      "category": "shopping"
+    },
+    {
+      "date": "2026-08-30",
+      "description": "Urban Threads Clothing",
+      "amount_cents": -10676,
+      "kind": "refund",
+      "category": "shopping"
+    },
+    {
+      "date": "2026-09-02",
+      "description": "Golden Dragon Restaurant",
+      "amount_cents": 6536,
+      "kind": "purchase",
+      "category": "eating_out"
+    },
+    {
+      "date": "2026-09-03",
+      "description": "Late Payment Fee",
+      "amount_cents": 1500,
+      "kind": "fee",
+      "category": null
+    }
+  ]
+}

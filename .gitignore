@@ -15,6 +15,8 @@ extension.pem
 
 # Private runtime data, models, and indexes
 data/
+# Fictional evaluation statements and their answers are committed on purpose.
+!backend/evals/extraction/data/
 .myprivateai/
 chroma/
 *.sqlite3

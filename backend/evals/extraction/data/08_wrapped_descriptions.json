@@ -1,0 +1,116 @@
+{
+  "case_id": "08_wrapped_descriptions",
+  "layout": "wrapped",
+  "notes": "Long descriptions wrap onto a second line.",
+  "summary": {
+    "kind": "credit_card_statement",
+    "currency": "AUD",
+    "period_start": "2026-04-03",
+    "period_end": "2026-05-02",
+    "due_date": "2026-05-23",
+    "amount_due_cents": 180467,
+    "minimum_payment_cents": 3600,
+    "opening_balance_cents": 185400,
+    "closing_balance_cents": 180467
+  },
+  "transactions": [
+    {
+      "date": "2026-04-06",
+      "description": "Bayline Tolls",
+      "amount_cents": 1578,
+      "kind": "purchase",
+      "category": "transport"
+    },
+    {
+      "date": "2026-04-09",
+      "description": "Brightwater Energy",
+      "amount_cents": 14909,
+      "kind": "purchase",
+      "category": "utilities"
+    },
+    {
+      "date": "2026-04-09",
+      "description": "Little Fins Swim School",
+      "amount_cents": 2862,
+      "kind": "purchase",
+      "category": "education"
+    },
+    {
+      "date": "2026-04-20",
+      "description": "Corner Grocer Northcote",
+      "amount_cents": 3544,
+      "kind": "purchase",
+      "category": "groceries"
+    },
+    {
+      "date": "2026-04-20",
+      "description": "Hillcrest Butcher & Deli",
+      "amount_cents": 5259,
+      "kind": "purchase",
+      "category": "groceries"
+    },
+    {
+      "date": "2026-04-20",
+      "description": "Payment Received - Thank You",
+      "amount_cents": -65308,
+      "kind": "payment",
+      "category": null
+    },
+    {
+      "date": "2026-04-23",
+      "description": "Bayline Tolls",
+      "amount_cents": 3632,
+      "kind": "purchase",
+      "category": "transport"
+    },
+    {
+      "date": "2026-04-25",
+      "description": "Bayline Tolls",
+      "amount_cents": 2101,
+      "kind": "purchase",
+      "category": "transport"
+    },
+    {
+      "date": "2026-04-25",
+      "description": "City Metro Transit Topup",
+      "amount_cents": 4340,
+      "kind": "purchase",
+      "category": "transport"
+    },
+    {
+      "date": "2026-04-26",
+      "description": "Little Fins Swim School",
+      "amount_cents": 4465,
+      "kind": "purchase",
+      "category": "education"
+    },
+    {
+      "date": "2026-04-30",
+      "description": "Parkview Medical Centre",
+      "amount_cents": 7199,
+      "kind": "purchase",
+      "category": "health"
+    },
+    {
+      "date": "2026-05-01",
+      "description": "Hillcrest Butcher & Deli",
+      "amount_cents": 7221,
+      "kind": "purchase",
+      "category": "groceries"
+    },
+    {
+      "date": "2026-05-02",
+      "description": "Interest Charged on Purchases",
+      "amount_cents": 4218,
+      "kind": "interest",
+      "category": null
+    },
+    {
+      "date": "2026-05-02",
+      "description": "Parkview Medical Centre",
+      "amount_cents": -953,
+      "kind": "refund",
+      "category": "health"
+    }
+  ]
+}

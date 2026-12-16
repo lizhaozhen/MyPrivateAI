@@ -1,0 +1,123 @@
+{
+  "case_id": "03_year_rollover",
+  "layout": "day_month",
+  "notes": "Dates like 03 JAN without a year, period spans New Year.",
+  "summary": {
+    "kind": "credit_card_statement",
+    "currency": "AUD",
+    "period_start": "2026-12-15",
+    "period_end": "2027-01-13",
+    "due_date": "2027-02-03",
+    "amount_due_cents": 138533,
+    "minimum_payment_cents": 2800,
+    "opening_balance_cents": 68102,
+    "closing_balance_cents": 138533
+  },
+  "transactions": [
+    {
+      "date": "2026-12-17",
+      "description": "Laneway Espresso Bar",
+      "amount_cents": 720,
+      "kind": "purchase",
+      "category": "eating_out"
+    },
+    {
+      "date": "2026-12-17",
+      "description": "Urban Threads Clothing",
+      "amount_cents": 12875,
+      "kind": "purchase",
+      "category": "shopping"
+    },
+    {
+      "date": "2026-12-18",
+      "description": "Circuit Electronics",
+      "amount_cents": 47882,
+      "kind": "purchase",
+      "category": "shopping"
+    },
+    {
+      "date": "2026-12-19",
+      "description": "Urban Threads Clothing",
+      "amount_cents": 12948,
+      "kind": "purchase",
+      "category": "shopping"
+    },
+    {
+      "date": "2026-12-22",
+      "description": "Greenleaf Supermarket",
+      "amount_cents": 7513,
+      "kind": "purchase",
+      "category": "groceries"
+    },
+    {
+      "date": "2026-12-24",
+      "description": "Circuit Electronics",
+      "amount_cents": -38019,
+      "kind": "refund",
+      "category": "shopping"
+    },
+    {
+      "date": "2026-12-24",
+      "description": "Golden Dragon Restaurant",
+      "amount_cents": 6505,
+      "kind": "purchase",
+      "category": "eating_out"
+    },
+    {
+      "date": "2026-12-25",
+      "description": "Payment Received - Thank You",
+      "amount_cents": -68381,
+      "kind": "payment",
+      "category": null
+    },
+    {
+      "date": "2026-12-28",
+      "description": "Circuit Electronics",
+      "amount_cents": 53050,
+      "kind": "purchase",
+      "category": "shopping"
+    },
+    {
+      "date": "2026-12-29",
+      "description": "Little Fins Swim School",
+      "amount_cents": 4969,
+      "kind": "purchase",
+      "category": "education"
+    },
+    {
+      "date": "2026-12-29",
+      "description": "Urban Threads Clothing",
+      "amount_cents": 14777,
+      "kind": "purchase",
+      "category": "shopping"
+    },
+    {
+      "date": "2027-01-02",
+      "description": "Wilson St Parking",
+      "amount_cents": 701,
+      "kind": "purchase",
+      "category": "transport"
+    },
+    {
+      "date": "2027-01-05",
+      "description": "Lucky Paws Vet Supplies",
+      "amount_cents": 2972,
+      "kind": "purchase",
+      "category": "others"
+    },
+    {
+      "date": "2027-01-07",
+      "description": "QuickBite Delivery",
+      "amount_cents": 5399,
+      "kind": "purchase",
+      "category": "eating_out"
+    },
+    {
+      "date": "2027-01-07",
+      "description": "Urban Threads Clothing",
+      "amount_cents": 6520,
+      "kind": "purchase",
+      "category": "shopping"
+    }
+  ]
+}

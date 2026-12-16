@@ -1,0 +1,340 @@
+{
+  "case_id": "05_multi_page_subtotals",
+  "layout": "multi_page",
+  "notes": "Three pages with carried-forward subtotals to ignore.",
+  "summary": {
+    "kind": "credit_card_statement",
+    "currency": "AUD",
+    "period_start": "2026-07-01",
+    "period_end": "2026-07-30",
+    "due_date": "2026-08-20",
+    "amount_due_cents": 459367,
+    "minimum_payment_cents": 9200,
+    "opening_balance_cents": 198551,
+    "closing_balance_cents": 459367
+  },
+  "transactions": [
+    {
+      "date": "2026-07-02",
+      "description": "Bayline Tolls",
+      "amount_cents": 3297,
+      "kind": "purchase",
+      "category": "transport"
+    },
+    {
+      "date": "2026-07-02",
+      "description": "Parkview Medical Centre",
+      "amount_cents": 4612,
+      "kind": "purchase",
+      "category": "health"
+    },
+    {
+      "date": "2026-07-02",
+      "description": "RideNow Trip",
+      "amount_cents": 3881,
+      "kind": "purchase",
+      "category": "transport"
+    },
+    {
+      "date": "2026-07-03",
+      "description": "Brightwater Energy",
+      "amount_cents": 12673,
+      "kind": "purchase",
+      "category": "utilities"
+    },
+    {
+      "date": "2026-07-03",
+      "description": "Riverlink Broadband",
+      "amount_cents": 7906,
+      "kind": "purchase",
+      "category": "utilities"
+    },
+    {
+      "date": "2026-07-05",
+      "description": "QuickBite Delivery",
+      "amount_cents": 2904,
+      "kind": "purchase",
+      "category": "eating_out"
+    },
+    {
+      "date": "2026-07-06",
+      "description": "Brightwater Energy",
+      "amount_cents": 20413,
+      "kind": "purchase",
+      "category": "utilities"
+    },
+    {
+      "date": "2026-07-06",
+      "description": "Coastal Water Services",
+      "amount_cents": 12047,
+      "kind": "purchase",
+      "category": "utilities"
+    },
+    {
+      "date": "2026-07-06",
+      "description": "Lucky Paws Vet Supplies",
+      "amount_cents": 4620,
+      "kind": "purchase",
+      "category": "others"
+    },
+    {
+      "date": "2026-07-06",
+      "description": "Urban Threads Clothing",
+      "amount_cents": 13027,
+      "kind": "purchase",
+      "category": "shopping"
+    },
+    {
+      "date": "2026-07-10",
+      "description": "Harbourside Fresh Market",
+      "amount_cents": 11085,
+      "kind": "purchase",
+      "category": "groceries"
+    },
+    {
+      "date": "2026-07-11",
+      "description": "Payment Received - Thank You",
+      "amount_cents": -67694,
+      "kind": "payment",
+      "category": null
+    },
+    {
+      "date": "2026-07-12",
+      "description": "Smile Dental Clinic",
+      "amount_cents": 25565,
+      "kind": "purchase",
+      "category": "health"
+    },
+    {
+      "date": "2026-07-13",
+      "description": "Harbourside Fresh Market",
+      "amount_cents": -4080,
+      "kind": "refund",
+      "category": "groceries"
+    },
+    {
+      "date": "2026-07-13",
+      "description": "Paper & Pen Stationers",
+      "amount_cents": 2260,
+      "kind": "purchase",
+      "category": "shopping"
+    },
+    {
+      "date": "2026-07-13",
+      "description": "Wellcare Pharmacy",
+      "amount_cents": 7700,
+      "kind": "purchase",
+      "category": "health"
+    },
+    {
+      "date": "2026-07-14",
+      "description": "QuickBite Delivery",
+      "amount_cents": 4931,
+      "kind": "purchase",
+      "category": "eating_out"
+    },
+    {
+      "date": "2026-07-16",
+      "description": "Bright Minds Tutoring",
+      "amount_cents": 8723,
+      "kind": "purchase",
+      "category": "education"
+    },
+    {
+      "date": "2026-07-16",
+      "description": "Corner Grocer Northcote",
+      "amount_cents": 2269,
+      "kind": "purchase",
+      "category": "groceries"
+    },
+    {
+      "date": "2026-07-16",
+      "description": "Pizza Corner Takeaway",
+      "amount_cents": 5290,
+      "kind": "purchase",
+      "category": "eating_out"
+    },
+    {
+      "date": "2026-07-18",
+      "description": "Harbourside Fresh Market",
+      "amount_cents": 5634,
+      "kind": "purchase",
+      "category": "groceries"
+    },
+    {
+      "date": "2026-07-19",
+      "description": "Coastal Water Services",
+      "amount_cents": 10025,
+      "kind": "purchase",
+      "category": "utilities"
+    },
+    {
+      "date": "2026-07-19",
+      "description": "Homeware Depot",
+      "amount_cents": 6983,
+      "kind": "purchase",
+      "category": "shopping"
+    },
+    {
+      "date": "2026-07-19",
+      "description": "Little Fins Swim School",
+      "amount_cents": 4564,
+      "kind": "purchase",
+      "category": "education"
+    },
+    {
+      "date": "2026-07-19",
+      "description": "Lucky Paws Vet Supplies",
+      "amount_cents": 8283,
+      "kind": "purchase",
+      "category": "others"
+    },
+    {
+      "date": "2026-07-19",
+      "description": "PAYPAL *MK8812",
+      "amount_cents": 4359,
+      "kind": "purchase",
+      "category": "others"
+    },
+    {
+      "date": "2026-07-20",
+      "description": "Stellar Streaming Sub",
+      "amount_cents": 1337,
+      "kind": "purchase",
+      "category": "others"
+    },
+    {
+      "date": "2026-07-20",
+      "description": "Stellar Streaming Sub",
+      "amount_cents": 2154,
+      "kind": "purchase",
+      "category": "others"
+    },
+    {
+      "date": "2026-07-21",
+      "description": "Urban Threads Clothing",
+      "amount_cents": 4253,
+      "kind": "purchase",
+      "category": "shopping"
+    },
+    {
+      "date": "2026-07-22",
+      "description": "Corner Grocer Northcote",
+      "amount_cents": 4144,
+      "kind": "purchase",
+      "category": "groceries"
+    },
+    {
+      "date": "2026-07-22",
+      "description": "RideNow Trip",
+      "amount_cents": 3181,
+      "kind": "purchase",
+      "category": "transport"
+    },
+    {
+      "date": "2026-07-23",
+      "description": "Brightwater Energy",
+      "amount_cents": 17605,
+      "kind": "purchase",
+      "category": "utilities"
+    },
+    {
+      "date": "2026-07-24",
+      "description": "Homeware Depot",
+      "amount_cents": 8470,
+      "kind": "purchase",
+      "category": "shopping"
+    },
+    {
+      "date": "2026-07-25",
+      "description": "Bright Minds Tutoring",
+      "amount_cents": 14565,
+      "kind": "purchase",
+      "category": "education"
+    },
+    {
+      "date": "2026-07-25",
+      "description": "QuickBite Delivery",
+      "amount_cents": 6016,
+      "kind": "purchase",
+      "category": "eating_out"
+    },
+    {
+      "date": "2026-07-25",
+      "description": "Southern Fuel Kew",
+      "amount_cents": 5708,
+      "kind": "purchase",
+      "category": "transport"
+    },
+    {
+      "date": "2026-07-26",
+      "description": "PAYPAL *MK8812",
+      "amount_cents": 5785,
+      "kind": "purchase",
+      "category": "others"
+    },
+    {
+      "date": "2026-07-26",
+      "description": "QuickBite Delivery",
+      "amount_cents": 2888,
+      "kind": "purchase",
+      "category": "eating_out"
+    },
+    {
+      "date": "2026-07-27",
+      "description": "Brightwater Energy",
+      "amount_cents": 26228,
+      "kind": "purchase",
+      "category": "utilities"
+    },
+    {
+      "date": "2026-07-27",
+      "description": "Coastal Water Services",
+      "amount_cents": 8040,
+      "kind": "purchase",
+      "category": "utilities"
+    },
+    {
+      "date": "2026-07-27",
+      "description": "Stellar Streaming Sub",
+      "amount_cents": 1902,
+      "kind": "purchase",
+      "category": "others"
+    },
+    {
+      "date": "2026-07-28",
+      "description": "Golden Dragon Restaurant",
+      "amount_cents": 6235,
+      "kind": "purchase",
+      "category": "eating_out"
+    },
+    {
+      "date": "2026-07-28",
+      "description": "Northside Music Lessons",
+      "amount_cents": 9102,
+      "kind": "purchase",
+      "category": "education"
+    },
+    {
+      "date": "2026-07-29",
+      "description": "Pizza Corner Takeaway",
+      "amount_cents": 3867,
+      "kind": "purchase",
+      "category": "eating_out"
+    },
+    {
+      "date": "2026-07-29",
+      "description": "Urban Threads Clothing",
+      "amount_cents": 5035,
+      "kind": "purchase",
+      "category": "shopping"
+    },
+    {
+      "date": "2026-07-30",
+      "description": "Interest Charged on Purchases",
+      "amount_cents": 3024,
+      "kind": "interest",
+      "category": null
+    }
+  ]
+}

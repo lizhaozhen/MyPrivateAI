@@ -1,0 +1,123 @@
+{
+  "case_id": "04_cr_suffix_thousands",
+  "layout": "cr_suffix",
+  "notes": "Credits marked CR, amounts with thousands separators.",
+  "summary": {
+    "kind": "credit_card_statement",
+    "currency": "AUD",
+    "period_start": "2026-10-01",
+    "period_end": "2026-10-30",
+    "due_date": "2026-11-20",
+    "amount_due_cents": 242601,
+    "minimum_payment_cents": 4900,
+    "opening_balance_cents": 171702,
+    "closing_balance_cents": 242601
+  },
+  "transactions": [
+    {
+      "date": "2026-10-03",
+      "description": "Corner Grocer Northcote",
+      "amount_cents": 3600,
+      "kind": "purchase",
+      "category": "groceries"
+    },
+    {
+      "date": "2026-10-04",
+      "description": "Southern Fuel Kew",
+      "amount_cents": 5704,
+      "kind": "purchase",
+      "category": "transport"
+    },
+    {
+      "date": "2026-10-05",
+      "description": "Payment Received - Thank You",
+      "amount_cents": -25023,
+      "kind": "payment",
+      "category": null
+    },
+    {
+      "date": "2026-10-05",
+      "description": "Urban Threads Clothing",
+      "amount_cents": 3273,
+      "kind": "purchase",
+      "category": "shopping"
+    },
+    {
+      "date": "2026-10-06",
+      "description": "Wellcare Pharmacy",
+      "amount_cents": 6047,
+      "kind": "purchase",
+      "category": "health"
+    },
+    {
+      "date": "2026-10-07",
+      "description": "Lucky Paws Vet Supplies",
+      "amount_cents": 6763,
+      "kind": "purchase",
+      "category": "others"
+    },
+    {
+      "date": "2026-10-08",
+      "description": "Urban Threads Clothing",
+      "amount_cents": -1236,
+      "kind": "refund",
+      "category": "shopping"
+    },
+    {
+      "date": "2026-10-11",
+      "description": "Little Fins Swim School",
+      "amount_cents": 2255,
+      "kind": "purchase",
+      "category": "education"
+    },
+    {
+      "date": "2026-10-13",
+      "description": "RideNow Trip",
+      "amount_cents": 3840,
+      "kind": "purchase",
+      "category": "transport"
+    },
+    {
+      "date": "2026-10-14",
+      "description": "Brightwater Energy",
+      "amount_cents": 10334,
+      "kind": "purchase",
+      "category": "utilities"
+    },
+    {
+      "date": "2026-10-15",
+      "description": "Bright Minds Tutoring",
+      "amount_cents": 13787,
+      "kind": "purchase",
+      "category": "education"
+    },
+    {
+      "date": "2026-10-21",
+      "description": "Coastal Water Services",
+      "amount_cents": 5997,
+      "kind": "purchase",
+      "category": "utilities"
+    },
+    {
+      "date": "2026-10-25",
+      "description": "Circuit Electronics",
+      "amount_cents": 19917,
+      "kind": "purchase",
+      "category": "shopping"
+    },
+    {
+      "date": "2026-10-28",
+      "description": "Harbourside Fresh Market",
+      "amount_cents": 5741,
+      "kind": "purchase",
+      "category": "groceries"
+    },
+    {
+      "date": "2026-10-30",
+      "description": "Annual Card Fee",
+      "amount_cents": 9900,
+      "kind": "fee",
+      "category": null
+    }
+  ]
+}

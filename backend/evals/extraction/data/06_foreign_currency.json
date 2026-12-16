@@ -1,0 +1,102 @@
+{
+  "case_id": "06_foreign_currency",
+  "layout": "foreign",
+  "notes": "Foreign amounts shown beside the billed AUD amount.",
+  "summary": {
+    "kind": "credit_card_statement",
+    "currency": "AUD",
+    "period_start": "2026-06-10",
+    "period_end": "2026-07-09",
+    "due_date": "2026-07-30",
+    "amount_due_cents": 185854,
+    "minimum_payment_cents": 3700,
+    "opening_balance_cents": 34532,
+    "closing_balance_cents": 185854
+  },
+  "transactions": [
+    {
+      "date": "2026-06-10",
+      "description": "Skyward Airlines Online",
+      "amount_cents": 50779,
+      "kind": "purchase",
+      "category": "transport"
+    },
+    {
+      "date": "2026-06-11",
+      "description": "Fjord Design Studio",
+      "amount_cents": 54450,
+      "kind": "purchase",
+      "category": "shopping"
+    },
+    {
+      "date": "2026-06-16",
+      "description": "Hillcrest Butcher & Deli",
+      "amount_cents": 8433,
+      "kind": "purchase",
+      "category": "groceries"
+    },
+    {
+      "date": "2026-06-17",
+      "description": "Urban Threads Clothing",
+      "amount_cents": 10669,
+      "kind": "purchase",
+      "category": "shopping"
+    },
+    {
+      "date": "2026-06-21",
+      "description": "Laneway Espresso Bar",
+      "amount_cents": 1344,
+      "kind": "purchase",
+      "category": "eating_out"
+    },
+    {
+      "date": "2026-06-23",
+      "description": "Laneway Espresso Bar",
+      "amount_cents": -781,
+      "kind": "refund",
+      "category": "eating_out"
+    },
+    {
+      "date": "2026-06-24",
+      "description": "BPAY Payment",
+      "amount_cents": -66073,
+      "kind": "payment",
+      "category": null
+    },
+    {
+      "date": "2026-06-26",
+      "description": "Pixel Game Store",
+      "amount_cents": 58365,
+      "kind": "purchase",
+      "category": "shopping"
+    },
+    {
+      "date": "2026-07-02",
+      "description": "RideNow Trip",
+      "amount_cents": 5164,
+      "kind": "purchase",
+      "category": "transport"
+    },
+    {
+      "date": "2026-07-03",
+      "description": "Bright Minds Tutoring",
+      "amount_cents": 9634,
+      "kind": "purchase",
+      "category": "education"
+    },
+    {
+      "date": "2026-07-05",
+      "description": "Sakura Hotel Booking",
+      "amount_cents": 14010,
+      "kind": "purchase",
+      "category": "others"
+    },
+    {
+      "date": "2026-07-09",
+      "description": "Foreign Transaction Fee",
+      "amount_cents": 5328,
+      "kind": "fee",
+      "category": null
+    }
+  ]
+}

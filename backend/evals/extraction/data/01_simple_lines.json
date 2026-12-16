@@ -1,0 +1,88 @@
+{
+  "case_id": "01_simple_lines",
+  "layout": "simple",
+  "notes": "Baseline: one line per transaction, ISO dates, signed amounts.",
+  "summary": {
+    "kind": "credit_card_statement",
+    "currency": "AUD",
+    "period_start": "2026-09-01",
+    "period_end": "2026-09-30",
+    "due_date": "2026-10-21",
+    "amount_due_cents": 87692,
+    "minimum_payment_cents": 2500,
+    "opening_balance_cents": 77605,
+    "closing_balance_cents": 87692
+  },
+  "transactions": [
+    {
+      "date": "2026-09-03",
+      "description": "Bright Minds Tutoring",
+      "amount_cents": 9181,
+      "kind": "purchase",
+      "category": "education"
+    },
+    {
+      "date": "2026-09-06",
+      "description": "Bayline Tolls",
+      "amount_cents": 1163,
+      "kind": "purchase",
+      "category": "transport"
+    },
+    {
+      "date": "2026-09-07",
+      "description": "Paper & Pen Stationers",
+      "amount_cents": 2147,
+      "kind": "purchase",
+      "category": "shopping"
+    },
+    {
+      "date": "2026-09-10",
+      "description": "BPAY Payment",
+      "amount_cents": -62733,
+      "kind": "payment",
+      "category": null
+    },
+    {
+      "date": "2026-09-11",
+      "description": "Bayline Tolls",
+      "amount_cents": -875,
+      "kind": "refund",
+      "category": "transport"
+    },
+    {
+      "date": "2026-09-12",
+      "description": "Pizza Corner Takeaway",
+      "amount_cents": 3713,
+      "kind": "purchase",
+      "category": "eating_out"
+    },
+    {
+      "date": "2026-09-16",
+      "description": "Brightwater Energy",
+      "amount_cents": 31689,
+      "kind": "purchase",
+      "category": "utilities"
+    },
+    {
+      "date": "2026-09-20",
+      "description": "Bayline Tolls",
+      "amount_cents": 1708,
+      "kind": "purchase",
+      "category": "transport"
+    },
+    {
+      "date": "2026-09-22",
+      "description": "Greenleaf Supermarket",
+      "amount_cents": 20499,
+      "kind": "purchase",
+      "category": "groceries"
+    },
+    {
+      "date": "2026-09-28",
+      "description": "QuickBite Delivery",
+      "amount_cents": 3595,
+      "kind": "purchase",
+      "category": "eating_out"
+    }
+  ]
+}
