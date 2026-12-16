@@ -35,3 +35,10 @@ def test_unknown_or_blank_zone_falls_back_to_utc(monkeypatch, value):
     monkeypatch.setenv("MYPRIVATEAI_LOG_TIMEZONE", value)
 
     assert log_timezone() == ZoneInfo("UTC")
+
+
+def test_assistant_tool_calls_log_the_tool_and_outcome():
+    record = logging.LogRecord("test", logging.INFO, __file__, 1, "assistant_tool_called", (), None)
+    record.event, record.tool, record.outcome, record.prompt = "assistant.tool", "list_manual_expenses", "ok", "private"
+    logged = json.loads(JsonFormatter().format(record))
+    assert logged["tool"] == "list_manual_expenses" and logged["outcome"] == "ok" and "prompt" not in logged

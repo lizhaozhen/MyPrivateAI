@@ -57,9 +57,10 @@ These tests check the code around the model, not the model's accuracy.
 
 ## Evaluation
 
-[Extraction evaluation](EVALUATION.md) runs the real extraction code on 8 synthetic statements with known answers. With `gpt-6-luna`, it found all 142 transactions and 141 amounts were exact; the one sign error came from a credit column that text extraction flattens, and reconciliation flagged it.
+[Extraction evaluation](EXTRACTION_EVALUATION.md) runs the real extraction code on 8 synthetic statements with known answers. With `gpt-6-luna`, it found all 142 transactions and 141 amounts were exact; the one sign error came from a credit column that text extraction flattens, and reconciliation flagged it.
+
+[Assistant evaluation](ASSISTANT_EVALUATION.md) asks the real tool-calling loop 17 fixed questions over fictional data, 3 times each. It found that a vague `list_manual_expenses` description sent questions about recorded bills to document search; after rewriting the description, 51 of 51 answers passed. It also checks that the assistant asks for a missing amount or date, never claims an expense is saved, and ignores instructions hidden in documents.
 
 Still planned, tracked in the [roadmap](../ROADMAP.md):
 
-- **Assistant:** a fixed set of questions checking tool choice, arguments, refusing to invent figures and asking when the amount or date is missing.
 - **Retrieval:** recall at k on labelled questions and whether citations support the answer.

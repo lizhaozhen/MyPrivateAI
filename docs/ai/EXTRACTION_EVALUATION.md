@@ -1,6 +1,6 @@
 # Extraction evaluation
 
-[简体中文](EVALUATION.zh-CN.md)
+[简体中文](EXTRACTION_EVALUATION.zh-CN.md)
 
 On 8 synthetic credit card statements with 142 transactions, `gpt-6-luna` found every transaction and returned 141 of 142 amounts exactly. The one wrong amount was a refund read as a purchase, and the balance check flagged that statement for review. One run, 16 December 2026.
 

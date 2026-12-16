@@ -46,9 +46,10 @@ Each entry says what the technology does in this project. For why the AI parts a
 
 | Technology | Used for |
 | --- | --- |
-| pytest | 137 backend tests with synthetic PDFs and scripted model responses, run on SQLite and on a real pgvector database in CI |
+| pytest | 145 backend tests with synthetic PDFs and scripted model responses, run on SQLite and on a real pgvector database in CI |
 | Vitest and Testing Library | Frontend component and helper tests |
 | Extraction evaluation | Synthetic statements with exact answers, scored for recall, exact amounts and reconciliation, with tokens and latency per model |
+| Assistant evaluation | Fixed questions run through the real tool-calling loop over fictional data, checking tool choice, arguments, figures and refusals |
 | Playwright | End-to-end tests through the real frontend and backend against a fake model server |
 | Ruff, ESLint, TypeScript | Linting and type checking |
 | Size limits | At most 200 lines per file and 50 lines per function, checked in CI |

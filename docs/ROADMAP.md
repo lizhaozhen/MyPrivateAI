@@ -14,10 +14,10 @@ The goal is one closed loop: from a bank statement, to real monthly spending, to
 
 ## Now: evaluation and demo
 
-- [x] **Extraction evaluation.** 8 synthetic statements, one command, results in [Extraction evaluation](ai/EVALUATION.md).
+- [x] **Extraction evaluation.** 8 synthetic statements, one command, results in [Extraction evaluation](ai/EXTRACTION_EVALUATION.md).
 - [ ] **Keep column positions in extraction.** Pass word positions to the model so debit and credit columns keep their sign, then rerun the evaluation.
 - [ ] **Compare models.** Run the evaluation with a smaller hosted model and a local Ollama model, and compare accuracy, latency and tokens.
-- [ ] **Assistant evaluation.** A fixed set of questions with expected tool calls and arguments, including cases where the amount or date is missing.
+- [x] **Assistant evaluation.** 17 questions over fictional data, results in [Assistant evaluation](ai/ASSISTANT_EVALUATION.md).
 - [ ] **Retrieval evaluation.** Labelled questions measuring recall at k and whether citations support the answer.
 - [ ] **Repeatable demo.** Run the full flow with two fictional statements: analyse the first, edit a transaction, apply a description rule, then check the rule on the second and reload. Record a short walkthrough for the README.
 

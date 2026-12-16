@@ -21,7 +21,7 @@
 | `get_monthly_summary` | 只读 | 信用卡和手动支出的月度合计和分类明细，可以指定起止月份。 |
 | `add_manual_expense` | 写入 | 提议一笔手动支出，用户确认后才保存。 |
 
-每个工具是一个 [`Tool`](../../backend/app/assistant/tools.py)：名称、给模型看的说明、参数的 Pydantic 模型、类型和执行函数。参数格式由 Pydantic 模型生成，模型传来的参数也用同一个 Pydantic 模型校验。校验失败时错误会交回模型，让它修正或者追问用户。`category` 参数列出的是用户自己的分类。用户身份只从会话里取，不会作为工具参数。要增加能力，写一个工具并加进 [`registry.TOOLS`](../../backend/app/assistant/registry.py)。
+每个工具是一个 [`Tool`](../../backend/app/assistant/tools.py)：名称、给模型看的说明、参数的 Pydantic 模型、类型和执行函数。参数格式由 Pydantic 模型生成，模型传来的参数也用同一个 Pydantic 模型校验。校验失败时错误会交回模型，让它修正或者追问用户。`category` 参数列出的是用户自己的分类。用户身份只从会话里取，不会作为工具参数。要增加能力，写一个工具并加进 [`registry.TOOLS`](../../backend/app/assistant/registry.py)。模型靠说明来选工具，所以说明里要写清楚它能回答哪些问题；改完后运行 [Assistant 评估](../ai/ASSISTANT_EVALUATION.zh-CN.md)。每次调用都会记录工具名和结果（`ok`、`invalid` 或 `failed`），但从不记录参数。
 
 ## 确认修改
 

@@ -27,7 +27,7 @@ class JsonFormatter(logging.Formatter):
         "event", "method", "path", "status_code", "duration_ms",
         "size_bytes", "page_count", "page_number", "chunk_count", "error_type",
         "error_location", "provider", "endpoint", "error_code", "rate_limit_group",
-        "schema_version", "migration", "model", "input_tokens", "output_tokens",
+        "schema_version", "migration", "model", "input_tokens", "output_tokens", "tool", "outcome",
     )
 
     def __init__(self, timezone: ZoneInfo | None = None) -> None:

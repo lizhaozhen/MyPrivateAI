@@ -86,7 +86,10 @@ FINANCE_TOOLS = [
          "Propose recording spending that is not on a credit card, such as cash, transfers or bills. "
          "The user must confirm it before it is saved. Ask first if the amount or date is unclear.",
          ExpenseArguments, "write", propose_expense, save_expense),
-    Tool("list_manual_expenses", "List the user's manual expenses with their schedules and next due dates.",
+    Tool("list_manual_expenses",
+         "List the spending the user recorded in the app, such as insurance, bills, subscriptions and lessons, "
+         "with amounts, how often they repeat and the next due date. Use it before searching documents when "
+         "the question is about one of these payments, such as when the car insurance is due next.",
          NoArguments, "read", describe_expenses),
     Tool("get_monthly_summary",
          "Spending per calendar month from credit card statements and manual expenses, with category totals. "
