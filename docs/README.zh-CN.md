@@ -30,6 +30,7 @@
 | 文档 | 内容 |
 | --- | --- |
 | [AI 设计](ai/AI_DESIGN.zh-CN.md) | 每一处模型调用以及围绕它的校验 |
+| [提取评估](ai/EVALUATION.zh-CN.md) | 合成账单、打分方法和当前结果 |
 | [RAG 流程](ai/RAG.zh-CN.md) | 切片、Embedding、向量索引和检索 |
 | [本地模型](ai/LOCAL_MODELS.zh-CN.md) | 用 Ollama 运行聊天和 Embedding 模型 |
 

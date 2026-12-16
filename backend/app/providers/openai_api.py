@@ -23,6 +23,7 @@ from app.core.errors import (
 )
 from app.providers.ollama_api import create_embeddings as create_local_embeddings
 from app.providers.ollama_api import generate_text as generate_local_text
+from app.providers.usage import log_usage
 
 logger = logging.getLogger("myprivateai.provider")
 
@@ -78,6 +79,7 @@ def _request(path: str, payload: Dict[str, Any], base_url: str) -> Dict[str, Any
         raise ProviderResponseError("Could not connect to OpenAI or parse its response.") from error
     if not isinstance(result, dict):
         raise ProviderResponseError("OpenAI returned an invalid response.")
+    log_usage("openai", path, payload, result)
     return result
 
 

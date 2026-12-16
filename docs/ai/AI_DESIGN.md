@@ -46,7 +46,7 @@ Pages are split into 900-character chunks with 120 characters of overlap, never 
 
 [Provider code](../../backend/app/providers) · [Local models](LOCAL_MODELS.md)
 
-Chat and embeddings are configured separately. OpenAI (Responses API and embeddings) is the default, and Ollama can run either or both locally. [`tool_chat.py`](../../backend/app/providers/tool_chat.py) turns one neutral message format into OpenAI function calls or Ollama tools, so the assistant code does not depend on a provider. Provider errors are logged with a code but never with document content.
+Chat and embeddings are configured separately. OpenAI (Responses API and embeddings) is the default, and Ollama can run either or both locally. [`tool_chat.py`](../../backend/app/providers/tool_chat.py) turns one neutral message format into OpenAI function calls or Ollama tools, so the assistant code does not depend on a provider. Each call logs its token counts and provider errors log a code; neither includes prompts or document content.
 
 ## Testing
 
@@ -55,10 +55,11 @@ Chat and embeddings are configured separately. OpenAI (Responses API and embeddi
 
 These tests check the code around the model, not the model's accuracy.
 
-## Evaluation (not done yet)
+## Evaluation
 
-No measured accuracy figures exist yet. The planned evaluation, tracked in the [roadmap](../ROADMAP.md):
+[Extraction evaluation](EVALUATION.md) runs the real extraction code on 8 synthetic statements with known answers. With `gpt-6-luna`, it found all 142 transactions and 141 amounts were exact; the one sign error came from a credit column that text extraction flattens, and reconciliation flagged it.
 
-- **Extraction:** annotated fictional statements, measuring missed and duplicate rows, exact amounts, debit/credit direction, category agreement and balance differences, compared across models for accuracy, latency and cost.
+Still planned, tracked in the [roadmap](../ROADMAP.md):
+
 - **Assistant:** a fixed set of questions checking tool choice, arguments, refusing to invent figures and asking when the amount or date is missing.
 - **Retrieval:** recall at k on labelled questions and whether citations support the answer.

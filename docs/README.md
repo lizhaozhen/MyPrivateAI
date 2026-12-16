@@ -30,6 +30,7 @@ Start with the [architecture](ARCHITECTURE.md) for how the parts fit together, t
 | Document | What it covers |
 | --- | --- |
 | [AI design](ai/AI_DESIGN.md) | Overview of every model call and the checks around it |
+| [Extraction evaluation](ai/EVALUATION.md) | Synthetic statements, scoring and current results |
 | [RAG pipeline](ai/RAG.md) | Chunking, embeddings, vector indexes and retrieval |
 | [Local models](ai/LOCAL_MODELS.md) | Running chat and embeddings with Ollama |
 

@@ -46,7 +46,7 @@ Assistant 是一个不依赖 Agent 框架的小型工具调用循环：
 
 [服务代码](../../backend/app/providers) · [本地模型](LOCAL_MODELS.zh-CN.md)
 
-聊天模型和 Embedding 模型分别配置。默认使用 OpenAI（Responses API 和 Embeddings），Ollama 可在本地运行其中之一或两者。[`tool_chat.py`](../../backend/app/providers/tool_chat.py) 把一种中立的消息格式转换成 OpenAI 函数调用或 Ollama 工具，Assistant 代码因此不依赖具体服务商。服务错误会带错误码记录日志，但从不记录文档内容。
+聊天模型和 Embedding 模型分别配置。默认使用 OpenAI（Responses API 和 Embeddings），Ollama 可在本地运行其中之一或两者。[`tool_chat.py`](../../backend/app/providers/tool_chat.py) 把一种中立的消息格式转换成 OpenAI 函数调用或 Ollama 工具，Assistant 代码因此不依赖具体服务商。每次调用都会记录 token 数，服务错误会记录错误码；两者都不包含提示词或文档内容。
 
 ## 测试
 
@@ -55,10 +55,11 @@ Assistant 是一个不依赖 Agent 框架的小型工具调用循环：
 
 这些测试验证的是模型周围的代码，不是模型本身的准确率。
 
-## 评估（尚未完成）
+## 评估
 
-目前还没有实测的准确率数据。计划中的评估记录在[路线图](../ROADMAP.zh-CN.md)里：
+[提取评估](EVALUATION.zh-CN.md)在 8 份已知答案的合成账单上运行真实的提取代码。使用 `gpt-6-luna` 时，142 笔交易全部找到，141 个金额完全正确；唯一的正负号错误来自被文字提取压平的贷方列，并被对账标记出来。
 
-- **提取：** 用标注过的虚构账单，统计漏提和重复的交易、金额完全正确率、借贷方向、分类一致率和对账差额，并比较不同模型的准确率、延迟和成本。
+仍在计划中的评估记录在[路线图](../ROADMAP.zh-CN.md)里：
+
 - **Assistant：** 用一组固定问题检查工具选择、参数、是否拒绝编造数字，以及缺少金额或日期时是否追问。
 - **检索：** 在标注问题上测 recall@k，并检查引用是否支撑答案。

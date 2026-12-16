@@ -19,6 +19,8 @@ MyPrivateAI is a local-first app for making bank PDF statements usable. Upload a
 - **RAG with citations:** page-aware chunks in Chroma or pgvector, filtered to your own documents, with answers citing file and page.
 - **Provider choice:** OpenAI or a local Ollama model, set separately for chat and embeddings.
 
+- **Measured:** on 8 synthetic statements (142 transactions) the extraction found every row and got 141 amounts exact; the one sign error was caught by reconciliation. [Extraction evaluation](docs/ai/EVALUATION.md)
+
 [AI design](docs/ai/AI_DESIGN.md) explains each model call and the checks around it.
 
 ## Run the app

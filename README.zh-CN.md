@@ -19,6 +19,8 @@ MyPrivateAI 是一个本地优先的银行 PDF 账单工具。上传信用卡账
 - **带引用的 RAG：** 按页切片，存入 Chroma 或 pgvector，只检索你自己的文档，回答注明文件和页码。
 - **模型可选：** OpenAI 或本地 Ollama，聊天和 Embedding 分别配置。
 
+- **有实测数据：** 在 8 份合成账单（142 笔交易）上，提取找到了每一行，141 个金额完全正确；唯一的正负号错误被对账发现。[提取评估](docs/ai/EVALUATION.zh-CN.md)
+
 [AI 设计](docs/ai/AI_DESIGN.zh-CN.md)说明每一处模型调用以及围绕它的校验。
 
 ## 启动应用

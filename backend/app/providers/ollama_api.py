@@ -6,6 +6,7 @@ from typing import Any, Dict, List
 import httpx2
 
 from app.core.errors import ProviderResponseError, ServiceUnavailableError
+from app.providers.usage import log_usage
 
 logger = logging.getLogger("myprivateai.provider")
 
@@ -33,6 +34,7 @@ def _post(base_url: str, endpoint: str, payload: Dict[str, Any]) -> Dict[str, An
         ) from error
     if not isinstance(result, dict):
         raise ProviderResponseError("Ollama returned an invalid response.")
+    log_usage("ollama", endpoint, payload, result)
     return result
 
 
