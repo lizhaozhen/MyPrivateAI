@@ -12,9 +12,18 @@ MyPrivateAI is a local-first app for making bank PDF statements usable. Upload a
 - **Assets & Liabilities** records what you own and owe as dated balances and charts net worth at each month end.
 - **Assistant** is a chat that records manual expenses, answers questions about monthly spending and cites indexed PDFs. Any change it proposes is saved only after you confirm it.
 
+## How it uses AI
+
+- **Statement extraction:** a chat model turns each PDF page into typed transactions. Code then validates the schema, matches every row to text on its page and reconciles balances in integer cents. Results are drafts for you to review.
+- **Tool-calling assistant:** a small agent loop written without a framework. Tools have Pydantic-validated arguments, the model never computes totals itself, and every write waits for your confirmation.
+- **RAG with citations:** page-aware chunks in Chroma or pgvector, filtered to your own documents, with answers citing file and page.
+- **Provider choice:** OpenAI or a local Ollama model, set separately for chat and embeddings.
+
+[AI design](docs/ai/AI_DESIGN.md) explains each model call and the checks around it.
+
 ## Run the app
 
-Install Docker Desktop or Docker with Compose. Copy the example configuration if you are setting up the project for the first time. For OpenAI, add your API key and select a model available to your account. [Configuration example](.env.example) · [Local model setup](docs/LOCAL_MODELS.md)
+Install Docker Desktop or Docker with Compose. Copy the example configuration if you are setting up the project for the first time. For OpenAI, add your API key and select a model available to your account. [Configuration example](.env.example) · [Local model setup](docs/ai/LOCAL_MODELS.md)
 
 ```bash
 test -f .env || cp .env.example .env
@@ -23,19 +32,16 @@ docker compose up --build
 
 Open [MyPrivateAI](http://127.0.0.1:5173/), go to **Documents**, and upload a text-based credit card statement. In **Credit Cards**, open the saved draft and use **Manage categories** to define reusable rules. Use fictional or redacted PDFs for a public demo.
 
-By default, original PDFs and saved records live in the local Docker volume. With OpenAI configured, the backend sends extracted page text for analysis. Search indexing and Q&A use their configured providers. [Architecture and data flow](docs/ARCHITECTURE_FLOW.md)
+By default, original PDFs and saved records live in the local Docker volume. With OpenAI configured, the backend sends extracted page text for analysis. Search indexing and Q&A use their configured providers. [Architecture and data flow](docs/ARCHITECTURE.md)
 
 ## Documentation
 
-| Document | What it covers |
+| Start here | |
 | --- | --- |
-| [Guest and OIDC accounts](docs/USER_ACCOUNTS.md) | Guest sessions, registration, hosting and legacy data |
-| [Architecture](docs/ARCHITECTURE_FLOW.md) | Components, API paths, storage and model boundaries |
-| [PDF and Credit Cards implementation](docs/DOCUMENT_ANALYSIS.md) | Extraction, validation, editing and category rules |
-| [Developer guide](docs/DEVELOPMENT.md) | Native setup, Docker Watch, tests, CI and troubleshooting |
-| [Finance](docs/FINANCE.md) | Monthly spending, manual expenses and repeat schedules |
-| [Assistant](docs/ASSISTANT.md) | Chat, tools, confirming changes and adding tools |
-| [Assets and liabilities](docs/ASSETS.md) | Accounts, balance history and net worth |
-| [Development priorities](docs/DEVELOPMENT_PLAN.md) | Credit Cards polish, evaluation and demo delivery |
+| [Architecture](docs/ARCHITECTURE.md) | Components, API paths, storage and data flow |
+| [AI design](docs/ai/AI_DESIGN.md) | Extraction, assistant, RAG, providers, guardrails and evaluation |
+| [Tech stack](docs/TECH_STACK.md) | Languages, frameworks, AI, testing and cloud |
+| [Developer guide](docs/DEVELOPMENT.md) | Local setup, tests, CI and troubleshooting |
+| [Roadmap](docs/ROADMAP.md) | What is done and what comes next |
 
-[Deploy the frontend to Azure](docs/AZURE_FRONTEND.md) · [Deploy the backend to Azure](docs/AZURE_BACKEND.md)
+All feature, AI and deployment guides are listed in the [documentation index](docs/README.md).

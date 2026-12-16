@@ -1,0 +1,42 @@
+# 资产和负债
+
+[English](ASSETS.md)
+
+**Assets & Liabilities** 页面（`/assets`）记录家里拥有的和欠下的，并显示净资产随时间的变化。目前所有余额都要手动录入，信用卡欠款也一样，还不会从已上传的账单里自动读取。
+
+## 账户和余额
+
+每个账户有名称、方向（资产或负债）和类型。方向在创建时确定，之后不能改；类型可以改，但只能在同一方向内选。
+
+| 方向 | 类型 |
+| --- | --- |
+| 资产 | 现金和储蓄、offset 账户、养老金（superannuation）、房产、投资、车辆、其他 |
+| 负债 | 房贷、信用卡、车贷、个人贷款、其他 |
+
+创建账户时要填期初余额和日期。**Update** 记录一笔新余额。每笔余额都按日期保留，形成账户的历史；同一天再记一次会覆盖原来那笔。**History** 按从新到旧列出记录，记错的可以删掉。账户至少保留一笔余额，想删掉最后一笔就直接删除账户。
+
+金额都是正数：资产写价值，负债写还欠的金额。允许填 0，比如已经还清的贷款。日期范围从 2000 年到今天。金额都按 AUD 记。[实现](../../backend/app/finance/accounts.py) · [余额](../../backend/app/finance/balances.py)
+
+## 净资产
+
+净资产 = 各项资产最新余额之和 − 各项负债最新余额之和。趋势图显示从最早一笔余额所在的月份到当前月份，每个月末的资产、负债和净资产。计算某个月末时，每个账户取当天或之前最近的一笔余额；在第一笔余额之前按 0 计。当前月份按今天计算。至少有两个月的数据时才显示图表。[实现](../../backend/app/finance/net_worth.py) · [测试](../../backend/tests/test_net_worth.py)
+
+## API
+
+| 方法和路径 | 用途 |
+| --- | --- |
+| `GET /api/finance/accounts` | 列出账户，带最新余额和完整历史 |
+| `POST /api/finance/accounts` | 新增账户和期初余额。和第一笔手动支出一样，第一次新增会创建访客会话 |
+| `PUT /api/finance/accounts/{id}` | 修改账户名称或类型 |
+| `DELETE /api/finance/accounts/{id}` | 删除账户及其所有余额 |
+| `POST /api/finance/accounts/{id}/balances` | 记录一笔余额，同一天已有的会被覆盖 |
+| `DELETE /api/finance/accounts/{id}/balances/{YYYY-MM-DD}` | 删除一笔余额；如果是最后一笔，返回 409 |
+| `GET /api/finance/net-worth` | 当前合计和每月月末数值 |
+
+第 4 号数据库迁移新增了 `net_worth_accounts` 和 `account_balances` 两张表。
+
+## 暂未支持
+
+- 从已上传的账单读取信用卡欠款。
+- Assistant 工具，比如回答“我的净资产是多少”，或在聊天里记录余额。
+- 在房贷模拟里使用 offset 和房贷余额。

@@ -24,7 +24,7 @@ npm run dev
 
 ## 代码目录
 
-前端的 Next.js 路由放在 `frontend/src/app`，通用工具放在 `frontend/src/lib`，各板块的界面和数据处理放在 `frontend/src/features/<板块>`（`workspace`、`documents`、`billing`、`finance`）。来自 [shadcn/ui](https://ui.shadcn.com/) 的通用界面组件放在 `frontend/src/components/ui`，需要更多组件时运行 `npx shadcn@latest add <名称>`，并保证每个文件不超过行数限制。`native-select.tsx` 是项目自己写的小组件，把普通 `<select>` 做成和其他输入框一致的样式；表单需要原生下拉框时使用它。颜色是 `frontend/src/style.css` 里的 CSS 变量（`primary`、`muted-foreground`、`border`、`chart-1` 到 `chart-5` 等），请使用 `text-muted-foreground`、`bg-primary` 这类类名，不要写固定的十六进制颜色。图标使用 `lucide-react`。跨目录引用使用 `@/` 别名，例如 `@/lib/routes`；同一目录内使用 `./`。后端在 `backend/app` 下按板块分包：`billing`、`customers`、`documents`、`ingestion`、`jobs`（表单自动填写）、`rag`、`retrieval` 和 `providers`；HTTP 路由在 `api`，共用的基础设施在 `core`。
+前端的 Next.js 路由放在 `frontend/src/app`，通用工具放在 `frontend/src/lib`，各板块的界面和数据处理放在 `frontend/src/features/<板块>`（`workspace`、`documents`、`billing`、`finance`、`assets`、`assistant`）。来自 [shadcn/ui](https://ui.shadcn.com/) 的通用界面组件放在 `frontend/src/components/ui`，需要更多组件时运行 `npx shadcn@latest add <名称>`，并保证每个文件不超过行数限制。`native-select.tsx` 是项目自己写的小组件，把普通 `<select>` 做成和其他输入框一致的样式；表单需要原生下拉框时使用它。颜色是 `frontend/src/style.css` 里的 CSS 变量（`primary`、`muted-foreground`、`border`、`chart-1` 到 `chart-5` 等），请使用 `text-muted-foreground`、`bg-primary` 这类类名，不要写固定的十六进制颜色。图标使用 `lucide-react`。跨目录引用使用 `@/` 别名，例如 `@/lib/routes`；同一目录内使用 `./`。后端在 `backend/app` 下按板块分包：`assistant`（调用工具的聊天）、`billing`、`customers`、`documents`、`finance`（支出、汇总、账户和净资产）、`ingestion`、`jobs`（表单自动填写）、`rag`、`retrieval` 和 `providers`；HTTP 路由在 `api`，共用的基础设施在 `core`。
 
 ## 检查与交付
 
@@ -32,7 +32,7 @@ npm run dev
 
 在仓库根目录运行 `python3 scripts/check_code_size.py`，检查 AGENTS.md 的行数限制：每个源码文件不超过 200 行，每个 Python 函数不超过 50 行；前端文件和函数的同样限制由 ESLint 检查。
 
-[GitHub Actions](../.github/workflows/ci.yml) 在推送或提交拉取请求时运行这些检查，构建 Docker 镜像，构建前端生产镜像并做冒烟测试，并用 `npm audit --omit=dev` 审计前端运行时依赖。后端依赖审计暂未加入 CI，因为 chromadb 还有尚无修复版本的安全公告。[Dependabot](../.github/dependabot.yml) 每周为 pip、npm、GitHub Actions 和 Docker 基础镜像提交更新拉取请求。[前端](AZURE_FRONTEND.zh-CN.md)和[后端](AZURE_BACKEND.zh-CN.md)分别通过各自的工作流发布镜像和部署到 Azure；两者在构建发布镜像前都会先跑与 CI 相同的验证。测试使用虚构 PDF 和模拟模型响应。真实模型的准确率需要单独评估。
+[GitHub Actions](../.github/workflows/ci.yml) 在推送或提交拉取请求时运行这些检查，构建 Docker 镜像，构建前端生产镜像并做冒烟测试，并用 `npm audit --omit=dev` 审计前端运行时依赖。后端依赖审计暂未加入 CI，因为 chromadb 还有尚无修复版本的安全公告。[Dependabot](../.github/dependabot.yml) 每周为 pip、npm、GitHub Actions 和 Docker 基础镜像提交更新拉取请求。[前端](deployment/AZURE_FRONTEND.zh-CN.md)和[后端](deployment/AZURE_BACKEND.zh-CN.md)分别通过各自的工作流发布镜像和部署到 Azure；两者在构建发布镜像前都会先跑与 CI 相同的验证。测试使用虚构 PDF 和模拟模型响应。真实模型的准确率需要单独评估。
 
 ## 端到端测试
 
@@ -60,7 +60,7 @@ cd e2e && npm install && npx playwright install chromium
 - **页面能打开，但按钮和上传没有反应。** Next.js 开发服务器只向 `frontend/next.config.mjs` 中 `allowedDevOrigins` 列出的来源提供热更新连接，缺少这个连接时页面无法进入可交互状态。当前配置允许 `127.0.0.1` 和 `localhost`。如果通过其他主机名访问开发服务器，请把它加入该配置并重启前端。
 - **上传后分析失败。** PDF 仍在 Documents。先看界面提示，修复模型或提取问题后点 **Analyse**。已保存的文件无需重传。
 - **后端日志。** 用 `docker compose logs -f backend`。应用 JSON 日志使用霍巴特当地时间，并带 UTC 偏移。日志省略请求正文、文件名和文档内容。向量索引无法打开时，Documents 仍可列出已保存文件及上次的索引状态。
-- **数据存储。** Docker 使用 `myprivateai_data` 数据卷。停止或重建容器会保留数据卷。具体路径见[架构](ARCHITECTURE_FLOW.zh-CN.md)。
+- **数据存储。** Docker 使用 `myprivateai_data` 数据卷。停止或重建容器会保留数据卷。具体路径见[架构](ARCHITECTURE.zh-CN.md)。
 
 ## 把 Docker 数据迁到 Mac 文件夹
 
