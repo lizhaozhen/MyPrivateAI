@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths:
       - 'infra/azure-bootstrap/**'
-      - 'infra/azure-frontend/**'
+      - 'infra/azure-app/**'
       - '.github/workflows/deploy-azure-infrastructure.yml'
 
 concurrency:
@@ -26,7 +26,7 @@ jobs:
     defaults:
       run:
         shell: bash
-        working-directory: infra/azure-frontend
+        working-directory: infra/azure-app
     env:
       ARM_USE_OIDC: 'true'
       ARM_USE_AZUREAD: 'true'
@@ -94,7 +94,7 @@ jobs:
           fi
           result=0
           terraform plan -input=false -no-color -lock-timeout=5m -detailed-exitcode \
-            -out="$RUNNER_TEMP/azure-frontend.tfplan" || result=$?
+            -out="$RUNNER_TEMP/azure-app.tfplan" || result=$?
           case "$result" in
             0) echo 'changes=false' >> "$GITHUB_OUTPUT" ;;
             2) echo 'changes=true' >> "$GITHUB_OUTPUT" ;;
@@ -102,7 +102,7 @@ jobs:
           esac
       - name: Apply the saved plan
         if: steps.plan.outputs.changes == 'true'
-        run: terraform apply -input=false -no-color -lock-timeout=5m "$RUNNER_TEMP/azure-frontend.tfplan"
+        run: terraform apply -input=false -no-color -lock-timeout=5m "$RUNNER_TEMP/azure-app.tfplan"
       - name: Verify the deployed frontend
         if: env.FRONTEND_IMAGE != ''
         run: |

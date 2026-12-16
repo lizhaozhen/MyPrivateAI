@@ -33,7 +33,7 @@ terraform -chdir=infra/azure-bootstrap apply
 
 ## 自动应用基础设施变更
 
-在 `main` 推送修改 `infra/azure-bootstrap/**`、`infra/azure-frontend/**` 或基础设施工作流的提交会运行共享的 Terraform 工作流。前端尚未配置时，工作流会验证初始化配置。首次填写镜像变量后，也可以手动运行一次。Terraform 计划退出码为 2 时应用这份保存的计划，无变更时跳过 apply，出错时停止。首次部署后的镜像更新由独立的[前端工作流](AZURE_FRONTEND.zh-CN.md)处理。
+在 `main` 推送修改 `infra/azure-bootstrap/**`、`infra/azure-app/**` 或基础设施工作流的提交会运行共享的 Terraform 工作流。`infra/azure-app` 包含整个应用栈：Container Apps 环境、前后端应用和后端存储。它最初叫 `infra/azure-frontend`，所以远程状态的 key 仍是 `azure-frontend.tfstate`。请保留这个 key：改了它，Terraform 会读到空状态并重建所有资源。前端尚未配置时，工作流会验证初始化配置。首次填写镜像变量后，也可以手动运行一次。Terraform 计划退出码为 2 时应用这份保存的计划，无变更时跳过 apply，出错时停止。首次部署后的镜像更新由独立的[前端工作流](AZURE_FRONTEND.zh-CN.md)处理。
 
 基础设施和应用发布共用一个队列，避免镜像更新与 Terraform 同时修改应用。
 

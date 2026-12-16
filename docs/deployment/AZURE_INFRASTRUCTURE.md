@@ -33,7 +33,7 @@ Use `terraform -chdir=infra/azure-bootstrap output github_infrastructure_variabl
 
 ## Automatic infrastructure changes
 
-On `main`, a push that changes `infra/azure-bootstrap/**`, `infra/azure-frontend/**`, or the infrastructure workflow runs the shared Terraform workflow. The workflow validates bootstrap changes before the frontend is configured. A manual run is also available for the first deployment after saving the image variables. Terraform applies its saved plan when the detailed exit code is 2, skips apply on a no-change result, and stops on errors. The frontend app's separate [delivery workflow](AZURE_FRONTEND.md) handles new image versions after the first deployment.
+On `main`, a push that changes `infra/azure-bootstrap/**`, `infra/azure-app/**`, or the infrastructure workflow runs the shared Terraform workflow. `infra/azure-app` holds the whole application stack: the Container Apps environment, the frontend and backend apps and the backend storage. It was first named `infra/azure-frontend`, so its remote state key is still `azure-frontend.tfstate`; keep that key, because changing it would point Terraform at empty state and recreate every resource. The workflow validates bootstrap changes before the frontend is configured. A manual run is also available for the first deployment after saving the image variables. Terraform applies its saved plan when the detailed exit code is 2, skips apply on a no-change result, and stops on errors. The frontend app's separate [delivery workflow](AZURE_FRONTEND.md) handles new image versions after the first deployment.
 
 Infrastructure and app releases share a deployment queue so that image updates and Terraform changes run one at a time.
 
