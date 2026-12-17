@@ -14,7 +14,7 @@ const groups: { title: string; features: Feature[] }[] = [
     { id: 'categories', title: 'Categories', icon: Tags, description: 'Edit your categories and move a bank description to one, across every statement.' },
   ] },
   { title: 'Home & wealth', features: [
-    { id: 'homeLoan', title: 'Home loan', icon: Home, description: 'See the mortgage, the offset and what is owed after the offset, over time.' },
+    { id: 'homeLoan', title: 'Home loan', icon: Home, description: 'See the mortgage and offset over time, and simulate when the loan is paid off.' },
     { id: 'netWorth', title: 'Net worth', icon: Landmark, description: 'Record what you own and owe as dated balances and watch net worth change.' },
   ] },
   { title: 'Tools', features: [

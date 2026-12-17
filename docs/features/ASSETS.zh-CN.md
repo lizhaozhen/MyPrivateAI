@@ -32,6 +32,7 @@
 | `POST /api/finance/accounts/{id}/balances` | 记录一笔余额，同一天已有的会被覆盖 |
 | `DELETE /api/finance/accounts/{id}/balances/{YYYY-MM-DD}` | 删除一笔余额；如果是最后一笔，返回 409 |
 | `GET /api/finance/net-worth` | 当前合计和每月月末数值 |
+| `POST /api/finance/home-loan/simulation` | 推算房贷和 offset 直到还清。没有房贷时返回 422 |
 
 第 4 号数据库迁移新增了 `net_worth_accounts` 和 `account_balances` 两张表。
 
@@ -39,8 +40,20 @@
 
 **Home loan** 页面（`/home-loan`）读取同样的账户。它把所有类型为 Mortgage 的负债和所有类型为 Offset account 的资产分别加总，显示房贷余额、offset，以及扣掉 offset 后还欠多少（最低为 0）。有两个日期的余额后会显示三者随时间变化的图：每个日期上，每个账户取当天或之前最近的一笔余额，第一笔之前按 0 计。页面还列出这些账户和最后更新日期。余额仍在 Net worth 页面录入。[homeLoan.ts](../../frontend/src/features/homeLoan/homeLoan.ts) · [测试](../../frontend/src/features/homeLoan/homeLoan.test.ts)
 
+### 还款模拟
+
+同一页面上的 **Payoff simulation** 卡片按月推算房贷，直到还清。需要输入年利率、每月还款额和每月到手收入。每月花销可以不填：不填时，取 Spending 页面上最近 6 个有花销的完整月份的平均值（信用卡加手动支出）。页面会在当前浏览器里记住这些输入。
+
+模拟从当前月份最新的房贷和 offset 余额开始。每个月：
+
+1. 利息 = 房贷余额减去 offset（最低为 0），乘以年利率的十二分之一。
+2. 还款先付利息，再还本金。最后一笔只还剩下的部分。
+3. 收入进入 offset，花销和还款从 offset 里出。offset 不会低于 0；如果会低于 0，页面会提示 offset 在哪个月用完。
+
+结果显示 offset 第一次覆盖房贷的月份、最后一笔还款还清房贷的月份，以及和同样的还款但没有 offset 相比，offset 省下多少利息。图表显示推算的房贷和 offset 余额。推算最长 50 年，所以还款额低于利息时房贷永远还不清。利率、收入和花销都按输入保持不变：不考虑通胀、利率变化或按日计息。运行模拟不会修改任何数据。[模拟](../../backend/app/finance/loan_simulation.py) · [从你的数据取输入](../../backend/app/finance/home_loan.py) · [测试](../../backend/tests/test_loan_simulation.py) · [页面](../../frontend/src/features/homeLoan/LoanSimulator.tsx)
+
 ## 暂未支持
 
 - 从已上传的账单读取信用卡欠款。
 - Assistant 工具，比如回答“我的净资产是多少”，或在聊天里记录余额。
-- 房贷的利率、还款额和还清日期，会随房贷模拟一起做。
+- 在服务器上保存房贷的利率和还款额，以及从 Assistant 运行模拟。

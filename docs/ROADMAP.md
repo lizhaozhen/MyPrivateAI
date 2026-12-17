@@ -23,7 +23,7 @@ The goal is one closed loop: from a bank statement, to real monthly spending, to
 
 ## Next: home loan simulation
 
-- [ ] Income and home loan offset payoff simulation using real monthly spending and the mortgage and offset balances shown on the Home loan page.
+- [x] Income and home loan offset payoff simulation using real monthly spending and the mortgage and offset balances shown on the Home loan page. [Details](features/ASSETS.md#payoff-simulation)
 - [ ] Expose the simulation, net worth and balance updates to the Assistant as tools, so it can answer "If I add $500 a month to the offset, when is the loan covered?".
 - [ ] Read credit card debt from uploaded statements instead of entering it by hand.
 

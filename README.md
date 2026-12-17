@@ -12,7 +12,7 @@ MyPrivateAI is a local-first app for making bank PDF statements usable. Upload a
   - **Credit cards** saves recognised statements as drafts. Browse transactions by date or category and change one transaction's category.
   - **Manual expenses** records cash, transfers and direct debits, one-off or repeating weekly, fortnightly, monthly, quarterly, twice a year or yearly.
   - **Categories** edits the category list and moves a bank description to a category across statements.
-- **Home loan** shows the mortgage, the offset and what is owed after the offset, with their history.
+- **Home loan** shows the mortgage, the offset and what is owed after the offset, with their history, and simulates when the offset covers the loan and when it is paid off.
 - **Net worth** records what you own and owe as dated balances and charts net worth at each month end.
 - **Assistant** is a chat that records manual expenses, answers questions about monthly spending and cites indexed PDFs. Any change it proposes is saved only after you confirm it.
 

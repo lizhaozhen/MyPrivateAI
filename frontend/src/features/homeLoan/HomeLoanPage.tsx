@@ -1,11 +1,14 @@
 'use client'
 
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { dollars, type Account } from '@/features/assets/accountApi'
 import { sectionPaths } from '@/lib/routes'
 import { homeLoanFrom, type HomeLoan } from './homeLoan'
+
+const LoanSimulator = dynamic(() => import('./LoanSimulator').then((module) => module.LoanSimulator), { ssr: false })
 
 const lines = [
   { key: 'loan', label: 'Loan balance', color: 'var(--chart-5)' },
@@ -55,7 +58,7 @@ function LoanDetail({ loan }: { loan: HomeLoan }) {
         </li>)}
       </ul>
     </Card>
-    <p className="text-xs text-muted-foreground">Interest rate, repayments and a payoff date come with the home loan simulation on the roadmap.</p>
+    <LoanSimulator />
   </>
 }
 

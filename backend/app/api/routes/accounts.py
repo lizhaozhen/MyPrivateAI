@@ -14,6 +14,8 @@ from app.finance.accounts import (
     update_account,
 )
 from app.finance.balances import delete_balance, record_balance
+from app.finance.home_loan import HomeLoanSimulation, simulate_home_loan
+from app.finance.loan_simulation import LoanTerms
 from app.finance.net_worth import NetWorth, summarize_net_worth
 
 router = APIRouter(prefix="/finance", tags=["assets and liabilities"])
@@ -55,3 +57,9 @@ def add_balance(account_id: str, balance: BalanceInput, customer: Customer) -> A
 @router.delete("/accounts/{account_id}/balances/{as_of}", response_model=Account)
 def remove_balance(account_id: str, as_of: date, customer: Customer) -> Account:
     return delete_balance(customer, account_id, as_of)
+
+
+@router.post("/home-loan/simulation", response_model=HomeLoanSimulation)
+def run_home_loan_simulation(terms: LoanTerms, customer: OptionalCustomer) -> HomeLoanSimulation:
+    """Project the mortgage and offset month by month; changes nothing."""
+    return simulate_home_loan(customer, terms)

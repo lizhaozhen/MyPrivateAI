@@ -32,6 +32,7 @@ Net worth is the sum of each asset's latest balance minus the sum of each liabil
 | `POST /api/finance/accounts/{id}/balances` | Record a balance, replacing one for the same date |
 | `DELETE /api/finance/accounts/{id}/balances/{YYYY-MM-DD}` | Delete one balance. Returns 409 when it is the last one |
 | `GET /api/finance/net-worth` | Current totals and month-end values |
+| `POST /api/finance/home-loan/simulation` | Project the mortgage and offset until payoff. Returns 422 when there is no mortgage |
 
 Schema migration 4 adds the `net_worth_accounts` and `account_balances` tables.
 
@@ -39,8 +40,20 @@ Schema migration 4 adds the `net_worth_accounts` and `account_balances` tables.
 
 The **Home loan** page at `/home-loan` reads the same accounts. It adds up every liability of type Mortgage and every asset of type Offset account, and shows the loan balance, the offset and what is owed after the offset (never below zero). A chart shows the three over time once there are balances on two dates: at each date every account counts at its latest balance on or before that date, and as zero before its first. The page lists the accounts with their last update. Balances are still recorded on the Net worth page. [homeLoan.ts](../../frontend/src/features/homeLoan/homeLoan.ts) · [Tests](../../frontend/src/features/homeLoan/homeLoan.test.ts)
 
+### Payoff simulation
+
+The **Payoff simulation** card on the same page projects the loan month by month until it is paid off. Enter the yearly interest rate, the monthly repayment and the monthly take-home pay. Monthly spending is optional: left blank, it is the average spending of the last 6 complete months that have any spending on the Spending page (credit cards plus manual expenses). The page remembers the inputs in this browser.
+
+The simulation starts from the latest mortgage and offset balances in the current month. Each month:
+
+1. Interest is the loan balance less the offset (never below zero), times a twelfth of the yearly rate.
+2. The repayment pays the interest and then the loan. The last repayment only pays what is left.
+3. Pay goes into the offset, and spending and the repayment come out of it. The offset never goes below zero. If it would, the page warns in which month the offset runs out.
+
+The result shows when the offset first covers the loan, when the last repayment clears it, and how much interest the offset saves compared with the same repayments and no offset. A chart shows the projected loan and offset. The projection stops after 50 years, so a repayment smaller than the interest never pays the loan off. Rates, pay and spending stay as entered: there is no inflation, rate change or daily interest. Running the simulation changes nothing. [Simulation](../../backend/app/finance/loan_simulation.py) · [Inputs from your data](../../backend/app/finance/home_loan.py) · [Tests](../../backend/tests/test_loan_simulation.py) · [Page](../../frontend/src/features/homeLoan/LoanSimulator.tsx)
+
 ## Not yet
 
 - Reading credit card debt from uploaded statements.
 - Assistant tools, such as answering "what is my net worth?" or recording a balance from chat.
-- Interest rate, repayments and a payoff date for the home loan, which come with the home loan simulation.
+- Saving the loan's rate and repayment on the server, and running the simulation from the Assistant.
