@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { apiErrorMessage } from '@/lib/apiErrors'
 import { CategoryManager } from './CategoryManager'
-import { billsCategoriesPath, sectionPaths } from '@/lib/routes'
+import { sectionPaths } from '@/lib/routes'
 import type { BillsData } from './billsData'
 import type { CategoryNames, CategorySettings } from './transactionCategories'
 
@@ -34,13 +34,13 @@ export function CategorySettingsPage({ initial }: { initial: BillsData | null })
     }
   }
   return <section className="py-7 sm:py-9" aria-labelledby="categories-title">
-    <a href={sectionPaths.billing} className="text-sm font-medium text-primary">← Back to statements</a>
-    <h2 id="categories-title" className="mt-3 text-2xl font-semibold tracking-tight">Manage categories</h2>
+    <h2 id="categories-title" className="text-2xl font-semibold tracking-tight sm:text-3xl">Categories</h2>
+    <p className="mt-2 text-sm text-muted-foreground">Shared by credit card transactions and manual expenses. Rules move bank descriptions to a category across statements.</p>
     {notice && <p role="status" className="mt-3 text-sm text-muted-foreground">{notice}</p>}
     {data ? <CategoryManager key={data.settings.revision}
       settings={data.settings} statements={data.statements} onApply={apply} />
       : <p className="mt-4 text-sm text-muted-foreground">
-        Could not load categories. <a href={billsCategoriesPath} className="font-medium text-primary">Reload</a>
+        Could not load categories. <a href={sectionPaths.categories} className="font-medium text-primary">Reload</a>
       </p>}
   </section>
 }

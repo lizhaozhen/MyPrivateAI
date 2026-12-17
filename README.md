@@ -7,9 +7,13 @@ MyPrivateAI is a local-first app for making bank PDF statements usable. Upload a
 ## What you can do
 
 - **Documents** detects document types and shows extracted bill details, page references and balance differences.
-- **Credit Cards** saves recognised credit card statements as drafts. Browse transactions by date or category, change one transaction, or move a bank description to a category and apply the rule across statements.
-- **Finance** totals spending by calendar month and category, combining saved credit card statements with manual expenses such as cash or direct debits. Manual expenses can be one-off or repeat weekly, fortnightly, monthly, quarterly, twice a year or yearly.
-- **Assets & Liabilities** records what you own and owe as dated balances and charts net worth at each month end.
+- **Overview** introduces the app, lists the getting-started steps and links to every feature.
+- **Spending** totals spending by calendar month and category, combining credit card statements with manual expenses, and filters by months, source and category. Its pages:
+  - **Credit cards** saves recognised statements as drafts. Browse transactions by date or category and change one transaction's category.
+  - **Manual expenses** records cash, transfers and direct debits, one-off or repeating weekly, fortnightly, monthly, quarterly, twice a year or yearly.
+  - **Categories** edits the category list and moves a bank description to a category across statements.
+- **Home loan** shows the mortgage, the offset and what is owed after the offset, with their history.
+- **Net worth** records what you own and owe as dated balances and charts net worth at each month end.
 - **Assistant** is a chat that records manual expenses, answers questions about monthly spending and cites indexed PDFs. Any change it proposes is saved only after you confirm it.
 
 ## How it uses AI
@@ -33,7 +37,7 @@ test -f .env || cp .env.example .env
 docker compose up --build
 ```
 
-Open [MyPrivateAI](http://127.0.0.1:5173/), go to **Documents**, and upload a text-based credit card statement. In **Credit Cards**, open the saved draft and use **Manage categories** to define reusable rules. Use fictional or redacted PDFs for a public demo.
+Open [MyPrivateAI](http://127.0.0.1:5173/), go to **Documents**, and upload a text-based credit card statement. In **Spending → Credit cards**, open the saved draft, and use **Spending → Categories** to define reusable rules. Use fictional or redacted PDFs for a public demo.
 
 By default, original PDFs and saved records live in the local Docker volume. With OpenAI configured, the backend sends extracted page text for analysis. Search indexing and Q&A use their configured providers. [Architecture and data flow](docs/ARCHITECTURE.md)
 

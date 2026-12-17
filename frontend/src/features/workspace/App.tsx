@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import type { CustomerSession } from '@/lib/customerSession'
 import { WorkspaceContent } from './WorkspaceContent'
 import { WorkspaceShell } from './WorkspaceShell'
-import { sectionForPath, sectionPaths, type SectionId } from '@/lib/routes'
+import { sectionForPath } from '@/lib/routes'
 import { useWorkspace, type WorkspaceSnapshot } from './workspace'
 
 const WorkspaceContext = createContext<ReturnType<typeof useWorkspace> | null>(null)
@@ -25,10 +25,8 @@ export default function App({ children, initial, session }: {
   )
 }
 
-export function WorkspacePage({ section }: { section: Exclude<SectionId, 'assistant' | 'billing' | 'finance' | 'assets'> }) {
+export function WorkspacePage() {
   const workspace = useContext(WorkspaceContext)
-  const router = useRouter()
   if (!workspace) throw new Error('Workspace layout is required.')
-  return <WorkspaceContent section={section} workspace={workspace}
-    onNavigate={(nextSection) => router.push(sectionPaths[nextSection])} />
+  return <WorkspaceContent workspace={workspace} />
 }

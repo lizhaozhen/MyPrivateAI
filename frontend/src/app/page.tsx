@@ -1,5 +1,5 @@
-import { WorkspacePage } from '@/features/workspace/App'
+import { Overview } from '@/features/overview/Overview'
 
 export default function OverviewPage() {
-  return <WorkspacePage section="overview" />
+  return <Overview />
 }

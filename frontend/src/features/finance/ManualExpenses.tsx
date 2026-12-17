@@ -36,10 +36,10 @@ export function ManualExpenses({ expenses, categories }: { expenses: ManualExpen
     }
   }
 
-  return <section className="pb-9" aria-labelledby="manual-expenses-title">
+  return <section className="py-7 sm:py-9" aria-labelledby="manual-expenses-title">
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h2 id="manual-expenses-title" className="text-xl font-semibold tracking-tight">Manual expenses</h2>
+        <h2 id="manual-expenses-title" className="text-2xl font-semibold tracking-tight sm:text-3xl">Manual expenses</h2>
         <p className="mt-1 text-sm text-muted-foreground">Cash, transfers and bills that are not on a credit card. Regular expenses ≈ {money(regular, 'AUD')} a month.</p>
       </div>
       {editing === null && <Button type="button" onClick={() => setEditing('new')}><Plus />Add expense</Button>}

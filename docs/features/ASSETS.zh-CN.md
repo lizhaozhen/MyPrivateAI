@@ -1,8 +1,8 @@
-# 资产和负债
+# 净资产和房贷
 
 [English](ASSETS.md)
 
-**Assets & Liabilities** 页面（`/assets`）记录家里拥有的和欠下的，并显示净资产随时间的变化。目前所有余额都要手动录入，信用卡欠款也一样，还不会从已上传的账单里自动读取。
+**Net worth** 页面（`/net-worth`）记录家里拥有的和欠下的，并显示净资产随时间的变化。目前所有余额都要手动录入，信用卡欠款也一样，还不会从已上传的账单里自动读取。
 
 ## 账户和余额
 
@@ -35,8 +35,12 @@
 
 第 4 号数据库迁移新增了 `net_worth_accounts` 和 `account_balances` 两张表。
 
+## 房贷
+
+**Home loan** 页面（`/home-loan`）读取同样的账户。它把所有类型为 Mortgage 的负债和所有类型为 Offset account 的资产分别加总，显示房贷余额、offset，以及扣掉 offset 后还欠多少（最低为 0）。有两个日期的余额后会显示三者随时间变化的图：每个日期上，每个账户取当天或之前最近的一笔余额，第一笔之前按 0 计。页面还列出这些账户和最后更新日期。余额仍在 Net worth 页面录入。[homeLoan.ts](../../frontend/src/features/homeLoan/homeLoan.ts) · [测试](../../frontend/src/features/homeLoan/homeLoan.test.ts)
+
 ## 暂未支持
 
 - 从已上传的账单读取信用卡欠款。
 - Assistant 工具，比如回答“我的净资产是多少”，或在聊天里记录余额。
-- 在房贷模拟里使用 offset 和房贷余额。
+- 房贷的利率、还款额和还清日期，会随房贷模拟一起做。

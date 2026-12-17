@@ -44,7 +44,7 @@ cd e2e && npm install && npx playwright install chromium
 
 之后在 `e2e/` 目录运行 `npm test`。每次运行都会重新构建并创建一个独立的 Docker 栈（`myprivateai-e2e`，端口 5174 和 8001），数据放在 tmpfs 里、每次都是空的，跑完自动删除，所以不会碰到 5173 上的应用和它的数据卷。这个栈里的后端连接的是[假模型服务](../e2e/fake_model/server.py)而不是 OpenAI：它识别文档分析的提示词，返回 [`statement_data.py`](../e2e/fixtures/statement_data.py) 里的虚构账单，所以测试不会产生付费请求，结果也始终一致。修改这些数据后，用 `backend/.venv/bin/python e2e/fixtures/generate_statement.py` 重新生成 `statement.pdf`。开始测试前，它会先请求一次测试会用到的每个页面，因为 Next 开发服务器会在页面第一次被请求时才编译。运行失败时，截图和 trace 保存在 `e2e/test-results`，可用 `npx playwright show-report` 打开报告。设置 `E2E_KEEP_STACK=1` 可在测试后保留 http://127.0.0.1:5174 上的栈用于调试，之后用 `npm run stack:down` 删除。
 
-目前的测试在 Documents 上传虚构账单并检查分析预览，再检查 Credit Cards 的账单摘要、分类汇总和交易明细。
+目前的测试在 Documents 上传虚构账单并检查分析预览，再打开 Spending → Credit cards 检查账单摘要、分类汇总和交易明细。
 
 在 Claude Code 中，[`.claude/settings.json`](../.claude/settings.json) 里的项目级 Stop hook 会在 Claude 每轮结束时运行 [`scripts/e2e_stop_hook.py`](../scripts/e2e_stop_hook.py)。它对 `frontend/`、`backend/` 和 `e2e/` 下的文件计算指纹（忽略 `.gitignore` 忽略的文件），只有和上一次通过时不同才运行 `npm test`，通过记录保存在 `.git/e2e-stop-hook.json`。测试失败会阻止 Claude 结束，并把测试输出交给 Claude 去修；如果 Claude 没改代码又一次结束，hook 不会重复运行。Docker 没有运行或缺少 `e2e/node_modules` 时，它会跳过并给出提示。删除这个状态文件可以强制重新运行。
 
@@ -83,4 +83,4 @@ docker compose -f docker-compose.yml -f docker-compose.local-data.yml run --rm -
 docker compose -f docker-compose.yml -f docker-compose.local-data.yml up -d --build
 ```
 
-刷新 Documents 和 Credit Cards，核对文件与账单。原命名卷继续保留。以后重建容器时沿用同一个配置组合和本机目录；开发时可用相同的两个 `-f` 参数加 `up --build --watch`。 [Docker 复制说明](https://docs.docker.com/reference/cli/docker/container/cp/)
+刷新 Documents 和 Spending → Credit cards，核对文件与账单。原命名卷继续保留。以后重建容器时沿用同一个配置组合和本机目录；开发时可用相同的两个 `-f` 参数加 `up --build --watch`。 [Docker 复制说明](https://docs.docker.com/reference/cli/docker/container/cp/)

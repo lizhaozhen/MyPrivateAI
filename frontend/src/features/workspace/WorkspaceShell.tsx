@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { Bot, CreditCard, FileText, Landmark, LayoutDashboard, Sparkles, Wallet, type LucideIcon } from 'lucide-react'
+import {
+  Bot, ChartPie, CreditCard, FileText, Home, Landmark, LayoutDashboard, ReceiptText, Sparkles, Tags, type LucideIcon,
+} from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import { sectionPaths, type SectionId } from '@/lib/routes'
@@ -12,15 +14,21 @@ type Props = { active: SectionId; health: Health | null; session: CustomerSessio
 type NavItem = { id: SectionId; label: string; icon: LucideIcon }
 
 const groups: { title: string; items: NavItem[] }[] = [
-  { title: 'Workspace', items: [
-    { id: 'overview', label: 'Overview', icon: LayoutDashboard }, { id: 'assistant', label: 'Assistant', icon: Bot },
-    { id: 'documents', label: 'Documents', icon: FileText },
+  { title: '', items: [{ id: 'overview', label: 'Overview', icon: LayoutDashboard }] },
+  { title: 'Spending', items: [
+    { id: 'spending', label: 'Summary', icon: ChartPie }, { id: 'cards', label: 'Credit cards', icon: CreditCard },
+    { id: 'manual', label: 'Manual expenses', icon: ReceiptText }, { id: 'categories', label: 'Categories', icon: Tags },
   ] },
-  { title: 'Money', items: [
-    { id: 'billing', label: 'Credit Cards', icon: CreditCard }, { id: 'finance', label: 'Finance', icon: Wallet },
-    { id: 'assets', label: 'Assets & Liabilities', icon: Landmark },
+  { title: 'Home & wealth', items: [
+    { id: 'homeLoan', label: 'Home loan', icon: Home }, { id: 'netWorth', label: 'Net worth', icon: Landmark },
+  ] },
+  { title: 'Tools', items: [
+    { id: 'assistant', label: 'Assistant', icon: Bot }, { id: 'documents', label: 'Documents', icon: FileText },
   ] },
 ]
+
+const pageTitles: Partial<Record<SectionId, string>> = { spending: 'Spending', cards: 'Spending · Credit cards',
+  manual: 'Spending · Manual expenses', categories: 'Spending · Categories' }
 
 export function WorkspaceShell({ active, health, session, children }: Props) {
   return (
@@ -28,7 +36,7 @@ export function WorkspaceShell({ active, health, session, children }: Props) {
       <aside className="flex w-full flex-col border-b bg-sidebar px-3 py-4 md:fixed md:inset-y-0 md:w-60 md:border-b-0 md:border-r">
         <Brand />
         <nav className="mt-6 flex-1" aria-label="Main navigation">
-          {groups.map((group) => <NavGroup key={group.title} {...group} active={active} />)}
+          {groups.map((group) => <NavGroup key={group.title || 'main'} {...group} active={active} />)}
         </nav>
         <ProviderCard health={health} />
       </aside>
@@ -54,7 +62,7 @@ function Brand() {
 
 function NavGroup({ title, items, active }: { title: string; items: NavItem[]; active: SectionId }) {
   return <section className="mb-5">
-    <p className="mb-1 px-2 text-xs font-medium text-muted-foreground">{title}</p>
+    {title && <p className="mb-1 px-2 text-xs font-medium text-muted-foreground">{title}</p>}
     {items.map(({ id, label, icon: Icon }) => <Link key={id} href={sectionPaths[id]}
       aria-current={active === id ? 'page' : undefined}
       className={cn('mb-0.5 flex items-center gap-2.5 rounded-md px-2 py-2 text-sm no-underline transition-colors',
@@ -72,7 +80,7 @@ function ProviderCard({ health }: { health: Health | null }) {
 }
 
 function PageHeader({ active, health, session }: Pick<Props, 'active' | 'health' | 'session'>) {
-  const label = groups.flatMap((group) => group.items).find((item) => item.id === active)?.label ?? 'Overview'
+  const label = pageTitles[active] ?? groups.flatMap((group) => group.items).find((item) => item.id === active)?.label ?? 'Overview'
   const ready = health?.model_configuration_complete
   return <header className="flex h-16 items-center justify-between border-b">
     <h1 className="m-0 text-base font-semibold">{label}</h1>

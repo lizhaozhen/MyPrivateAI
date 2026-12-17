@@ -46,7 +46,7 @@ export function ActionCard({ action: initial, categories, onChange }: {
       <Button size="sm" disabled={busy} onClick={() => decide('confirm')}><Check />Confirm</Button>
       <Button size="sm" variant="outline" disabled={busy} onClick={() => decide('cancel')}><X />Cancel</Button>
     </div>}
-    {action.status === 'confirmed' && <Link href={sectionPaths.finance} className="mt-3 inline-block text-sm font-medium text-primary">View in Finance</Link>}
+    {action.status === 'confirmed' && <Link href={sectionPaths.manual} className="mt-3 inline-block text-sm font-medium text-primary">View manual expenses</Link>}
     {error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}
   </article>
 }

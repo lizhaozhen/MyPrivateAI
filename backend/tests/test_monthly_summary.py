@@ -40,6 +40,7 @@ def test_groups_spending_fees_and_payments_by_month():
     november = result.months[1]
     assert november.spending_cents == 5250
     assert november.categories == {"groceries": 4000, "transport": 1250}
+    assert november.card_categories == november.categories and november.manual_categories == {}
     assert november.fees_cents == 300 and november.payments_cents == 20000
     assert november.transaction_count == 5 and november.currency == "AUD"
     assert result.undated_transactions == 1

@@ -68,6 +68,7 @@ def test_summary_adds_each_due_date_up_to_today():
         ("2026-03", 80000), ("2026-09", 80000), ("2026-11", 3500)]
     november = result.months[-1]
     assert november.categories == {"others": 3500} and november.spending_cents == 3500
+    assert november.manual_categories == {"others": 3500} and november.card_categories == {}
 
 
 def test_summary_endpoint_combines_card_and_manual_spending(client):

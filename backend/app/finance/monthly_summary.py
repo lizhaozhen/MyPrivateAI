@@ -26,6 +26,8 @@ class MonthSummary(BaseModel):
     fees_cents: int = Field(default=0, description="Card fees and interest charged.")
     payments_cents: int = Field(default=0, description="Repayments made to the card, as a positive amount.")
     categories: dict[str, int] = Field(default_factory=dict, description="Total spending by category ID.")
+    card_categories: dict[str, int] = Field(default_factory=dict, description="Credit card spending by category ID.")
+    manual_categories: dict[str, int] = Field(default_factory=dict, description="Manual expenses by category ID.")
     transaction_count: int = Field(default=0, description="Card transactions plus manual expense payments.")
 
 
@@ -52,12 +54,16 @@ def _unique_rows(statements: list[SavedStatement]) -> tuple[list[tuple[Transacti
     return rows, duplicates
 
 
+def _add_category(month: MonthSummary, source: dict[str, int], category: str, cents: int) -> None:
+    month.categories[category] = month.categories.get(category, 0) + cents
+    source[category] = source.get(category, 0) + cents
+
+
 def _add_card_row(month: MonthSummary, row: TransactionDraft) -> None:
     month.transaction_count += 1
     if row.kind in SPENDING_KINDS:
         month.card_spending_cents += row.amount_cents
-        category = row.category or "others"
-        month.categories[category] = month.categories.get(category, 0) + row.amount_cents
+        _add_category(month, month.card_categories, row.category or "others", row.amount_cents)
     elif row.kind in CHARGE_KINDS:
         month.fees_cents += row.amount_cents
     elif row.kind == "payment":
@@ -68,7 +74,7 @@ def _add_manual(month: MonthSummary, expense: ManualExpenseInput, valid: Contain
     month.transaction_count += 1
     month.manual_spending_cents += expense.amount_cents
     category = expense.category if expense.category in valid else "others"
-    month.categories[category] = month.categories.get(category, 0) + expense.amount_cents
+    _add_category(month, month.manual_categories, category, expense.amount_cents)
 
 
 def _check_month(value: str | None, name: str) -> None:

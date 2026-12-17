@@ -35,7 +35,7 @@ function TransactionViewLinks({ view, statementId }: { view: TransactionView; st
   return <nav aria-label="Transaction view" className="inline-flex w-fit gap-1 rounded-lg bg-muted p-1">
     {views.map(({ id, label }) => {
       const query = new URLSearchParams({ view: id, statement: statementId })
-      return <a key={id} href={`${sectionPaths.billing}?${query}#transactions-title`}
+      return <a key={id} href={`${sectionPaths.cards}?${query}#transactions-title`}
         aria-current={view === id ? 'page' : undefined}
         className={cn('rounded-md px-3 py-1.5 text-sm font-medium transition-colors', view === id ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground')}>
         {label}

@@ -18,9 +18,9 @@ Start with the [architecture](ARCHITECTURE.md) for how the parts fit together, t
 
 | Document | What it covers |
 | --- | --- |
-| [Documents and Credit Cards](features/CREDIT_CARDS.md) | PDF upload, extraction, reconciliation, categories and description rules |
-| [Finance](features/FINANCE.md) | Monthly spending, manual expenses and repeat schedules |
-| [Assets and liabilities](features/ASSETS.md) | Accounts, balance history and net worth |
+| [Documents and credit cards](features/CREDIT_CARDS.md) | PDF upload, extraction, reconciliation, categories and description rules |
+| [Overview and Spending](features/FINANCE.md) | Page layout, the Overview, monthly spending, filters, manual expenses and repeat schedules |
+| [Net worth and Home loan](features/ASSETS.md) | Accounts, balance history, net worth and the home loan page |
 | [Assistant](features/ASSISTANT.md) | Chat, tools and confirming changes |
 | [Guest and OIDC accounts](features/ACCOUNTS.md) | Sessions, sign-in, data ownership and rate limits |
 | [Chrome extension](features/CHROME_EXTENSION.md) | Job application autofill from indexed profile documents |

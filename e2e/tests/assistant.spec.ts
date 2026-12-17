@@ -14,6 +14,6 @@ test('an expense proposed in the Assistant is saved only after confirming it', a
 
   await card.getByRole('button', { name: 'Confirm' }).click()
   await expect(card).toContainText('Saved')
-  await card.getByRole('link', { name: 'View in Finance' }).click()
+  await card.getByRole('link', { name: 'View manual expenses' }).click()
   await expect(page.getByRole('region', { name: 'Manual expenses' })).toContainText('Haircut')
 })

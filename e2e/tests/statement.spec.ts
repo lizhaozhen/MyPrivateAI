@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 
 const statementPdf = path.join(__dirname, '..', 'fixtures', 'statement.pdf')
 
-test('an uploaded credit card statement is analysed and shown in Credit Cards', async ({ page }) => {
+test('an uploaded credit card statement is analysed and shown in Credit cards', async ({ page }) => {
   await page.goto('/documents')
   // A file chosen before React hydrates fires no change handler, so wait for the page to settle.
   await page.waitForLoadState('networkidle')
@@ -19,7 +19,7 @@ test('an uploaded credit card statement is analysed and shown in Credit Cards', 
     await expect(analysis.getByRole('cell', { name: description })).toBeVisible()
   }
 
-  await page.getByRole('link', { name: 'Credit Cards' }).click()
+  await page.getByRole('link', { name: 'Credit cards' }).click()
   await expect(page.getByRole('heading', { name: 'Credit card statements' })).toBeVisible()
 
   const summary = page.getByRole('region', { name: 'Statement summary' })

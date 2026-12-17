@@ -1,5 +1,5 @@
 import { BillingDashboard } from '@/features/billing/BillingDashboard'
-import { loadBills } from './loadBills'
+import { loadBills } from '../loadBills'
 
 export const dynamic = 'force-dynamic'
 
