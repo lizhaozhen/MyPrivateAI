@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md)
 
-前端使用 React、TypeScript 和 Next.js。Credit Cards 采用固定响应式布局，分类管理独立在 `/credit-cards/categories`。前端通过本地 `/api` 路由调用 FastAPI。Docker Compose 分别运行前后端，端口仅绑定本机回环地址。
+前端使用 React、TypeScript 和 Next.js。侧边栏按分组排列页面：Overview（`/`）；Spending（`/spending`），下面有 `/spending/…` 下的 Credit cards、Manual expenses 和 Categories；Home loan（`/home-loan`）；Net worth（`/net-worth`）；以及 Assistant 和 Documents。旧地址如 `/finance`、`/credit-cards` 和 `/assets` 在 `next.config.mjs` 里永久重定向。前端通过本地 `/api` 路由调用 FastAPI。Docker Compose 分别运行前后端，端口仅绑定本机回环地址。
 
 本地模式下，PDF 是文件，记录存在 SQLite，向量存在 Chroma。Azure 模式使用 Blob Storage 存 PDF，使用带 pgvector 的 PostgreSQL 保存记录和向量索引。每处模型调用如何校验，见 [AI 设计](ai/AI_DESIGN.zh-CN.md)。[后端配置](deployment/AZURE_BACKEND.zh-CN.md)
 
@@ -40,9 +40,9 @@ flowchart LR
 
 ## 前端路由
 
-前端使用 Next.js App Router。首页路径为 `/`，其他工作区页面为 `/assistant`、`/documents`、`/credit-cards`、`/finance` 和 `/assets`。旧的 `/bills` 路径会跳转到 `/credit-cards`。前端将 `/api/*` 请求转发给 FastAPI。
+前端使用 Next.js App Router。首页 Overview 路径为 `/`，Spending 页面为 `/spending`、`/spending/credit-cards`、`/spending/manual` 和 `/spending/categories`，其他页面为 `/home-loan`、`/net-worth`、`/assistant` 和 `/documents`。旧的 `/bills`、`/credit-cards`、`/finance` 和 `/assets` 地址会跳转到对应的新页面。前端将 `/api/*` 请求转发给 FastAPI。
 
-Credit Cards 在服务端收到页面请求时读取 FastAPI 的账单和分类设置，设有超时，且关闭缓存。空列表显示「No saved statements」，读取失败则显示错误和重试入口。
+Credit cards 页面在服务端收到页面请求时读取 FastAPI 的账单和分类设置，设有超时，且关闭缓存。空列表显示「No saved statements」，读取失败则显示错误和重试入口。
 
 Documents 也在服务端收到页面请求时读取 FastAPI 的文档元数据。要将本机目录挂载到 `/data`，参见[开发者指南](DEVELOPMENT.zh-CN.md#把-docker-数据迁到-mac-文件夹)。
 

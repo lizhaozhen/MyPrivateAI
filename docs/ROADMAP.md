@@ -7,8 +7,8 @@ The goal is one closed loop: from a bank statement, to real monthly spending, to
 ## Done
 
 - **Documents and Credit Cards:** PDF upload, page-by-page extraction, reconciliation, category editing and description rules. [Details](features/CREDIT_CARDS.md)
-- **Finance:** monthly spending from statements and manual expenses, including repeating ones. [Details](features/FINANCE.md)
-- **Assets & Liabilities:** dated account balances and month-end net worth. [Details](features/ASSETS.md)
+- **Overview and Spending:** an introduction page, plus spending from statements and manual expenses (including repeating ones) with filters. [Details](features/FINANCE.md)
+- **Net worth and Home loan:** dated account balances, month-end net worth, and the mortgage and offset on their own page. [Details](features/ASSETS.md)
 - **Assistant:** a tool-calling chat that answers spending and document questions and records expenses after confirmation. [Details](features/ASSISTANT.md)
 - **Platform:** guest and OIDC accounts, SQLite or PostgreSQL with pgvector, OpenAI or Ollama, CI, end-to-end tests and Azure delivery.
 
@@ -23,7 +23,7 @@ The goal is one closed loop: from a bank statement, to real monthly spending, to
 
 ## Next: home loan simulation
 
-- [ ] Income and home loan offset payoff simulation using real monthly spending and the mortgage and offset balances from Assets & Liabilities.
+- [ ] Income and home loan offset payoff simulation using real monthly spending and the mortgage and offset balances shown on the Home loan page.
 - [ ] Expose the simulation, net worth and balance updates to the Assistant as tools, so it can answer "If I add $500 a month to the offset, when is the loan covered?".
 - [ ] Read credit card debt from uploaded statements instead of entering it by hand.
 

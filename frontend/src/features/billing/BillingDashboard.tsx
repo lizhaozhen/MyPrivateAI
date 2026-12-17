@@ -9,7 +9,7 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { apiErrorMessage } from '@/lib/apiErrors'
 import { BillsTransactions, type SaveCategory } from './BillsTransactions'
 import { StatementOverview } from './StatementOverview'
-import { billsCategoriesPath, sectionPaths } from '@/lib/routes'
+import { sectionPaths } from '@/lib/routes'
 import type { BillsData, TransactionView } from './billsData'
 import type { SavedStatement } from '@/features/documents/documentAnalysis'
 
@@ -30,7 +30,7 @@ export function BillingDashboard({ initial, view, statementId }: {
   return <section className="py-7 sm:py-9" aria-labelledby="credit-card-title">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h2 id="credit-card-title" className="text-2xl font-semibold tracking-tight sm:text-3xl">Credit card statements</h2>
-      <Button asChild variant="outline"><Link href={billsCategoriesPath} prefetch={false}><Tags />Manage categories</Link></Button>
+      <Button asChild variant="outline"><Link href={sectionPaths.categories} prefetch={false}><Tags />Manage categories</Link></Button>
     </div>
     {active && categories ? <>
       <label className="my-4 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
@@ -59,7 +59,7 @@ function BillsStatus({ failed }: { failed: boolean }) {
   return <Card className="mt-5 gap-0 px-5">
     <p className="text-sm font-medium" role="status">{failed ? 'Could not load saved statements.' : 'No saved statements'}</p>
     {failed
-      ? <a href={sectionPaths.billing} className="mt-3 inline-block text-sm font-medium text-primary">Retry</a>
+      ? <a href={sectionPaths.cards} className="mt-3 inline-block text-sm font-medium text-primary">Retry</a>
       : <>
         <p className="mt-2 text-sm text-muted-foreground">Analyse a credit card statement in Documents to add it here.</p>
         <Link href="/documents" className="mt-3 inline-block text-sm font-medium text-primary">Open Documents</Link>

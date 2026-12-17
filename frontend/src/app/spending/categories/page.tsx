@@ -1,5 +1,5 @@
 import { CategorySettingsPage } from '@/features/billing/CategorySettingsPage'
-import { loadBills } from '@/app/credit-cards/loadBills'
+import { loadBills } from '../loadBills'
 
 export const dynamic = 'force-dynamic'
 

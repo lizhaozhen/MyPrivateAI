@@ -1,8 +1,8 @@
-# Assets and liabilities
+# Net worth and home loan
 
 [简体中文](ASSETS.zh-CN.md)
 
-The **Assets & Liabilities** page at `/assets` records what the household owns and owes and shows net worth over time. Every balance is entered by hand for now. Credit card debt is also entered by hand. It is not yet taken from uploaded statements.
+The **Net worth** page at `/net-worth` records what the household owns and owes and shows net worth over time. Every balance is entered by hand for now. Credit card debt is also entered by hand. It is not yet taken from uploaded statements.
 
 ## Accounts and balances
 
@@ -35,8 +35,12 @@ Net worth is the sum of each asset's latest balance minus the sum of each liabil
 
 Schema migration 4 adds the `net_worth_accounts` and `account_balances` tables.
 
+## Home loan
+
+The **Home loan** page at `/home-loan` reads the same accounts. It adds up every liability of type Mortgage and every asset of type Offset account, and shows the loan balance, the offset and what is owed after the offset (never below zero). A chart shows the three over time once there are balances on two dates: at each date every account counts at its latest balance on or before that date, and as zero before its first. The page lists the accounts with their last update. Balances are still recorded on the Net worth page. [homeLoan.ts](../../frontend/src/features/homeLoan/homeLoan.ts) · [Tests](../../frontend/src/features/homeLoan/homeLoan.test.ts)
+
 ## Not yet
 
 - Reading credit card debt from uploaded statements.
 - Assistant tools, such as answering "what is my net worth?" or recording a balance from chat.
-- Using the offset and mortgage balances in the home loan simulation.
+- Interest rate, repayments and a payoff date for the home loan, which come with the home loan simulation.

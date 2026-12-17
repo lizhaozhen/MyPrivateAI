@@ -7,8 +7,8 @@
 ## 已完成
 
 - **Documents 与 Credit Cards：** PDF 上传、逐页提取、对账、分类修改和描述规则。[详情](features/CREDIT_CARDS.zh-CN.md)
-- **Finance：** 汇总信用卡账单和手动支出（含周期性支出）的月度花销。[详情](features/FINANCE.zh-CN.md)
-- **Assets & Liabilities：** 按日期记录账户余额和月末净资产。[详情](features/ASSETS.zh-CN.md)
+- **Overview 与 Spending：** 介绍页，以及汇总信用卡账单和手动支出（含周期性支出）、可筛选的月度花销。[详情](features/FINANCE.zh-CN.md)
+- **Net worth 与 Home loan：** 按日期记录账户余额和月末净资产，房贷和 offset 有单独页面。[详情](features/ASSETS.zh-CN.md)
 - **Assistant：** 会调用工具的聊天助手，回答花销和文档问题，确认后记录支出。[详情](features/ASSISTANT.zh-CN.md)
 - **平台：** 访客与 OIDC 账号、SQLite 或带 pgvector 的 PostgreSQL、OpenAI 或 Ollama、CI、端到端测试和 Azure 部署。
 
@@ -23,7 +23,7 @@
 
 ## 下一步：房贷模拟
 
-- [ ] 用真实月度花销以及 Assets & Liabilities 里的房贷和 offset 余额，做收入与房贷 offset 还款模拟。
+- [ ] 用真实月度花销以及 Home loan 页面显示的房贷和 offset 余额，做收入与房贷 offset 还款模拟。
 - [ ] 把模拟、净资产和余额更新作为工具提供给 Assistant，让它能回答「每月多存 $500 到 offset，什么时候能覆盖贷款？」。
 - [ ] 从上传的账单读取信用卡欠款，不再手动录入。
 

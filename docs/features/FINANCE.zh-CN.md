@@ -1,8 +1,24 @@
-# Finance：月度花销和手动支出
+# Overview 与 Spending
 
 [English](FINANCE.md)
 
-**Finance** 页面合并两类花销：
+## 页面
+
+侧边栏按要回答的问题给和钱有关的页面分组：
+
+| 页面 | 路径 | 显示内容 |
+| --- | --- | --- |
+| Overview | `/` | 应用介绍、上手步骤，以及链接到每个功能的卡片。不显示任何数字。[Overview.tsx](../../frontend/src/features/overview/Overview.tsx) |
+| Spending → Summary | `/spending` | 可筛选的月度花销，见下文。 |
+| Spending → Credit cards | `/spending/credit-cards` | 已保存的账单和交易。[详情](CREDIT_CARDS.zh-CN.md) |
+| Spending → Manual expenses | `/spending/manual` | 手动支出，见下文。 |
+| Spending → Categories | `/spending/categories` | 两类来源共用的分类清单和描述规则。[详情](CREDIT_CARDS.zh-CN.md) |
+| Home loan | `/home-loan` | 房贷和 offset 账户。[详情](ASSETS.zh-CN.md#房贷) |
+| Net worth | `/net-worth` | 所有账户和净资产。[详情](ASSETS.zh-CN.md) |
+
+旧地址（`/finance`、`/credit-cards`、`/credit-cards/categories`、`/bills`、`/assets`）会重定向到新地址。
+
+Spending 合并两类花销：
 
 - **信用卡**：已保存账单中的交易，应用当前分类规则。[PDF 与信用卡账单实现](CREDIT_CARDS.zh-CN.md)
 - **手动支出**：不在信用卡上的支出，例如现金、银行转账、直接扣款和 BPAY 账单。
@@ -35,11 +51,13 @@
 
 - `card_spending_cents`：信用卡消费减去退款；
 - `manual_spending_cents`：当月到期的手动支出；
-- `spending_cents`：两者之和，`categories` 中按分类 ID 给出小计；
+- `spending_cents`：两者之和，`categories` 中按分类 ID 给出小计，并分成 `card_categories` 和 `manual_categories`；
 - `fees_cents`：信用卡手续费和利息；
 - `payments_cents`：信用卡还款，以正数表示。还款不算花销；
 - `transaction_count`：信用卡交易笔数加手动付款次数。
 
 如果两份不同账单里有日期、描述、金额和类型都相同的信用卡交易（例如账单周期重叠，或同一 PDF 上传了两次），只计一次，并计入 `duplicate_transactions`。同一份账单内的重复交易保留。没有日期的信用卡交易不计入，数量记在 `undated_transactions`。
+
+Summary 顶部的筛选可以只看最近 3、6 或 12 个月（或全部），只看一种来源（信用卡或手动支出），只看一个分类。筛选在浏览器里按分来源的分类小计计算；**Clear filters** 恢复默认。按来源或分类筛选时，每月合计只算符合条件的花销，手续费利息仍是所显示月份里全部的信用卡手续费。[spendingFilter.ts](../../frontend/src/features/finance/spendingFilter.ts)
 
 页面用卡片显示最近一个月、月均花销和手续费利息。堆叠柱状图按月显示信用卡和手动支出；点击柱子或月份按钮，会用环形图显示该月各分类的占比和金额，以及信用卡和手动支出各自的合计。图表使用 [Recharts](https://recharts.org/)，代码在 [SpendingCharts.tsx](../../frontend/src/features/finance/SpendingCharts.tsx)。接口返回普通 JSON，之后的 AI 查询可以把它们当作工具调用。[月度汇总测试](../../backend/tests/test_monthly_summary.py)

@@ -19,8 +19,8 @@
 | 文档 | 内容 |
 | --- | --- |
 | [Documents 与 Credit Cards](features/CREDIT_CARDS.zh-CN.md) | PDF 上传、提取、对账、分类和描述规则 |
-| [Finance](features/FINANCE.zh-CN.md) | 月度花销、手动支出和周期规则 |
-| [资产和负债](features/ASSETS.zh-CN.md) | 账户、余额历史和净资产 |
+| [Overview 与 Spending](features/FINANCE.zh-CN.md) | 页面编排、Overview、月度花销、筛选、手动支出和周期规则 |
+| [净资产与房贷](features/ASSETS.zh-CN.md) | 账户、余额历史、净资产和房贷页面 |
 | [Assistant](features/ASSISTANT.zh-CN.md) | 聊天、工具和确认修改 |
 | [访客与 OIDC 账号](features/ACCOUNTS.zh-CN.md) | 会话、登录、数据归属和限流 |
 | [Chrome 插件](features/CHROME_EXTENSION.zh-CN.md) | 根据已索引的个人资料自动填写求职申请 |

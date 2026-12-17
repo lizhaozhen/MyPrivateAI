@@ -9,15 +9,19 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { CategoryDonut, MonthlyBarChart, categoryColors } from './SpendingCharts'
 import { averageSpending, monthLabel, type FinanceData, type MonthSummary } from './monthlySummary'
+import { SpendingFilters } from './SpendingFilters'
+import { allSpending, filterMonths, isFiltered } from './spendingFilter'
 
 export function MonthlySpending({ initial }: { initial: FinanceData | null }) {
-  const months = [...(initial?.summary.months ?? [])].reverse()
+  const [filter, setFilter] = useState(allSpending)
+  const months = filterMonths([...(initial?.summary.months ?? [])].reverse(), filter)
   const [selected, setSelected] = useState(months[0]?.month ?? '')
   const active = months.find((month) => month.month === selected) ?? months[0]
   return <section className="py-7 sm:py-9" aria-labelledby="monthly-spending-title">
     <h2 id="monthly-spending-title" className="text-2xl font-semibold tracking-tight sm:text-3xl">Monthly spending</h2>
-    <p className="mb-5 mt-2 text-sm text-muted-foreground">Credit card statements plus the manual expenses below, using your categories and rules.</p>
+    <p className="mb-5 mt-2 text-sm text-muted-foreground">Credit card statements plus manual expenses, using your categories and rules.</p>
     {active && initial ? <>
+      <SpendingFilters filter={filter} categories={initial.categories} onChange={setFilter} />
       <SpendingStats months={months} />
       <div className="mt-4 grid gap-4 lg:grid-cols-5">
         <Card className="lg:col-span-3" aria-labelledby="months-title">
@@ -28,7 +32,7 @@ export function MonthlySpending({ initial }: { initial: FinanceData | null }) {
             <MonthPicker months={months} selected={active.month} onSelect={setSelected} />
           </CardContent>
         </Card>
-        <MonthDetail month={active} categories={initial.categories} />
+        <MonthDetail month={active} categories={initial.categories} filtered={isFiltered(filter)} />
       </div>
       <DataNotes undated={initial.summary.undated_transactions} duplicates={initial.summary.duplicate_transactions} />
     </> : <EmptyState failed={initial === null} />}
@@ -60,12 +64,13 @@ function MonthPicker({ months, selected, onSelect }: { months: MonthSummary[]; s
   </div>
 }
 
-function MonthDetail({ month, categories }: { month: MonthSummary; categories: CategoryNames }) {
+function MonthDetail({ month, categories, filtered }: { month: MonthSummary; categories: CategoryNames; filtered: boolean }) {
   const rows = Object.entries(month.categories).sort((a, b) => b[1] - a[1])
   const total = rows.reduce((sum, [, cents]) => sum + Math.max(0, cents), 0) || 1
   return <Card className="lg:col-span-2" role="region" aria-labelledby="month-detail-title">
     <CardHeader><CardTitle id="month-detail-title">{monthLabel(month.month)} by category</CardTitle>
-      <CardDescription>{money(month.spending_cents, month.currency)} across {month.transaction_count} {month.transaction_count === 1 ? 'payment' : 'payments'}</CardDescription></CardHeader>
+      <CardDescription>{money(month.spending_cents, month.currency)}{filtered ? ' matching the filters'
+        : ` across ${month.transaction_count} ${month.transaction_count === 1 ? 'payment' : 'payments'}`}</CardDescription></CardHeader>
     <CardContent className="flex-1">
       {rows.length ? <><CategoryDonut rows={rows} /><dl className="mt-5 space-y-2.5 text-sm">
         {rows.map(([category, cents], index) => <div key={category} className="flex items-center gap-2">
@@ -74,7 +79,7 @@ function MonthDetail({ month, categories }: { month: MonthSummary; categories: C
           <span className="text-xs text-muted-foreground tabular-nums">{Math.round(Math.max(0, cents) / total * 100)}%</span>
           <dd className="w-24 text-right font-medium tabular-nums">{money(cents, month.currency)}</dd>
         </div>)}
-      </dl></> : <p className="text-sm text-muted-foreground">No purchases this month.</p>}
+      </dl></> : <p className="text-sm text-muted-foreground">No matching spending this month.</p>}
     </CardContent>
     <CardFooter className="block border-t text-xs text-muted-foreground">
       Credit card {money(month.card_spending_cents, month.currency)} · Manual {money(month.manual_spending_cents, month.currency)}
@@ -95,10 +100,13 @@ function EmptyState({ failed }: { failed: boolean }) {
   return <Card className="gap-0 px-5">
     <p className="text-sm font-medium" role="status">{failed ? 'Could not load monthly spending.' : 'No spending yet'}</p>
     {failed
-      ? <a href={sectionPaths.finance} className="mt-3 inline-block text-sm font-medium text-primary">Retry</a>
+      ? <a href={sectionPaths.spending} className="mt-3 inline-block text-sm font-medium text-primary">Retry</a>
       : <>
-        <p className="mt-2 text-sm text-muted-foreground">Analyse a credit card statement in Documents, or add a manual expense below, to see monthly totals here.</p>
-        <Link href="/documents" className="mt-3 inline-block text-sm font-medium text-primary">Open Documents</Link>
+        <p className="mt-2 text-sm text-muted-foreground">Analyse a credit card statement in Documents, or add a manual expense, to see monthly totals here.</p>
+        <span className="mt-3 flex gap-4 text-sm font-medium">
+          <Link href={sectionPaths.documents} className="text-primary">Open Documents</Link>
+          <Link href={sectionPaths.manual} className="text-primary">Add a manual expense</Link>
+        </span>
       </>}
   </Card>
 }

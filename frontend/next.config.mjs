@@ -5,7 +5,12 @@ const config = {
   allowedDevOrigins: ['127.0.0.1'],
   logging: { incomingRequests: { ignore: [/^\/api\/auth\/callback(?:\?|$)/] } },
   async redirects() {
-    return [{ source: '/bills/:path*', destination: '/credit-cards/:path*', permanent: true }]
+    // Old addresses from before Spending, Home loan and Net worth had their own pages; most specific first.
+    return [
+      ['/credit-cards/categories', '/spending/categories'], ['/bills/categories', '/spending/categories'],
+      ['/credit-cards', '/spending/credit-cards'], ['/bills', '/spending/credit-cards'],
+      ['/finance', '/spending'], ['/assets', '/net-worth'],
+    ].map(([source, destination]) => ({ source, destination, permanent: true }))
   },
   async rewrites() {
     const backend = process.env.MYPRIVATEAI_API_PROXY_TARGET || 'http://127.0.0.1:8000'

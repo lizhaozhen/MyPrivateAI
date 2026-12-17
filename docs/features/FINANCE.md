@@ -1,8 +1,24 @@
-# Finance: monthly spending and manual expenses
+# Overview and Spending
 
 [简体中文](FINANCE.zh-CN.md)
 
-The **Finance** page combines two sources of spending:
+## Pages
+
+The sidebar groups the money pages by the question they answer:
+
+| Page | Path | What it shows |
+| --- | --- | --- |
+| Overview | `/` | An introduction to the app, the getting-started steps and a card linking to each feature. It shows no figures. [Overview.tsx](../../frontend/src/features/overview/Overview.tsx) |
+| Spending → Summary | `/spending` | Monthly spending with filters, described below. |
+| Spending → Credit cards | `/spending/credit-cards` | Saved statements and their transactions. [Details](CREDIT_CARDS.md) |
+| Spending → Manual expenses | `/spending/manual` | Manual expenses, described below. |
+| Spending → Categories | `/spending/categories` | The category list and description rules, shared by both sources. [Details](CREDIT_CARDS.md) |
+| Home loan | `/home-loan` | Mortgage and offset accounts. [Details](ASSETS.md#home-loan) |
+| Net worth | `/net-worth` | All accounts and net worth. [Details](ASSETS.md) |
+
+Old addresses (`/finance`, `/credit-cards`, `/credit-cards/categories`, `/bills`, `/assets`) redirect to the new ones.
+
+Spending combines two sources:
 
 - **Credit cards**: transactions from saved statements, with your current category rules applied. [PDF and Credit Cards implementation](CREDIT_CARDS.md)
 - **Manual expenses**: anything that is not on a credit card, such as cash, bank transfers, direct debits and BPAY bills.
@@ -35,11 +51,13 @@ Each month returns:
 
 - `card_spending_cents`: card purchases minus refunds;
 - `manual_spending_cents`: manual expenses due that month;
-- `spending_cents`: the sum of both, plus the same total by category ID in `categories`;
+- `spending_cents`: the sum of both, plus the same total by category ID in `categories`, split into `card_categories` and `manual_categories`;
 - `fees_cents`: card fees and interest;
 - `payments_cents`: card repayments as a positive amount. Repayments are not spending;
 - `transaction_count`: card transactions plus manual payments.
 
 A card transaction with the same date, description, amount and type in two different statements, for example from overlapping statements or the same PDF uploaded twice, is counted once and reported in `duplicate_transactions`. Repeats within one statement are kept. Undated card transactions are left out and counted in `undated_transactions`.
+
+Filters at the top of the Summary narrow the page to the latest 3, 6 or 12 months (or all), to one source (credit cards or manual expenses) and to one category. They work in the browser on the per-source category totals; **Clear filters** resets them. With a source or category filter, a month's total counts only matching spending, and fees still cover all card fees in the months shown. [spendingFilter.ts](../../frontend/src/features/finance/spendingFilter.ts)
 
 The page shows the latest month, the monthly average and the fees as cards. A stacked bar chart shows card and manual spending per month; choosing a bar or a month button shows that month's categories as a ring chart with shares and amounts, plus the card and manual totals. Charts use [Recharts](https://recharts.org/) in [SpendingCharts.tsx](../../frontend/src/features/finance/SpendingCharts.tsx). The endpoints return plain JSON so later AI questions can call them as tools. [Monthly summary tests](../../backend/tests/test_monthly_summary.py)

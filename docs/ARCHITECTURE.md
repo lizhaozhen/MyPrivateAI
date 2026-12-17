@@ -2,7 +2,7 @@
 
 [简体中文](ARCHITECTURE.zh-CN.md)
 
-The React/TypeScript frontend uses Next.js. Credit Cards has a fixed responsive statement view and a separate category management page at `/credit-cards/categories`. It calls the FastAPI backend through local `/api` routes. Docker Compose runs the two services separately and publishes them on loopback.
+The React/TypeScript frontend uses Next.js. Pages are grouped in the sidebar: Overview (`/`); Spending (`/spending`) with Credit cards, Manual expenses and Categories under `/spending/…`; Home loan (`/home-loan`); Net worth (`/net-worth`); and the Assistant and Documents. Old addresses such as `/finance`, `/credit-cards` and `/assets` redirect permanently in `next.config.mjs`. It calls the FastAPI backend through local `/api` routes. Docker Compose runs the two services separately and publishes them on loopback.
 
 Locally, PDFs are files, records are in SQLite and vectors are in Chroma. Azure uses Blob Storage for PDFs and PostgreSQL with pgvector for records and search. How each model call is checked is described in [AI design](ai/AI_DESIGN.md). [Backend configuration](deployment/AZURE_BACKEND.md)
 
@@ -40,9 +40,9 @@ flowchart LR
 
 ## Frontend routes
 
-The App Router serves Overview at `/` and the workspace pages at `/assistant`, `/documents`, `/credit-cards`, `/finance` and `/assets`. The previous `/bills` URLs redirect to `/credit-cards`. The frontend rewrites `/api/*` requests to FastAPI.
+The App Router serves Overview at `/`, the Spending pages at `/spending`, `/spending/credit-cards`, `/spending/manual` and `/spending/categories`, and `/home-loan`, `/net-worth`, `/assistant` and `/documents`. The earlier `/bills`, `/credit-cards`, `/finance` and `/assets` URLs redirect to their new pages. The frontend rewrites `/api/*` requests to FastAPI.
 
-The Credit Cards route reads statements and category settings from FastAPI at request time, with a timeout and caching disabled. A successful empty response shows “No saved statements”; a failed request shows an error and a retry link.
+The Credit cards route reads statements and category settings from FastAPI at request time, with a timeout and caching disabled. A successful empty response shows “No saved statements”; a failed request shows an error and a retry link.
 
 Documents also loads library metadata from FastAPI at request time. For an optional local folder mount at `/data`, see the [developer guide](DEVELOPMENT.md#move-docker-data-to-a-mac-folder).
 
