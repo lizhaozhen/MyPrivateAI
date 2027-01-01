@@ -2,7 +2,7 @@
 
 [简体中文](AZURE_FRONTEND.zh-CN.md)
 
-The production Docker image runs in Azure Container Apps in Australia East by default. The Consumption profile uses 0.25 vCPU and 0.5 GiB RAM per replica, with a range of zero to one replica. Azure provides an HTTPS address on `azurecontainerapps.io`. The first visit after scaling to zero can take longer.
+The production Docker image runs in Azure Container Apps in Australia East by default. The Consumption profile uses 0.25 vCPU and 0.5 GiB RAM per replica, with a range of zero to one replica. Azure provides an HTTPS address on `azurecontainerapps.io`. The first visit after scaling to zero can take longer, because the [backend also scales to zero](AZURE_BACKEND.md#scale-to-zero-and-cold-starts).
 
 Container Apps shares the subscription's monthly grants of two million requests, 180,000 vCPU-seconds, and 360,000 GiB-seconds. GHCR currently provides free container image storage and transfer. Key Vault operations and GitHub Actions usage follow their own pricing. The app uses streamed logs.
 

@@ -27,7 +27,20 @@ Open a pull request and wait for CI to pass. CI exercises SQLite and a disposabl
 4. On GitHub, run **Deploy Azure backend** on `main` with `AZURE_BACKEND_APP` unset to build, test and publish the initial backend image. Copy the digest reference in the run summary into the repository Actions variable `AZURE_BACKEND_IMAGE`. Keep the existing `AZURE_FRONTEND_IMAGE` and `AZURE_GHCR_USERNAME` configured.
 5. Run **Deploy Azure infrastructure** on `main`. Terraform creates the internal backend Container App in the existing environment, a Storage Account with private `documents` and `build-sources` containers, and the required scoped role assignments. Allow time for Azure RBAC to propagate. Add the four backend Actions variables printed in the run summary. Then run **Deploy Azure backend** again on `main` to archive the Dockerfile and verify the configured deployment.
 
-The backend uses one Consumption replica with 0.5 vCPU and 1 GiB RAM. Keep the origin internal. Connecting a public frontend proxy makes the backend routes reachable through that proxy. The frontend proxy supports private customer sessions, guest uploads and optional OIDC sign-in. Configure the public origin and assign any legacy records before opening the test deployment. [Account setup](../features/ACCOUNTS.md)
+The backend uses 0.5 vCPU and 1 GiB RAM on the Consumption profile, with a range of zero to one replica. Keep the origin internal. Connecting a public frontend proxy makes the backend routes reachable through that proxy. The frontend proxy supports private customer sessions, guest uploads and optional OIDC sign-in. Configure the public origin and assign any legacy records before opening the test deployment. [Account setup](../features/ACCOUNTS.md)
+
+## Scale to zero and cold starts
+
+| Setting | Value | Where |
+| --- | --- | --- |
+| Replicas | `min_replicas = 0`, `max_replicas = 1` | [`backend_app.tf`](../../infra/azure-app/backend_app.tf) |
+| Readiness | One successful `GET /api/ready`, checked every 10 seconds, up to 12 failures | [`backend_app.tf`](../../infra/azure-app/backend_app.tf) |
+| Server-rendered page requests | 60-second timeout | [`serverApi.ts`](../../frontend/src/lib/serverApi.ts) |
+| Proxied `/api/*` requests | 60-second `proxyTimeout` | [`next.config.mjs`](../../frontend/next.config.mjs) |
+
+Azure stops the backend after about five minutes without requests (the 300-second cooldown). The next request starts a container and waits for it, so the first page after a quiet period is slow. If the start takes longer than 60 seconds, reload the page. In-memory rate-limit counters reset when the backend stops. Documents, bills and sessions are stored outside the container.
+
+The backend previously kept one replica running. From 6 December 2026 to 1 January 2027 that idle time cost A$16.42 of the A$16.66 Container Apps bill, and the backend received no requests after 17 December. To trade that cost for faster first visits, set `min_replicas = 1`.
 
 ## PostgreSQL networking
 

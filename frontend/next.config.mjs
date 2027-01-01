@@ -4,6 +4,8 @@ const config = {
   // The README opens the dev server at 127.0.0.1; Next blocks dev resources from other hosts by default.
   allowedDevOrigins: ['127.0.0.1'],
   logging: { incomingRequests: { ignore: [/^\/api\/auth\/callback(?:\?|$)/] } },
+  // Next gives up on proxied requests after 30 seconds by default; a scaled-to-zero backend may need longer to start.
+  experimental: { proxyTimeout: 60_000 },
   async redirects() {
     // Old addresses from before Spending, Home loan and Net worth had their own pages; most specific first.
     return [
