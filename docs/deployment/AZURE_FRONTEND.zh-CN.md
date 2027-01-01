@@ -2,7 +2,7 @@
 
 [English](AZURE_FRONTEND.md)
 
-生产 Docker 镜像运行在 Azure Container Apps，默认区域为 Australia East。Consumption 计划每个副本使用 0.25 vCPU 和 0.5 GiB 内存，副本数为零到一。Azure 提供 `azurecontainerapps.io` 下的 HTTPS 地址。缩到零副本后，第一次打开页面可能较慢。
+生产 Docker 镜像运行在 Azure Container Apps，默认区域为 Australia East。Consumption 计划每个副本使用 0.25 vCPU 和 0.5 GiB 内存，副本数为零到一。Azure 提供 `azurecontainerapps.io` 下的 HTTPS 地址。缩到零副本后，第一次打开页面可能较慢，因为[后端也会缩到零](AZURE_BACKEND.zh-CN.md#缩到零与冷启动)。
 
 同一 Azure 订阅下的 Container Apps 共享每月 200 万次请求、180,000 vCPU 秒和 360,000 GiB 秒的免费额度。GHCR 目前免收容器镜像的存储和传输费用。Key Vault 操作与 GitHub Actions 用量分别计费。应用使用日志流。
 

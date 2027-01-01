@@ -27,7 +27,20 @@ FastAPI 的文档路由用 `Depends(get_pdf_storage)` 填充存储参数。工�
 4. 保持 `AZURE_BACKEND_APP` 未设置，在 GitHub 的 `main` 分支运行 **Deploy Azure backend**，构建、测试并发布初始后端镜像。将运行摘要中的镜像摘要引用写入仓库 Actions 变量 `AZURE_BACKEND_IMAGE`。保留现有的 `AZURE_FRONTEND_IMAGE` 和 `AZURE_GHCR_USERNAME`。
 5. 在 `main` 运行 **Deploy Azure infrastructure**。Terraform 会在现有环境中创建内部后端 Container App、包含私有 `documents` 和 `build-sources` 容器的 Storage Account，以及所需的作用域权限。等待 Azure RBAC 生效，将运行摘要中的四个后端变量加入仓库 Actions 变量。然后再运行一次 **Deploy Azure backend**，归档 Dockerfile 并验证配置后的部署。
 
-后端使用一个 0.5 vCPU、1 GiB 内存的 Consumption 副本。保持后端地址仅在内部可用。公开前端一旦代理后端请求，外部就可以通过代理访问后端路由。前端代理支持独立客户会话、访客上传和可选的 OIDC 登录。开放测试部署前，先配置公开来源并分配已有数据。 [账号配置](../features/ACCOUNTS.zh-CN.md)
+后端使用 Consumption 计划，每个副本 0.5 vCPU、1 GiB 内存，副本数为零到一。保持后端地址仅在内部可用。公开前端一旦代理后端请求，外部就可以通过代理访问后端路由。前端代理支持独立客户会话、访客上传和可选的 OIDC 登录。开放测试部署前，先配置公开来源并分配已有数据。 [账号配置](../features/ACCOUNTS.zh-CN.md)
+
+## 缩到零与冷启动
+
+| 设置 | 值 | 位置 |
+| --- | --- | --- |
+| 副本数 | `min_replicas = 0`，`max_replicas = 1` | [`backend_app.tf`](../../infra/azure-app/backend_app.tf) |
+| 就绪检查 | `GET /api/ready` 成功一次即就绪，每 10 秒检查一次，最多失败 12 次 | [`backend_app.tf`](../../infra/azure-app/backend_app.tf) |
+| 服务端渲染页面的请求 | 超时 60 秒 | [`serverApi.ts`](../../frontend/src/lib/serverApi.ts) |
+| 代理的 `/api/*` 请求 | `proxyTimeout` 为 60 秒 | [`next.config.mjs`](../../frontend/next.config.mjs) |
+
+约五分钟没有请求后（冷却时间 300 秒），Azure 会停止后端。下一个请求会启动容器并等待它就绪，所以闲置后第一次打开页面会比较慢。如果启动超过 60 秒，重新加载页面即可。后端停止时，内存中的限流计数会清零。文档、账单和会话都保存在容器之外。
+
+后端以前始终保留一个副本。2026 年 12 月 6 日至 2027 年 1 月 1 日，Container Apps 账单共 A$16.66，其中闲置费用为 A$16.42，而 12 月 17 日之后后端没有收到任何请求。如果愿意付这笔费用来加快首次访问，可以设置 `min_replicas = 1`。
 
 ## PostgreSQL 网络配置
 

@@ -75,7 +75,8 @@ resource "azurerm_container_app" "backend" {
   }
 
   template {
-    min_replicas = 1
+    # Idle replicas are billed around the clock, so stop the backend when nobody uses it.
+    min_replicas = 0
     max_replicas = 1
 
     container {
@@ -107,6 +108,8 @@ resource "azurerm_container_app" "backend" {
         interval_seconds        = 10
         timeout                 = 10
         failure_count_threshold = 12
+        # The default of 3 would add about 20 seconds to every cold start.
+        success_count_threshold = 1
       }
     }
   }
